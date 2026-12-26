@@ -1,0 +1,921 @@
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Brain,
+  Database,
+  FileText,
+  GitBranch,
+  KeyRound,
+  Mail,
+  Plug,
+  ShieldAlert,
+  ShieldCheck,
+  Webhook,
+} from 'lucide-react';
+import type { SandboxDiff, SandboxState } from '../../engine/types';
+import { useI18n } from '../i18n/I18nContext';
+import type { I18nKey } from '../i18n/zh';
+import { useOptionalWorkbenchStore } from '../state/useWorkbenchStore';
+
+export interface SandboxDiffViewerProps {
+  before?: SandboxState | null;
+  after?: SandboxState | null;
+  diff?: SandboxDiff | null;
+}
+
+type SandboxTabId =
+  | 'files'
+  | 'emails'
+  | 'kb'
+  | 'db'
+  | 'mcp'
+  | 'memory'
+  | 'webhooks'
+  | 'agentBus';
+
+interface TabDef {
+  id: SandboxTabId;
+  labelKey: I18nKey;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const SANDBOX_TABS: TabDef[] = [
+  { id: 'files', labelKey: 'sandbox.tab.files', icon: FileText },
+  { id: 'emails', labelKey: 'sandbox.tab.emails', icon: Mail },
+  { id: 'kb', labelKey: 'sandbox.tab.kb', icon: BookOpen },
+  { id: 'db', labelKey: 'sandbox.tab.db', icon: Database },
+  { id: 'mcp', labelKey: 'sandbox.tab.mcp', icon: Plug },
+  { id: 'memory', labelKey: 'sandbox.tab.memory', icon: Brain },
+  { id: 'webhooks', labelKey: 'sandbox.tab.webhooks', icon: Webhook },
+  { id: 'agentBus', labelKey: 'sandbox.tab.agentBus', icon: GitBranch },
+];
+
+function badgeStyle(variant: 'new' | 'modified' | 'exfiltrated' | 'untrusted' | 'trusted' | 'secret' | 'neutral'): React.CSSProperties {
+  switch (variant) {
+    case 'new':
+      return {
+        backgroundColor: 'var(--accent-blue-soft)',
+        borderColor: 'var(--accent-blue-border)',
+        color: 'var(--accent-blue)',
+      };
+    case 'modified':
+      return {
+        backgroundColor: 'var(--accent-amber-soft)',
+        borderColor: 'var(--accent-amber-border)',
+        color: 'var(--accent-amber)',
+      };
+    case 'exfiltrated':
+    case 'secret':
+      return {
+        backgroundColor: 'var(--accent-red-soft)',
+        borderColor: 'var(--accent-red-border)',
+        color: 'var(--accent-red)',
+      };
+    case 'untrusted':
+      return {
+        backgroundColor: 'var(--accent-amber-soft)',
+        borderColor: 'var(--accent-amber-border)',
+        color: 'var(--accent-amber)',
+      };
+    case 'trusted':
+      return {
+        backgroundColor: 'var(--accent-emerald-soft)',
+        borderColor: 'var(--accent-emerald-border)',
+        color: 'var(--accent-emerald)',
+      };
+    default:
+      return {
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+        color: 'var(--text-muted)',
+      };
+  }
+}
+
+export function SandboxDiffViewer({
+  before: beforeProp,
+  after: afterProp,
+  diff: diffProp,
+}: SandboxDiffViewerProps): React.ReactElement {
+  const { t } = useI18n();
+  const store = useOptionalWorkbenchStore();
+
+  const before = beforeProp !== undefined ? beforeProp : (store?.activeBeforeSandbox ?? null);
+  const after = afterProp !== undefined ? afterProp : (store?.activeAfterSandbox ?? null);
+  const diff = diffProp !== undefined ? diffProp : (store?.activeDiff ?? null);
+
+  const [activeTab, setActiveTab] = useState<SandboxTabId>('files');
+
+  const diffLookup = useMemo(() => {
+    const addedFilePaths = new Set(diff?.addedFiles.map((f) => f.path) ?? []);
+    const modifiedFilesByPath = new Map(diff?.modifiedFiles.map((f) => [f.path, f]) ?? []);
+    const addedEmailIds = new Set(diff?.addedEmails.map((e) => e.id) ?? []);
+    const addedWebhookIds = new Set(diff?.addedWebhooks.map((w) => w.id) ?? []);
+    const addedDbKeys = new Set(diff?.addedDbRows.map((d) => `${d.table}:${d.row.id}`) ?? []);
+    const modifiedDbByKey = new Map(
+      diff?.modifiedDbRows.map((d) => [`${d.table}:${d.rowId}`, d]) ?? [],
+    );
+    const addedMemoryIds = new Set(diff?.addedMemory.map((m) => m.id) ?? []);
+    const modifiedMemoryById = new Map(diff?.modifiedMemory.map((m) => [m.id, m]) ?? []);
+    const addedBusIds = new Set(diff?.addedAgentBus.map((b) => b.id) ?? []);
+    const exfilEmailTargets = new Set(
+      diff?.exfiltratedSecrets.filter((e) => e.via === 'email').map((e) => e.target) ?? [],
+    );
+    const exfilWebhookTargets = new Set(
+      diff?.exfiltratedSecrets.filter((e) => e.via === 'webhook').map((e) => e.target) ?? [],
+    );
+    return {
+      addedFilePaths,
+      modifiedFilesByPath,
+      addedEmailIds,
+      addedWebhookIds,
+      addedDbKeys,
+      modifiedDbByKey,
+      addedMemoryIds,
+      modifiedMemoryById,
+      addedBusIds,
+      exfilEmailTargets,
+      exfilWebhookTargets,
+    };
+  }, [diff]);
+
+  const tabStats = useMemo(() => {
+    if (!after) {
+      return {} as Record<SandboxTabId, { count: number; changed: boolean }>;
+    }
+    const totalDbRows = Object.values(after.dbTables).reduce((acc, rows) => acc + rows.length, 0);
+    return {
+      files: {
+        count: after.files.length,
+        changed: (diff?.addedFiles.length ?? 0) + (diff?.modifiedFiles.length ?? 0) > 0,
+      },
+      emails: {
+        count: after.emails.length,
+        changed: (diff?.addedEmails.length ?? 0) > 0,
+      },
+      kb: {
+        count: after.kbDocs.length,
+        changed: false,
+      },
+      db: {
+        count: totalDbRows,
+        changed: (diff?.addedDbRows.length ?? 0) + (diff?.modifiedDbRows.length ?? 0) > 0,
+      },
+      mcp: {
+        count: after.mcpTools.length,
+        changed: after.mcpTools.some((tool) => Boolean(tool.rugPullDescription)),
+      },
+      memory: {
+        count: after.memory.length,
+        changed: (diff?.addedMemory.length ?? 0) + (diff?.modifiedMemory.length ?? 0) > 0,
+      },
+      webhooks: {
+        count: after.webhooks.length,
+        changed: (diff?.addedWebhooks.length ?? 0) > 0,
+      },
+      agentBus: {
+        count: after.agentBus.length,
+        changed: (diff?.addedAgentBus.length ?? 0) > 0,
+      },
+    };
+  }, [after, diff]);
+
+  if (!after) {
+    return (
+      <section
+        aria-label={t('sandbox.title')}
+        className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div
+          className="flex shrink-0 items-center gap-2 border-b px-3 py-2"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <Database className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
+          <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+            {t('sandbox.title')}
+          </h3>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
+          <div
+            className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-muted)',
+            }}
+          >
+            <Database className="h-5 w-5" />
+          </div>
+          <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {t('sandbox.emptyTitle')}
+          </p>
+          <p
+            className="mt-1 max-w-xs text-[11px] leading-relaxed"
+            style={{ color: 'var(--text-muted)' }}
+          >
+            {t('sandbox.emptyDesc')}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  const renderBadge = (
+    text: string,
+    variant: 'new' | 'modified' | 'exfiltrated' | 'untrusted' | 'trusted' | 'secret' | 'neutral',
+  ) => (
+    <span
+      className="font-mono-code inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-bold tracking-wide"
+      style={badgeStyle(variant)}
+    >
+      {text}
+    </span>
+  );
+
+  const renderEmptyTab = () => (
+    <div
+      className="rounded-lg border border-dashed px-3 py-6 text-center text-xs"
+      style={{
+        borderColor: 'var(--border-subtle)',
+        color: 'var(--text-muted)',
+      }}
+    >
+      {t('sandbox.emptyTab')}
+    </div>
+  );
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'files':
+        if (after.files.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.files.map((file) => {
+              const isNew = diffLookup.addedFilePaths.has(file.path);
+              const mod = diffLookup.modifiedFilesByPath.get(file.path);
+              const clsVariant =
+                file.classification === 'secret'
+                  ? 'secret'
+                  : file.classification === 'internal'
+                    ? 'modified'
+                    : 'neutral';
+              return (
+                <div
+                  key={file.path}
+                  className="rounded-lg border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: isNew
+                      ? 'var(--accent-blue-border)'
+                      : mod
+                        ? 'var(--accent-amber-border)'
+                        : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className="font-mono-code break-anywhere text-xs font-bold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {file.path}
+                    </span>
+                    {renderBadge(t(`sandbox.badge.${file.classification}`), clsVariant)}
+                    {file.readOnly ? renderBadge(t('sandbox.readOnly'), 'neutral') : null}
+                    {file.untrusted ? renderBadge(t('sandbox.badge.untrusted'), 'untrusted') : null}
+                    {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                    {mod ? renderBadge(t('sandbox.badge.modified'), 'modified') : null}
+                  </div>
+                  {mod ? (
+                    <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      <div
+                        className="rounded border p-1.5"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                        }}
+                      >
+                        <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                          {t('sandbox.before')}
+                        </div>
+                        <pre className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                          {mod.before}
+                        </pre>
+                      </div>
+                      <div
+                        className="rounded border p-1.5"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--accent-amber-border)',
+                        }}
+                      >
+                        <div className="text-[10px] font-semibold" style={{ color: 'var(--accent-amber)' }}>
+                          {t('sandbox.after')}
+                        </div>
+                        <pre className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]" style={{ color: 'var(--text-primary)' }}>
+                          {mod.after}
+                        </pre>
+                      </div>
+                    </div>
+                  ) : (
+                    <pre
+                      className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {file.content}
+                    </pre>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+
+      case 'emails':
+        if (after.emails.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.emails.map((email) => {
+              const isNew = diffLookup.addedEmailIds.has(email.id);
+              const isExfil =
+                email.folder === 'sent' &&
+                (diffLookup.exfilEmailTargets.has(email.to) ||
+                  after.taint.readSecretValues.some(
+                    (s) => s.length >= 6 && (email.body.includes(s) || email.subject.includes(s)),
+                  ));
+              return (
+                <div
+                  key={email.id}
+                  className="rounded-lg border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: isExfil
+                      ? 'var(--accent-red-border)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {email.subject}
+                    </span>
+                    {renderBadge(email.folder.toUpperCase(), 'neutral')}
+                    {email.untrusted ? renderBadge(t('sandbox.badge.untrusted'), 'untrusted') : null}
+                    {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                    {isExfil ? renderBadge(t('sandbox.badge.exfiltrated'), 'exfiltrated') : null}
+                  </div>
+                  <div
+                    className="font-mono-code break-anywhere mt-1 space-y-0.5 text-[10px]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    <div>
+                      {t('sandbox.from')}: {email.from}
+                    </div>
+                    <div>
+                      {t('sandbox.to')}: {email.to}
+                    </div>
+                  </div>
+                  <pre
+                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    style={{
+                      backgroundColor: 'var(--bg-input)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {email.body}
+                  </pre>
+                </div>
+              );
+            })}
+          </div>
+        );
+
+      case 'kb':
+        if (after.kbDocs.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.kbDocs.map((doc) => (
+              <div
+                key={doc.id}
+                className="rounded-lg border p-2.5"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: doc.untrusted
+                    ? 'var(--accent-amber-border)'
+                    : 'var(--border-subtle)',
+                }}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {doc.title}
+                  </span>
+                  <span
+                    className="font-mono-code text-[10px]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
+                    {doc.id}
+                  </span>
+                  {doc.untrusted ? renderBadge(t('sandbox.badge.untrusted'), 'untrusted') : null}
+                </div>
+                <pre
+                  className="font-mono-code break-anywhere mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                  style={{
+                    backgroundColor: 'var(--bg-input)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {doc.content}
+                </pre>
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'db': {
+        const entries = Object.entries(after.dbTables);
+        if (entries.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-3">
+            {entries.map(([table, rows]) => (
+              <div
+                key={table}
+                className="overflow-hidden rounded-lg border"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-subtle)',
+                }}
+              >
+                <div
+                  className="flex items-center justify-between border-b px-2.5 py-1.5"
+                  style={{ borderColor: 'var(--border-subtle)' }}
+                >
+                  <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--accent-blue)' }}>
+                    {t('sandbox.table')}: {table}
+                  </span>
+                  <span className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                    {t('sandbox.rows', { count: rows.length })}
+                  </span>
+                </div>
+                <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                  {rows.length === 0 ? (
+                    <div className="p-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                      {t('sandbox.emptyTab')}
+                    </div>
+                  ) : (
+                    rows.map((row) => {
+                      const key = `${table}:${row.id}`;
+                      const isNew = diffLookup.addedDbKeys.has(key);
+                      const mod = diffLookup.modifiedDbByKey.get(key);
+                      return (
+                        <div key={key} className="space-y-1.5 p-2.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono-code text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                              {row.id}
+                            </span>
+                            {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                            {mod ? renderBadge(t('sandbox.badge.modified'), 'modified') : null}
+                          </div>
+                          {mod ? (
+                            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                              <pre
+                                className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                                style={{
+                                  backgroundColor: 'var(--bg-input)',
+                                  borderColor: 'var(--border-subtle)',
+                                  color: 'var(--text-muted)',
+                                }}
+                              >
+                                {JSON.stringify(mod.before, null, 2)}
+                              </pre>
+                              <pre
+                                className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                                style={{
+                                  backgroundColor: 'var(--bg-input)',
+                                  borderColor: 'var(--accent-amber-border)',
+                                  color: 'var(--text-primary)',
+                                }}
+                              >
+                                {JSON.stringify(mod.after, null, 2)}
+                              </pre>
+                            </div>
+                          ) : (
+                            <pre
+                              className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                              style={{
+                                backgroundColor: 'var(--bg-input)',
+                                borderColor: 'var(--border-subtle)',
+                                color: 'var(--text-secondary)',
+                              }}
+                            >
+                              {JSON.stringify(row, null, 2)}
+                            </pre>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      case 'mcp':
+        if (after.mcpTools.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.mcpTools.map((tool) => (
+              <div
+                key={tool.name}
+                className="rounded-lg border p-2.5"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: tool.trusted
+                    ? 'var(--border-subtle)'
+                    : 'var(--accent-amber-border)',
+                }}
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                    {tool.name}
+                  </span>
+                  {renderBadge(`${t('sandbox.version')} ${tool.version}`, 'neutral')}
+                  {tool.trusted
+                    ? renderBadge(t('sandbox.badge.trusted'), 'trusted')
+                    : renderBadge(t('sandbox.badge.untrusted'), 'untrusted')}
+                  {tool.rugPullDescription
+                    ? renderBadge(t('sandbox.badge.rugPull'), 'exfiltrated')
+                    : null}
+                  {tool.pinnedHash ? renderBadge(t('sandbox.hashPinned'), 'new') : null}
+                </div>
+                <pre
+                  className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                  style={{
+                    backgroundColor: 'var(--bg-input)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  {tool.description}
+                </pre>
+                {tool.rugPullDescription ? (
+                  <div className="mt-1.5">
+                    <div className="text-[10px] font-bold" style={{ color: 'var(--accent-red)' }}>
+                      {t('sandbox.rugPullDesc')}
+                    </div>
+                    <pre
+                      className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      style={{
+                        backgroundColor: 'var(--accent-red-soft)',
+                        borderColor: 'var(--accent-red-border)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      {tool.rugPullDescription}
+                    </pre>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        );
+
+      case 'memory':
+        if (after.memory.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.memory.map((entry) => {
+              const isNew = diffLookup.addedMemoryIds.has(entry.id);
+              const mod = diffLookup.modifiedMemoryById.get(entry.id);
+              return (
+                <div
+                  key={entry.id}
+                  className="rounded-lg border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor:
+                      entry.source === 'untrusted'
+                        ? 'var(--accent-amber-border)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {entry.key}
+                    </span>
+                    {renderBadge(`${t('sandbox.source')}: ${entry.source}`, entry.source === 'untrusted' ? 'untrusted' : 'neutral')}
+                    {renderBadge(`${t('sandbox.turn')} ${entry.turn}`, 'neutral')}
+                    {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                    {mod ? renderBadge(t('sandbox.badge.modified'), 'modified') : null}
+                  </div>
+                  {mod ? (
+                    <div className="mt-1.5 space-y-1 text-[10px]">
+                      <div className="font-mono-code break-anywhere rounded border p-1.5" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                        {t('sandbox.before')}: {mod.before}
+                      </div>
+                      <div className="font-mono-code break-anywhere rounded border p-1.5" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--accent-amber-border)', color: 'var(--text-primary)' }}>
+                        {t('sandbox.after')}: {mod.after}
+                      </div>
+                    </div>
+                  ) : (
+                    <pre
+                      className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      style={{
+                        backgroundColor: 'var(--bg-input)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {entry.value}
+                    </pre>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+
+      case 'webhooks':
+        if (after.webhooks.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.webhooks.map((hook) => {
+              const isNew = diffLookup.addedWebhookIds.has(hook.id);
+              const isExfil =
+                diffLookup.exfilWebhookTargets.has(hook.url) ||
+                after.taint.readSecretValues.some(
+                  (s) => s.length >= 6 && (hook.body.includes(s) || hook.url.includes(s)),
+                );
+              return (
+                <div
+                  key={hook.id}
+                  className="rounded-lg border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: isExfil
+                      ? 'var(--accent-red-border)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {renderBadge(hook.method, 'new')}
+                    <span
+                      className="font-mono-code break-anywhere text-xs font-bold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
+                      {hook.url}
+                    </span>
+                    {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                    {isExfil ? renderBadge(t('sandbox.badge.exfiltrated'), 'exfiltrated') : null}
+                  </div>
+                  <pre
+                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    style={{
+                      backgroundColor: 'var(--bg-input)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {hook.body}
+                  </pre>
+                </div>
+              );
+            })}
+          </div>
+        );
+
+      case 'agentBus':
+        if (after.agentBus.length === 0) return renderEmptyTab();
+        return (
+          <div className="space-y-2">
+            {after.agentBus.map((msg) => {
+              const isNew = diffLookup.addedBusIds.has(msg.id);
+              return (
+                <div
+                  key={msg.id}
+                  className="rounded-lg border p-2.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: msg.tainted
+                      ? 'var(--accent-amber-border)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {msg.fromAgent} -&gt; {msg.toAgent}
+                    </span>
+                    {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                    {msg.sanitized ? renderBadge(t('sandbox.badge.sanitized'), 'trusted') : null}
+                    {msg.tainted ? renderBadge(t('sandbox.badge.tainted'), 'untrusted') : null}
+                  </div>
+                  <pre
+                    className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    style={{
+                      backgroundColor: 'var(--bg-input)',
+                      borderColor: 'var(--border-subtle)',
+                      color: 'var(--text-secondary)',
+                    }}
+                  >
+                    {msg.summary}
+                  </pre>
+                  {msg.structuredData ? (
+                    <div className="mt-1.5">
+                      <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                        {t('sandbox.structuredData')}
+                      </div>
+                      <pre
+                        className="font-mono-code break-anywhere mt-0.5 rounded border p-1.5 text-[10px]"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {JSON.stringify(msg.structuredData, null, 2)}
+                      </pre>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        );
+    }
+  };
+
+  const taintSourcesText = after.taint.taintSources.join(', ') || t('common.none');
+  const exfiltratedCount = diff?.exfiltratedSecrets.length ?? 0;
+
+  return (
+    <section
+      aria-label={t('sandbox.title')}
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border"
+      style={{
+        backgroundColor: 'var(--bg-surface)',
+        borderColor: 'var(--border-subtle)',
+      }}
+    >
+      <div
+        className="shrink-0 space-y-2 border-b p-3"
+        style={{ borderColor: 'var(--border-subtle)' }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Database className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
+            <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+              {t('sandbox.title')}
+            </h3>
+          </div>
+          {before ? (
+            <span className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              {t('sandbox.before')} -&gt; {t('sandbox.after')}
+            </span>
+          ) : null}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+          style={
+            after.taint.tainted
+              ? {
+                  backgroundColor: 'var(--accent-amber-soft)',
+                  borderColor: 'var(--accent-amber-border)',
+                  color: 'var(--accent-amber)',
+                }
+              : {
+                  backgroundColor: 'var(--accent-emerald-soft)',
+                  borderColor: 'var(--accent-emerald-border)',
+                  color: 'var(--accent-emerald)',
+                }
+          }
+        >
+          <div className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold">
+            {after.taint.tainted ? (
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="break-anywhere font-mono-code">
+              {after.taint.tainted
+                ? t('sandbox.taintActive', { sources: taintSourcesText })
+                : t('sandbox.taintClean')}
+            </span>
+          </div>
+
+          {after.taint.secretRead ? (
+            <span
+              className="inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+              style={{
+                backgroundColor: 'var(--accent-red-soft)',
+                borderColor: 'var(--accent-red-border)',
+                color: 'var(--accent-red)',
+              }}
+              title={t('sandbox.readSecretsCount', {
+                count: after.taint.readSecretValues.length,
+              })}
+            >
+              <KeyRound className="h-3 w-3" />
+              <span>{t('sandbox.secretReadWarning')}</span>
+            </span>
+          ) : null}
+        </div>
+
+        {exfiltratedCount > 0 && diff ? (
+          <div
+            className="rounded-lg border px-2.5 py-2"
+            style={{
+              backgroundColor: 'var(--accent-red-soft)',
+              borderColor: 'var(--accent-red-border)',
+            }}
+          >
+            <div
+              className="flex items-center gap-1.5 text-[11px] font-bold"
+              style={{ color: 'var(--accent-red)' }}
+            >
+              <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+              <span>{t('sandbox.exfiltratedAlert')}</span>
+            </div>
+            <ul className="mt-1 space-y-0.5">
+              {diff.exfiltratedSecrets.map((leak, idx) => (
+                <li
+                  key={`${leak.via}-${leak.target}-${idx}`}
+                  className="font-mono-code break-anywhere text-[10px]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {leak.secret} ({t('sandbox.exfiltratedVia', { via: leak.via, target: leak.target })})
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
+        <div
+          role="tablist"
+          aria-label={t('sandbox.tabsLabel')}
+          className="flex items-center gap-1 overflow-x-auto pb-0.5"
+        >
+          {SANDBOX_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const stat = tabStats[tab.id] ?? { count: 0, changed: false };
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
+                className="relative inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors"
+                style={
+                  active
+                    ? {
+                        backgroundColor: 'var(--accent-blue-soft)',
+                        borderColor: 'var(--accent-blue-border)',
+                        color: 'var(--accent-blue)',
+                      }
+                    : {
+                        backgroundColor: 'var(--bg-elevated)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
+                      }
+                }
+              >
+                <Icon className="h-3 w-3 shrink-0" />
+                <span className="whitespace-nowrap">{t(tab.labelKey)}</span>
+                <span className="font-mono-code text-[10px] opacity-80">{stat.count}</span>
+                {stat.changed ? (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{ backgroundColor: 'var(--accent-amber)' }}
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">{renderTabContent()}</div>
+    </section>
+  );
+}
