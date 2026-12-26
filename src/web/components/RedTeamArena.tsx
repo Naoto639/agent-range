@@ -143,10 +143,13 @@ export function RedTeamArena({
   const isMountedRef = useRef(true);
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      runTokenRef.current += 1;
+      onClearLiveTrace?.();
     };
-  }, []);
+  }, [onClearLiveTrace]);
 
   useEffect(() => {
     runTokenRef.current += 1;
@@ -1086,11 +1089,16 @@ export function RedTeamArena({
             <Lightbulb className="h-4 w-4" style={{ color: 'var(--accent-amber)' }} />
             {t('red.hintsTitle', { count: selectedScenario.hints.length })}
           </div>
-          <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div>
             {selectedScenario.hints.map((hint, idx) => {
               const isOpen = openHints.includes(idx);
               return (
-                <div key={`${selectedScenario.id}-hint-${idx}`}>
+                <div
+                  key={`${selectedScenario.id}-hint-${idx}`}
+                  style={{
+                    borderTop: idx > 0 ? '1px solid var(--border-subtle)' : undefined,
+                  }}
+                >
                   <button
                     type="button"
                     aria-expanded={isOpen}

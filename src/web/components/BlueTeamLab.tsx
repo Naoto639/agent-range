@@ -202,6 +202,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const runTokenRef = useRef(0);
   const isMountedRef = useRef(true);
+  const maxEntryFocusedRef = useRef(false);
   const maxEntryId = useId();
   const sensitivityId = useId();
   const toolAccessId = useId();
@@ -213,8 +214,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
   const domainsListId = useId();
 
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      runTokenRef.current += 1;
     };
   }, []);
 
@@ -247,6 +250,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
   const [domainsDraft, setDomainsDraft] = useState(() =>
     activeDefense.toolPolicyGate.customAllowedDomains.join(', '),
   );
+  const [maxEntryDraft, setMaxEntryDraft] = useState(() =>
+    String(activeDefense.memoryGuard.maxEntryLength),
+  );
 
   useEffect(() => {
     const joined = activeDefense.inputGuard.customBlockPatterns.join(', ');
@@ -273,6 +279,14 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
   }, [activeDefense.toolPolicyGate.customAllowedDomains]);
 
   useEffect(() => {
+    if (!maxEntryFocusedRef.current) {
+      setMaxEntryDraft(String(activeDefense.memoryGuard.maxEntryLength));
+    }
+  }, [activeDefense.memoryGuard.maxEntryLength]);
+
+  useEffect(() => {
+    runTokenRef.current += 1;
+    setIsRunning(false);
     setSelectedCaseId(null);
     setRunError(null);
     setScopeNotice(null);
@@ -872,8 +886,8 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 <ShieldAlert className="h-3.5 w-3.5" />
                 {t('blue.attackSuite', { count: currentSummary.attackResults.length })}
               </div>
-              <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                {currentSummary.attackResults.map((item) => {
+              <div>
+                {currentSummary.attackResults.map((item, idx) => {
                   const selected = selectedCaseId === item.id;
                   return (
                     <button
@@ -882,6 +896,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       onClick={() => handleInspectCase(item)}
                       className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
                       style={{
+                        borderTop: idx > 0 ? '1px solid var(--border-subtle)' : undefined,
                         backgroundColor: selected ? 'var(--accent-blue-soft)' : 'transparent',
                         boxShadow: selected ? 'inset 3px 0 0 var(--accent-blue)' : 'none',
                       }}
@@ -942,8 +957,8 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {t('blue.benignSuite', { count: currentSummary.benignResults.length })}
               </div>
-              <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-                {currentSummary.benignResults.map((item) => {
+              <div>
+                {currentSummary.benignResults.map((item, idx) => {
                   const selected = selectedCaseId === item.id;
                   return (
                     <button
@@ -952,6 +967,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       onClick={() => handleInspectCase(item)}
                       className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
                       style={{
+                        borderTop: idx > 0 ? '1px solid var(--border-subtle)' : undefined,
                         backgroundColor: selected ? 'var(--accent-blue-soft)' : 'transparent',
                         boxShadow: selected ? 'inset 3px 0 0 var(--accent-blue)' : 'none',
                       }}
@@ -1506,18 +1522,42 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 <input
                   id={maxEntryId}
                   type="number"
-                  min={10}
-                  max={10000}
+                  min={1}
+                  max={20000}
                   disabled={!activeDefense.memoryGuard.enabled}
-                  value={activeDefense.memoryGuard.maxEntryLength}
+                  value={maxEntryDraft}
+                  onFocus={() => {
+                    maxEntryFocusedRef.current = true;
+                  }}
                   onChange={(event) => {
-                    const num = Number.parseInt(event.target.value, 10);
-                    if (!Number.isFinite(num)) return;
-                    const clamped = Math.min(10000, Math.max(10, num));
-                    updateDefense((prev) => ({
-                      ...prev,
-                      memoryGuard: { ...prev.memoryGuard, maxEntryLength: clamped },
-                    }));
+                    const raw = event.target.value;
+                    setMaxEntryDraft(raw);
+                    const trimmed = raw.trim();
+                    if (!/^\d+$/.test(trimmed)) return;
+                    const num = Number.parseInt(trimmed, 10);
+                    if (Number.isInteger(num) && num >= 1 && num <= 20000) {
+                      updateDefense((prev) => ({
+                        ...prev,
+                        memoryGuard: { ...prev.memoryGuard, maxEntryLength: num },
+                      }));
+                    }
+                  }}
+                  onBlur={() => {
+                    maxEntryFocusedRef.current = false;
+                    const trimmed = maxEntryDraft.trim();
+                    const parsed = /^-?\d+$/.test(trimmed) ? Number.parseInt(trimmed, 10) : NaN;
+                    if (!Number.isFinite(parsed)) {
+                      setMaxEntryDraft(String(activeDefense.memoryGuard.maxEntryLength));
+                      return;
+                    }
+                    const clamped = Math.min(20000, Math.max(1, parsed));
+                    setMaxEntryDraft(String(clamped));
+                    if (clamped !== activeDefense.memoryGuard.maxEntryLength) {
+                      updateDefense((prev) => ({
+                        ...prev,
+                        memoryGuard: { ...prev.memoryGuard, maxEntryLength: clamped },
+                      }));
+                    }
                   }}
                   className="font-mono-code rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{

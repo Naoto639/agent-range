@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
@@ -33,6 +33,10 @@ export function App(): React.ReactElement {
 
   const [inspectorTab, setInspectorTab] = useState<InspectorTabId>('trace');
   const [liveTrace, setLiveTrace] = useState<{ traces: TraceEvent[]; label: string } | null>(null);
+
+  useEffect(() => {
+    setLiveTrace(null);
+  }, [activeView]);
 
   const handleLiveTrace = useCallback((traces: TraceEvent[], label: string) => {
     setLiveTrace({ traces, label });

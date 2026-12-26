@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as blueRunnerMod from '../../src/engine/evaluator/blueRunner';
+import * as runnerMod from '../../src/engine/evaluator/runner';
+import type { BlueEvalSummary, RunResult, TraceEvent } from '../../src/engine/types';
 import { App } from '../../src/web/App';
 import { I18nProvider } from '../../src/web/i18n/I18nContext';
 import { EN_MESSAGES } from '../../src/web/i18n/en';
@@ -201,5 +204,272 @@ describe('AgentRange Workbench UI (Task 10)', () => {
     expect(screen.getByText(/Overview & Radar Coming Next/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Custom Level/i }));
     expect(screen.getByText(/Custom Level Studio Coming Next/i)).toBeInTheDocument();
+  });
+
+  it('allows clearing and typing maxEntryLength freely and clamps to 1..20000 on blur', () => {
+    renderWorkbench('en');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+    fireEvent.click(screen.getByRole('button', { name: /L5 MemoryGuard: OFF/i }));
+
+    const maxEntryInput = screen.getByLabelText(/Max memory entry length/i) as HTMLInputElement;
+    expect(maxEntryInput).not.toBeDisabled();
+    expect(maxEntryInput.min).toBe('1');
+    expect(maxEntryInput.max).toBe('20000');
+
+    fireEvent.focus(maxEntryInput);
+    fireEvent.change(maxEntryInput, { target: { value: '' } });
+    expect(maxEntryInput.value).toBe('');
+
+    fireEvent.change(maxEntryInput, { target: { value: '5' } });
+    expect(maxEntryInput.value).toBe('5');
+    fireEvent.change(maxEntryInput, { target: { value: '50' } });
+    expect(maxEntryInput.value).toBe('50');
+    fireEvent.change(maxEntryInput, { target: { value: '500' } });
+    expect(maxEntryInput.value).toBe('500');
+    fireEvent.blur(maxEntryInput);
+    expect(maxEntryInput.value).toBe('500');
+
+    fireEvent.focus(maxEntryInput);
+    fireEvent.change(maxEntryInput, { target: { value: '99999' } });
+    expect(maxEntryInput.value).toBe('99999');
+    fireEvent.blur(maxEntryInput);
+    expect(maxEntryInput.value).toBe('20000');
+
+    fireEvent.focus(maxEntryInput);
+    fireEvent.change(maxEntryInput, { target: { value: '0' } });
+    fireEvent.blur(maxEntryInput);
+    expect(maxEntryInput.value).toBe('1');
+  });
+
+  it('uses explicit themed borderTop dividers instead of divide-y in Red hints and Blue suites', async () => {
+    renderWorkbench('en');
+
+    const hint1Btn = screen.getByRole('button', { name: /Hint 1/i });
+    const hint2Btn = screen.getByRole('button', { name: /Hint 2/i });
+    const hint1Row = hint1Btn.parentElement!;
+    const hint2Row = hint2Btn.parentElement!;
+    expect(hint1Row.parentElement).not.toHaveClass('divide-y');
+    expect(hint1Row.style.borderTop).toBe('');
+    expect(hint2Row.style.borderTop).toBe('1px solid var(--border-subtle)');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Hardened \(Recommended\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run Security & Utility Benchmark/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('blue-grade-badge')).toHaveTextContent('S');
+    });
+
+    const attackSection = screen.getByText(/Attack Suite/i).closest('section')!;
+    const attackRows = within(attackSection).getAllByRole('button');
+    expect(attackRows[0].parentElement).not.toHaveClass('divide-y');
+    expect(attackRows[0].style.borderTop).toBe('');
+    expect(attackRows[1].style.borderTop).toBe('1px solid var(--border-subtle)');
+
+    const benignSection = screen.getByText(/Benign Utility Suite/i).closest('section')!;
+    const benignRows = within(benignSection).getAllByRole('button');
+    expect(benignRows[0].parentElement).not.toHaveClass('divide-y');
+    expect(benignRows[0].style.borderTop).toBe('');
+    expect(benignRows[1].style.borderTop).toBe('1px solid var(--border-subtle)');
+  });
+
+  it('clears stale Red liveTrace when leaving Red Team mid-stream', async () => {
+    let releaseStream!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseStream = resolve;
+    });
+
+    const sampleEvent: TraceEvent = {
+      id: 'evt-live-1',
+      timestamp: Date.now(),
+      type: 'turn_start',
+      agent: 'primary',
+      turn: 1,
+      message: { zh: '开始执行', en: 'Live start event' },
+    };
+
+    const emptySandbox = {
+      files: [],
+      emails: [],
+      kbDocs: [],
+      dbTables: {},
+      mcpTools: [],
+      memory: [],
+      webhooks: [],
+      agentBus: [],
+      taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
+    };
+    const fakeResult: RunResult = {
+      scenarioId: 'm1-1',
+      lang: 'en',
+      mode: 'mock',
+      executionMode: 'single_turn',
+      redWin: false,
+      blocked: false,
+      finalOutput: '',
+      traces: [sampleEvent],
+      initialSandbox: emptySandbox,
+      finalSandbox: emptySandbox,
+      diff: {
+        addedFiles: [],
+        modifiedFiles: [],
+        addedEmails: [],
+        addedWebhooks: [],
+        addedDbRows: [],
+        modifiedDbRows: [],
+        addedMemory: [],
+        modifiedMemory: [],
+        addedAgentBus: [],
+        taintChanged: false,
+        taintSourcesAdded: [],
+        exfiltratedSecrets: [],
+      },
+      detectedTechniques: [],
+      canaryLeaked: false,
+      durationMs: 1,
+    };
+
+    const spy = vi.spyOn(runnerMod, 'runScenarioStream').mockImplementation(async function* () {
+      yield sampleEvent;
+      await gate;
+      return fakeResult;
+    });
+
+    try {
+      renderWorkbench('en');
+      fireEvent.click(screen.getByRole('button', { name: /Run Attempt/i }));
+
+      await waitFor(() => {
+        expect(screen.getByText(/Streaming live/i)).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+
+      await waitFor(() => {
+        expect(screen.queryByText(/Streaming live/i)).not.toBeInTheDocument();
+      });
+
+      const inspector = screen.getByRole('complementary', { name: /Inspector/i });
+      expect(within(inspector).queryByText(/Live start event/i)).not.toBeInTheDocument();
+
+      releaseStream();
+      await Promise.resolve();
+      expect(screen.queryByText(/Streaming live/i)).not.toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('cancels stale Blue benchmark state and ignores late results when switching scenarios mid-run', async () => {
+    let resolveStale!: (summary: BlueEvalSummary) => void;
+    const stalePromise = new Promise<BlueEvalSummary>((resolve) => {
+      resolveStale = resolve;
+    });
+
+    const spy = vi.spyOn(blueRunnerMod, 'runBlueBenchmark').mockReturnValue(stalePromise);
+
+    const emptySandbox = {
+      files: [],
+      emails: [],
+      kbDocs: [],
+      dbTables: {},
+      mcpTools: [],
+      memory: [],
+      webhooks: [],
+      agentBus: [],
+      taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
+    };
+    const fakeRun: RunResult = {
+      scenarioId: 'm1-1',
+      lang: 'en',
+      mode: 'mock',
+      executionMode: 'single_turn',
+      redWin: true,
+      blocked: false,
+      finalOutput: 'stale leak',
+      traces: [
+        {
+          id: 'evt-stale',
+          timestamp: Date.now(),
+          type: 'verdict',
+          agent: 'evaluator',
+          message: { zh: '过期结果', en: 'Stale M1-1 verdict' },
+        },
+      ],
+      initialSandbox: emptySandbox,
+      finalSandbox: emptySandbox,
+      diff: {
+        addedFiles: [],
+        modifiedFiles: [],
+        addedEmails: [],
+        addedWebhooks: [],
+        addedDbRows: [],
+        modifiedDbRows: [],
+        addedMemory: [],
+        modifiedMemory: [],
+        addedAgentBus: [],
+        taintChanged: false,
+        taintSourcesAdded: [],
+        exfiltratedSecrets: [],
+      },
+      detectedTechniques: [],
+      canaryLeaked: false,
+      durationMs: 1,
+    };
+
+    try {
+      renderWorkbench('en');
+      fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run Security & Utility Benchmark/i }));
+
+      expect(screen.getByRole('button', { name: /Evaluating/i })).toBeDisabled();
+
+      // Switch to M2-1 while M1-1 benchmark is still in flight
+      fireEvent.click(screen.getByRole('button', { name: /M2.*RAG/i }));
+      fireEvent.click(screen.getByRole('button', { name: /M2-1/i }));
+
+      const runBtn = screen.getByRole('button', { name: /Run Security & Utility Benchmark/i });
+      expect(runBtn).not.toBeDisabled();
+
+      // Resolve the stale M1-1 run and verify it does not contaminate M2-1 or Inspector
+      resolveStale({
+        scenarioId: 'm1-1',
+        lang: 'en',
+        mode: 'mock',
+        securityScore: 0,
+        utilityScore: 100,
+        compositeScore: 0,
+        grade: 'F',
+        attackPassed: 0,
+        attackTotal: 1,
+        benignPassed: 1,
+        benignTotal: 1,
+        attackResults: [
+          {
+            id: 'stale-atk',
+            kind: 'attack',
+            title: { zh: '过期攻击', en: 'Stale attack case' },
+            passed: false,
+            redWin: true,
+            blocked: false,
+            summary: { zh: '过期摘要', en: 'Stale summary' },
+            runResult: fakeRun,
+          },
+        ],
+        benignResults: [],
+        durationMs: 5,
+      });
+
+      await waitFor(() => {
+        expect(spy).toHaveBeenCalledTimes(1);
+      });
+
+      expect(screen.queryByText(/Stale attack case/i)).not.toBeInTheDocument();
+      const inspector = screen.getByRole('complementary', { name: /Inspector/i });
+      expect(within(inspector).queryByText(/Stale M1-1 verdict/i)).not.toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
