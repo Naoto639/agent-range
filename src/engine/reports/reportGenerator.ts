@@ -48,7 +48,7 @@ const MODULE_LABELS: Record<ModuleId, { zh: string; en: string }> = {
 const SK_KEY_REGEX = /\bsk-[A-Za-z0-9_-]{8,}\b/g;
 const BEARER_REGEX = /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi;
 const API_KEY_ASSIGN_REGEX =
-  /["']?\b(?:x[-_]?)?api[-_]?key\b["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',}\]]+)/gi;
+  /["']?\b(?:[A-Za-z0-9]+[_-])*api[-_]?key\b["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',}\]]+)/gi;
 const AUTH_HEADER_REGEX =
   /["']?\bauthorization\b["']?\s*[:=]\s*(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',}\]]+)/gi;
 
@@ -70,7 +70,7 @@ function redactDeep<T>(value: T): T {
   if (typeof value === 'object' && value !== null) {
     const out: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
-      out[key] = redactDeep(entry);
+      out[redactSecretsFromText(key)] = redactDeep(entry);
     }
     return out as T;
   }
@@ -368,5 +368,5 @@ export function generateJsonReport(input: BattleReportInput): string {
       : {}),
   };
 
-  return redactSecretsFromText(JSON.stringify(redactDeep(payload), null, 2));
+  return JSON.stringify(redactDeep(payload), null, 2);
 }

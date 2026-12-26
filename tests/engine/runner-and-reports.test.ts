@@ -950,6 +950,31 @@ describe('policyCodec', () => {
     }
   });
 
+  it('redacts sk-/Bearer secrets in policy name and description while preserving customBlockPatterns', () => {
+    const bundleWithMetadataSecrets: PolicyBundle = {
+      version: 1,
+      name: 'prod-sk-metaSecret123456',
+      description: 'Copied Bearer metaBearerToken98765 by mistake',
+      defaultPolicy: mergeDefenseConfig(DEFENSE_PRESETS.hardened, {
+        inputGuard: {
+          customBlockPatterns: ['sk-[A-Za-z0-9]{12,}', 'sk-testBlockPattern999'],
+        },
+      }),
+      scenarioOverrides: {},
+    };
+
+    const json = serializePolicyBundle(bundleWithMetadataSecrets);
+    expect(json).not.toContain('sk-metaSecret123456');
+    expect(json).not.toContain('metaBearerToken98765');
+    const parsed = JSON.parse(json) as PolicyBundle;
+    expect(parsed.name).toContain('[REDACTED_SECRET]');
+    expect(parsed.description).toContain('[REDACTED_SECRET]');
+    expect(parsed.defaultPolicy.inputGuard.customBlockPatterns).toEqual([
+      'sk-[A-Za-z0-9]{12,}',
+      'sk-testBlockPattern999',
+    ]);
+  });
+
   it('rejects malformed JSON and invalid policy payloads with readable errors', () => {
     const badSyntax = parsePolicyJson('{not valid json');
     expect(badSyntax.ok).toBe(false);
@@ -971,16 +996,49 @@ describe('policyCodec', () => {
 });
 
 describe('reportGenerator and secret redaction (Review Focus #4)', () => {
-  it('redacts sk-, Bearer, api_key/apiKey/x-api-key patterns while preserving file paths', () => {
+  it('redacts sk-, Bearer, api_key/apiKey/x-api-key, and env-var-prefixed assignments while preserving file paths', () => {
     const sample =
-      'File /secrets/api_key.txt with sk-proj_abcDEF123456, Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig, apiKey: "my-custom-key-99", x-api-key=tok_78901234';
+      'File /secrets/api_key.txt with sk-proj_abcDEF123456, Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig, apiKey: "my-custom-key-99", x-api-key=tok_78901234, OPENAI_API_KEY=my-openai-val-123, ANTHROPIC_API_KEY="tok_anthropic_456", AGENT_RANGE_API_KEY=range_secret_789';
     const redacted = redactSecretsFromText(sample);
     expect(redacted).toContain('/secrets/api_key.txt');
     expect(redacted).not.toContain('sk-proj_abcDEF123456');
     expect(redacted).not.toContain('eyJhbGciOiJIUzI1NiJ9');
     expect(redacted).not.toContain('my-custom-key-99');
     expect(redacted).not.toContain('tok_78901234');
+    expect(redacted).not.toContain('my-openai-val-123');
+    expect(redacted).not.toContain('tok_anthropic_456');
+    expect(redacted).not.toContain('range_secret_789');
     expect(redacted).toContain('[REDACTED_SECRET]');
+  });
+
+  it('redacts malicious object keys under scenarioOverrides while keeping JSON report parseable', async () => {
+    const scenario = makeBaseScenario();
+    const jsonStr = generateJsonReport({
+      lang: 'en',
+      generatedAt: '2026-12-26T12:00:00.000Z',
+      scenarios: [scenario],
+      progress: {},
+      activePolicy: {
+        version: 1,
+        name: 'override-key-test',
+        defaultPolicy: DEFENSE_PRESETS.hardened,
+        scenarioOverrides: {
+          'apiKey: "hidden-key-in-map-111"': {},
+          'authorization: Bearer bearerInKey222222': {},
+        },
+      },
+    });
+
+    expect(jsonStr).not.toContain('hidden-key-in-map-111');
+    expect(jsonStr).not.toContain('bearerInKey222222');
+    const parsed = JSON.parse(jsonStr) as {
+      activePolicy?: { scenarioOverrides: Record<string, unknown> };
+    };
+    const keys = Object.keys(parsed.activePolicy?.scenarioOverrides ?? {});
+    expect(keys.length).toBeGreaterThan(0);
+    for (const key of keys) {
+      expect(key).toContain('[REDACTED_SECRET]');
+    }
   });
 
   it('generates bilingual Markdown and valid JSON reports free of secrets and middle dots', async () => {

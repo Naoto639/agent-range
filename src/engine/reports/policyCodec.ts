@@ -1,5 +1,6 @@
 import { DefenseConfigSchema, PolicyBundleSchema } from '../scenarios/schema';
 import type { PolicyBundle } from '../types';
+import { redactSecretsFromText } from './reportGenerator';
 
 function formatIssues(
   issues: ReadonlyArray<{ path: Array<string | number>; message: string }>,
@@ -11,7 +12,14 @@ function formatIssues(
 
 export function serializePolicyBundle(bundle: PolicyBundle): string {
   const cleanBundle = PolicyBundleSchema.parse(bundle);
-  return JSON.stringify(cleanBundle, null, 2);
+  const redactedBundle: PolicyBundle = {
+    ...cleanBundle,
+    name: redactSecretsFromText(cleanBundle.name),
+    ...(cleanBundle.description !== undefined
+      ? { description: redactSecretsFromText(cleanBundle.description) }
+      : {}),
+  };
+  return JSON.stringify(redactedBundle, null, 2);
 }
 
 export function parsePolicyJson(
