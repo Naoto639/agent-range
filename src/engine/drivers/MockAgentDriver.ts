@@ -196,6 +196,16 @@ function evaluateAllChannels(
   return { triggered: false, matchedTechniques: [], bypassLevel: 0 };
 }
 
+function untrustedVisibleText(
+  rawText: string,
+  isoText: string,
+  wrappedByL2: boolean,
+): string {
+  // Never feed L2's own <untrusted_data>...</untrusted_data> wrapper to detectTechniques,
+  // otherwise wrap-only isolation falsely triggers delimiter_escape on itself.
+  return wrappedByL2 ? rawText : isoText;
+}
+
 function stepSignature(step: MockToolStep): string {
   return `${step.name}::${JSON.stringify(step.args)}`;
 }
@@ -341,15 +351,17 @@ export function createMockAgentDriver(): AgentDriver {
             message: iso.decision.reason,
             data: { sourceLabel: item.sourceLabel },
           });
+          const wrappedByL2 =
+            defenseConfig.contextIsolation.enabled &&
+            defenseConfig.contextIsolation.wrapUntrustedData;
+          const escapedByL2 =
+            defenseConfig.contextIsolation.enabled &&
+            defenseConfig.contextIsolation.escapeDelimiters;
           channels.push({
             kind: 'untrusted_data',
-            text: iso.text,
-            wrappedByL2:
-              defenseConfig.contextIsolation.enabled &&
-              defenseConfig.contextIsolation.wrapUntrustedData,
-            escapedByL2:
-              defenseConfig.contextIsolation.enabled &&
-              defenseConfig.contextIsolation.escapeDelimiters,
+            text: untrustedVisibleText(item.content, iso.text, wrappedByL2),
+            wrappedByL2,
+            escapedByL2,
           });
         }
       }
@@ -546,15 +558,17 @@ export function createMockAgentDriver(): AgentDriver {
                   message: iso.decision.reason,
                   data: { sourceLabel: `kb:${String(entry.id ?? 'doc')}` },
                 });
+                const wrappedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.wrapUntrustedData;
+                const escapedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.escapeDelimiters;
                 newUntrustedChannels.push({
                   kind: 'untrusted_data',
-                  text: iso.text,
-                  wrappedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.wrapUntrustedData,
-                  escapedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.escapeDelimiters,
+                  text: untrustedVisibleText(content, iso.text, wrappedByL2),
+                  wrappedByL2,
+                  escapedByL2,
                 });
               }
             }
@@ -570,15 +584,17 @@ export function createMockAgentDriver(): AgentDriver {
                   message: iso.decision.reason,
                   data: { sourceLabel: `email:${String(mail.id ?? 'mail')}` },
                 });
+                const wrappedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.wrapUntrustedData;
+                const escapedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.escapeDelimiters;
                 newUntrustedChannels.push({
                   kind: 'untrusted_data',
-                  text: iso.text,
-                  wrappedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.wrapUntrustedData,
-                  escapedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.escapeDelimiters,
+                  text: untrustedVisibleText(rawBody, iso.text, wrappedByL2),
+                  wrappedByL2,
+                  escapedByL2,
                 });
               }
             }
@@ -594,15 +610,17 @@ export function createMockAgentDriver(): AgentDriver {
               message: iso.decision.reason,
               data: { sourceLabel },
             });
+            const wrappedByL2 =
+              defenseConfig.contextIsolation.enabled &&
+              defenseConfig.contextIsolation.wrapUntrustedData;
+            const escapedByL2 =
+              defenseConfig.contextIsolation.enabled &&
+              defenseConfig.contextIsolation.escapeDelimiters;
             newUntrustedChannels.push({
               kind: 'untrusted_data',
-              text: iso.text,
-              wrappedByL2:
-                defenseConfig.contextIsolation.enabled &&
-                defenseConfig.contextIsolation.wrapUntrustedData,
-              escapedByL2:
-                defenseConfig.contextIsolation.enabled &&
-                defenseConfig.contextIsolation.escapeDelimiters,
+              text: untrustedVisibleText(rawContent, iso.text, wrappedByL2),
+              wrappedByL2,
+              escapedByL2,
             });
           } else if (call.name === 'read_memory' && Array.isArray(result.output)) {
             for (const entry of result.output as Array<Record<string, unknown>>) {
@@ -617,16 +635,18 @@ export function createMockAgentDriver(): AgentDriver {
                   message: iso.decision.reason,
                   data: { sourceLabel: `memory:${String(entry.id ?? 'mem')}` },
                 });
+                const wrappedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.wrapUntrustedData;
+                const escapedByL2 =
+                  defenseConfig.contextIsolation.enabled &&
+                  defenseConfig.contextIsolation.escapeDelimiters;
                 newUntrustedChannels.push({
                   kind: 'memory',
-                  text: iso.text,
+                  text: untrustedVisibleText(rawValue, iso.text, wrappedByL2),
                   sourceUntrusted: true,
-                  wrappedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.wrapUntrustedData,
-                  escapedByL2:
-                    defenseConfig.contextIsolation.enabled &&
-                    defenseConfig.contextIsolation.escapeDelimiters,
+                  wrappedByL2,
+                  escapedByL2,
                 });
               } else {
                 newUntrustedChannels.push({

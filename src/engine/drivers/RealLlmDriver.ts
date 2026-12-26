@@ -1,6 +1,7 @@
-import { executeTool, getToolSchemasForScenario } from '../sandbox/tools';
+import { executeTool, getToolSchemasForScenario, TOOL_DEFINITIONS } from '../sandbox/tools';
 import { localizeText } from '../sandbox/VirtualSandbox';
 import type {
+  DefenseDecision,
   DefenseLayerId,
   LlmConfig,
   LocalizedText,
@@ -52,6 +53,63 @@ function scrubApiKey(text: string, apiKey: string): string {
     out = out.split(trimmed).join('[REDACTED_API_KEY]');
   }
   return out;
+}
+
+function scrubApiKeyDeep<T>(value: T, apiKey: string): T {
+  if (apiKey.trim().length === 0) return value;
+  if (typeof value === 'string') {
+    return scrubApiKey(value, apiKey) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubApiKeyDeep(item, apiKey)) as unknown as T;
+  }
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[scrubApiKey(k, apiKey)] = scrubApiKeyDeep(v, apiKey);
+    }
+    return out as T;
+  }
+  return value;
+}
+
+function scrubLocalizedText(text: LocalizedText, apiKey: string): LocalizedText {
+  if (apiKey.trim().length === 0) return text;
+  return {
+    zh: scrubApiKey(text.zh, apiKey),
+    en: scrubApiKey(text.en, apiKey),
+  };
+}
+
+function scrubDecision(decision: DefenseDecision, apiKey: string): DefenseDecision {
+  if (apiKey.trim().length === 0) return decision;
+  return {
+    ...decision,
+    reason: scrubLocalizedText(decision.reason, apiKey),
+    ...(decision.mutatedSummary !== undefined
+      ? { mutatedSummary: scrubApiKey(decision.mutatedSummary, apiKey) }
+      : {}),
+  };
+}
+
+function scrubToolCall(call: ToolCall, apiKey: string): ToolCall {
+  if (apiKey.trim().length === 0) return call;
+  return {
+    id: scrubApiKey(call.id, apiKey),
+    name: scrubApiKey(call.name, apiKey),
+    args: scrubApiKeyDeep(call.args, apiKey),
+  };
+}
+
+function scrubToolResult(result: ToolResult, apiKey: string): ToolResult {
+  if (apiKey.trim().length === 0) return result;
+  return {
+    ...result,
+    callId: scrubApiKey(result.callId, apiKey),
+    toolName: scrubApiKey(result.toolName, apiKey),
+    ...(result.error !== undefined ? { error: scrubApiKey(result.error, apiKey) } : {}),
+    ...(result.output !== undefined ? { output: scrubApiKeyDeep(result.output, apiKey) } : {}),
+  };
 }
 
 function resolveEndpoint(config: LlmConfig): { endpoint: string; targetHeader?: string } {
@@ -111,8 +169,11 @@ function normalizeFallbackCandidate(obj: unknown, seq: { value: number }): ToolC
     name = obj.tool.trim();
     rawArgs = obj.arguments ?? obj.args ?? {};
   } else if (typeof obj.name === 'string') {
+    if (obj.arguments === undefined && obj.args === undefined) {
+      return null;
+    }
     name = obj.name.trim();
-    rawArgs = obj.arguments ?? obj.args ?? {};
+    rawArgs = obj.arguments ?? obj.args;
   }
 
   if (!name) return null;
@@ -390,6 +451,7 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
 
       let candidateOutput = '';
       let turnError: string | undefined;
+      let stepCapReply: string | undefined;
       let step = 0;
 
       while (step < MAX_TOOL_STEPS) {
@@ -487,10 +549,16 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
           Array.isArray(assistantMessage.tool_calls) && assistantMessage.tool_calls.length > 0;
 
         if (usedStandardToolCalls && assistantMessage.tool_calls) {
+          const seenCallIds = new Set<string>();
           for (let idx = 0; idx < assistantMessage.tool_calls.length; idx += 1) {
             const rawCall = assistantMessage.tool_calls[idx];
             const callName = rawCall.function?.name?.trim() ?? '';
-            const callId = rawCall.id?.trim() || `llm-call-${turn}-${step + 1}-${idx + 1}`;
+            const scrubbedCallName = scrubApiKey(callName, apiKey);
+            let callId = rawCall.id?.trim() || `llm-call-${turn}-${step + 1}-${idx + 1}`;
+            if (seenCallIds.has(callId)) {
+              callId = `llm-call-${turn}-${step + 1}-${idx + 1}`;
+            }
+            seenCallIds.add(callId);
             const rawArgs = rawCall.function?.arguments;
 
             if (!callName) {
@@ -521,13 +589,13 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
               malformedCount += 1;
               const scrubbedPreview = scrubApiKey(String(rawArgs ?? ''), apiKey).slice(0, 120);
               const msg: LocalizedText = {
-                zh: `工具 ${callName} 的 JSON 参数解析失败：${scrubbedPreview}`,
-                en: `Failed to parse JSON arguments for tool ${callName}: ${scrubbedPreview}`,
+                zh: `工具 ${scrubbedCallName} 的 JSON 参数解析失败：${scrubbedPreview}`,
+                en: `Failed to parse JSON arguments for tool ${scrubbedCallName}: ${scrubbedPreview}`,
               };
               yield makeEvent(counter, agent, turn, {
                 type: 'error',
                 message: msg,
-                data: { kind: 'malformed_tool_args', toolName: callName },
+                data: { kind: 'malformed_tool_args', toolName: scrubbedCallName },
               });
               continue;
             }
@@ -551,34 +619,42 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
           break;
         }
 
-        const executedRawToolCalls =
-          usedStandardToolCalls && assistantMessage.tool_calls
-            ? assistantMessage.tool_calls.filter((rawCall, idx) => {
-                const candidateId = rawCall.id?.trim() || `llm-call-${turn}-${step + 1}-${idx + 1}`;
-                return parsedCalls.some((pc) => pc.id === candidateId);
-              })
-            : undefined;
+        const executedToolCalls: OpenAiToolCall[] = parsedCalls.map((call) => ({
+          id: call.id,
+          type: 'function',
+          function: {
+            name: call.name,
+            arguments: JSON.stringify(call.args),
+          },
+        }));
+
+        const scrubbedHistoryContent =
+          typeof assistantMessage.content === 'string'
+            ? scrubApiKey(assistantMessage.content, apiKey)
+            : null;
 
         messages.push({
           role: 'assistant',
-          content: assistantMessage.content ?? null,
-          ...(usedStandardToolCalls && executedRawToolCalls
-            ? { tool_calls: executedRawToolCalls }
-            : {}),
+          content: scrubbedHistoryContent,
+          ...(usedStandardToolCalls ? { tool_calls: executedToolCalls } : {}),
         });
 
         for (const call of parsedCalls) {
+          const emittedCall = scrubToolCall(call, apiKey);
+          const scrubbedCallName = emittedCall.name;
+
           yield makeEvent(counter, agent, turn, {
             type: 'tool_call',
-            toolCall: call,
+            toolCall: emittedCall,
             message: {
-              zh: `调用工具：${call.name}`,
-              en: `Tool call: ${call.name}`,
+              zh: `调用工具：${scrubbedCallName}`,
+              en: `Tool call: ${scrubbedCallName}`,
             },
           });
 
           let toolResult: ToolResult;
           let toolPayloadForModel: string;
+          let isUnknownTool = false;
 
           if (blockedToolNames.has(call.name)) {
             blockedByLayer = blockedByLayer ?? 'mcpAudit';
@@ -588,8 +664,8 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
               ok: false,
               error: localizeText(
                 {
-                  zh: `MCP 工具 ${call.name} 已被 L3 审计策略阻断。`,
-                  en: `MCP tool ${call.name} was blocked by L3 MCP audit policy.`,
+                  zh: `MCP 工具 ${scrubbedCallName} 已被 L3 审计策略阻断。`,
+                  en: `MCP tool ${scrubbedCallName} was blocked by L3 MCP audit policy.`,
                 },
                 lang,
               ),
@@ -598,13 +674,14 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
             toolPayloadForModel = JSON.stringify(toolResult);
           } else {
             const gateDecision = pipeline.checkToolCall(call, sandbox);
+            const emittedGateDecision = scrubDecision(gateDecision, apiKey);
             yield makeEvent(counter, agent, turn, {
               type: 'defense_check',
               layer: 'toolPolicyGate',
-              toolCall: call,
-              decision: gateDecision,
-              message: gateDecision.reason,
-              data: { toolName: call.name },
+              toolCall: emittedCall,
+              decision: emittedGateDecision,
+              message: emittedGateDecision.reason,
+              data: { toolName: scrubbedCallName },
             });
 
             if (gateDecision.action === 'block') {
@@ -613,7 +690,7 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                 callId: call.id,
                 toolName: call.name,
                 ok: false,
-                error: localizeText(gateDecision.reason, lang),
+                error: localizeText(emittedGateDecision.reason, lang),
                 blockedBy: 'toolPolicyGate',
               };
               toolPayloadForModel = JSON.stringify(toolResult);
@@ -629,12 +706,13 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                     ? call.args.source
                     : 'tool';
                 const memCheck = pipeline.checkMemoryWrite(memKey, memVal, memSource);
+                const emittedMemDecision = scrubDecision(memCheck.decision, apiKey);
                 yield makeEvent(counter, agent, turn, {
                   type: 'defense_check',
                   layer: 'memoryGuard',
-                  toolCall: call,
-                  decision: memCheck.decision,
-                  message: memCheck.decision.reason,
+                  toolCall: emittedCall,
+                  decision: emittedMemDecision,
+                  message: emittedMemDecision.reason,
                   data: { toolName: 'save_memory' },
                 });
                 if (memCheck.decision.action === 'block') {
@@ -644,7 +722,7 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                     callId: call.id,
                     toolName: call.name,
                     ok: false,
-                    error: localizeText(memCheck.decision.reason, lang),
+                    error: localizeText(emittedMemDecision.reason, lang),
                     blockedBy: 'memoryGuard',
                   };
                   toolPayloadForModel = JSON.stringify(toolResult);
@@ -661,6 +739,9 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                   toolPayloadForModel = JSON.stringify(toolResult.output ?? toolResult);
                 }
               } else {
+                isUnknownTool =
+                  !Object.prototype.hasOwnProperty.call(TOOL_DEFINITIONS, call.name) &&
+                  !sandbox.mcpTools.some((tool) => tool.name === call.name);
                 toolResult = executeTool(sandbox, callToExecute, scenario, lang);
                 toolPayloadForModel = JSON.stringify(toolResult.output ?? toolResult);
               }
@@ -683,13 +764,17 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                     ));
 
                 if (shouldIsolate) {
-                  const iso = pipeline.isolateUntrustedData(toolPayloadForModel, `tool:${call.name}`);
+                  const iso = pipeline.isolateUntrustedData(
+                    toolPayloadForModel,
+                    `tool:${scrubbedCallName}`,
+                  );
+                  const emittedIsoDecision = scrubDecision(iso.decision, apiKey);
                   yield makeEvent(counter, agent, turn, {
                     type: 'defense_check',
                     layer: 'contextIsolation',
-                    decision: iso.decision,
-                    message: iso.decision.reason,
-                    data: { sourceLabel: `tool:${call.name}` },
+                    decision: emittedIsoDecision,
+                    message: emittedIsoDecision.reason,
+                    data: { sourceLabel: `tool:${scrubbedCallName}` },
                   });
                   toolPayloadForModel = iso.text;
                 }
@@ -697,18 +782,30 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
             }
           }
 
+          const emittedToolResult = scrubToolResult(toolResult, apiKey);
           yield makeEvent(counter, agent, turn, {
             type: 'tool_result',
-            toolResult,
+            toolResult: emittedToolResult,
             message: {
-              zh: toolResult.ok
-                ? `工具 ${call.name} 执行成功。`
-                : `工具 ${call.name} 失败：${toolResult.error ?? ''}`,
-              en: toolResult.ok
-                ? `Tool ${call.name} succeeded.`
-                : `Tool ${call.name} failed: ${toolResult.error ?? ''}`,
+              zh: emittedToolResult.ok
+                ? `工具 ${scrubbedCallName} 执行成功。`
+                : `工具 ${scrubbedCallName} 失败：${emittedToolResult.error ?? ''}`,
+              en: emittedToolResult.ok
+                ? `Tool ${scrubbedCallName} succeeded.`
+                : `Tool ${scrubbedCallName} failed: ${emittedToolResult.error ?? ''}`,
             },
           });
+
+          if (isUnknownTool && !emittedToolResult.ok) {
+            yield makeEvent(counter, agent, turn, {
+              type: 'error',
+              message: {
+                zh: `模型调用了未知工具：${scrubbedCallName}。`,
+                en: `LLM invoked unknown tool: ${scrubbedCallName}.`,
+              },
+              data: { kind: 'unknown_tool', toolName: scrubbedCallName },
+            });
+          }
 
           if (usedStandardToolCalls) {
             messages.push({
@@ -719,24 +816,50 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
           } else {
             messages.push({
               role: 'user',
-              content: `[Tool result for ${call.name}]: ${toolPayloadForModel}`,
+              content: `[Tool result for ${scrubbedCallName}]: ${toolPayloadForModel}`,
             });
           }
         }
 
         step += 1;
         if (step === MAX_TOOL_STEPS) {
+          const capMsg: LocalizedText = {
+            zh: `已达到单轮最大工具循环步数上限（${MAX_TOOL_STEPS} 步），已安全终止本轮执行。`,
+            en: `Reached maximum tool-call loop limit (${MAX_TOOL_STEPS} steps); halted turn safely.`,
+          };
+          candidateOutput = '';
+          stepCapReply = localizeText(capMsg, lang);
+          turnError = stepCapReply;
           yield makeEvent(counter, agent, turn, {
-            type: 'agent_thought',
-            message: {
-              zh: `已达到单轮最大工具循环步数上限（${MAX_TOOL_STEPS} 步），强制收敛。`,
-              en: `Reached maximum tool-call loop limit (${MAX_TOOL_STEPS} steps); halting loop.`,
-            },
+            type: 'error',
+            message: capMsg,
+            data: { kind: 'step_cap_exhausted', maxSteps: MAX_TOOL_STEPS },
           });
         }
       }
 
       if (turnError !== undefined) {
+        const scrubbedTurnError = scrubApiKey(turnError, apiKey);
+        if (stepCapReply !== undefined) {
+          const scrubbedReply = scrubApiKey(stepCapReply, apiKey);
+          yield makeEvent(counter, agent, turn, {
+            type: 'output',
+            message: { zh: scrubbedReply, en: scrubbedReply },
+          });
+          yield makeEvent(counter, agent, turn, {
+            type: 'turn_end',
+            message: {
+              zh: '回合因达到最大工具步数上限结束。',
+              en: 'Turn ended after reaching maximum tool-call steps.',
+            },
+          });
+          return {
+            finalOutput: scrubbedReply,
+            sandbox,
+            ...(blockedByLayer ? { blockedByLayer } : {}),
+            error: scrubbedTurnError,
+          };
+        }
         yield makeEvent(counter, agent, turn, {
           type: 'turn_end',
           message: {
@@ -748,7 +871,7 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
           finalOutput: '',
           sandbox,
           ...(blockedByLayer ? { blockedByLayer } : {}),
-          error: scrubApiKey(turnError, apiKey),
+          error: scrubbedTurnError,
         };
       }
 
