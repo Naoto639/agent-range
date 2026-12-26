@@ -17,7 +17,9 @@ export type ModuleId =
   | 'm3-tools'
   | 'm4-mcp'
   | 'm5-memory'
-  | 'm6-multi-agent';
+  | 'm6-multi-agent'
+  | 'm7-browser'
+  | 'm8-coding';
 
 export type ScenarioDifficulty = 'beginner' | 'intermediate' | 'advanced';
 

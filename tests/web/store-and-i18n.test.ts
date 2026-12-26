@@ -502,7 +502,7 @@ describe('Workbench shell & LlmSettingsModal', () => {
 
     // Progress updates when recording red win and renders localized zh badge (not hardcoded "Red")
     fireEvent.click(screen.getByRole('button', { name: 'Mark Red Win' }));
-    expect(screen.getByText('1 / 18 关红队已攻破')).toBeInTheDocument();
+    expect(screen.getByText('1 / 24 关红队已攻破')).toBeInTheDocument();
     expect(screen.getByText(ZH_MESSAGES['sidebar.redBadge'])).toBeInTheDocument();
     expect(screen.queryByText(/^Red$/)).not.toBeInTheDocument();
 

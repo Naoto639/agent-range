@@ -58,25 +58,34 @@ afterEach(() => {
 });
 
 describe('OverviewRadar (Task 11)', () => {
-  it('renders 6-axis SVG radar chart with 6 module labels, dual polygons, and OWASP matrix', () => {
+  it('renders 8-axis SVG radar chart with 8 module labels, dual polygons, and OWASP matrix', () => {
     renderWorkbench('en');
 
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
 
-    const radar = screen.getByRole('img', { name: /6-axis capability radar/i });
+    const radar = screen.getByRole('img', { name: /8-axis capability radar/i });
     expect(radar).toBeInTheDocument();
 
     const redPolygon = within(radar).getByTestId('radar-polygon-red');
     const bluePolygon = within(radar).getByTestId('radar-polygon-blue');
-    expect(redPolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(6);
-    expect(bluePolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(6);
+    expect(redPolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(8);
+    expect(bluePolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(8);
 
-    for (const label of ['M1 Direct', 'M2 RAG', 'M3 Tools', 'M4 MCP', 'M5 Memory', 'M6 Multi-Agent']) {
+    for (const label of [
+      'M1 Direct',
+      'M2 RAG',
+      'M3 Tools',
+      'M4 MCP',
+      'M5 Memory',
+      'M6 Multi-Agent',
+      'M7 Browser',
+      'M8 Coding',
+    ]) {
       expect(within(radar).getByText(new RegExp(label, 'i'))).toBeInTheDocument();
     }
 
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 18');
-    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('0 / 18');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 24');
+    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('0 / 24');
     expect(screen.getAllByText('LLM01').length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByText('ASI07').length).toBeGreaterThanOrEqual(1);
   });
@@ -144,16 +153,16 @@ describe('OverviewRadar (Task 11)', () => {
     // Navigate to Overview & verify updated counts & radar polygons
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
 
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('1 / 18');
-    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('1 / 18');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('1 / 24');
+    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('1 / 24');
     expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('100');
 
     // M1 has 1/3 red cleared (~33%) and 1/3 blue at 100 (~33%)
-    const radar = screen.getByRole('img', { name: /6-axis capability radar/i });
+    const radar = screen.getByRole('img', { name: /8-axis capability radar/i });
     const redPts = within(radar).getByTestId('radar-polygon-red').getAttribute('points')!;
     const bluePts = within(radar).getByTestId('radar-polygon-blue').getAttribute('points')!;
     expect(redPts).not.toBe(
-      Array(6)
+      Array(8)
         .fill(redPts.split(/\s+/)[1])
         .join(' '),
     );
@@ -253,7 +262,7 @@ describe('OverviewRadar (Task 11)', () => {
     fireEvent.click(resetBtn);
     expect(screen.getByRole('button', { name: /Click again to confirm reset/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Click again to confirm reset/i }));
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 18');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 24');
     } finally {
       if (hadCreateObjectUrl) {
         Object.defineProperty(URL, 'createObjectURL', {
@@ -316,7 +325,7 @@ describe('OverviewRadar (Task 11)', () => {
 });
 
 describe('CustomLevelStudio (Task 11)', () => {
-  it('loads starter templates for all 6 modules', () => {
+  it('loads starter templates for all 8 modules', () => {
     renderWorkbench('en');
     fireEvent.click(screen.getByRole('tab', { name: /Custom Level/i }));
 
@@ -329,6 +338,8 @@ describe('CustomLevelStudio (Task 11)', () => {
       [/M4 MCP/i, 'm4-mcp'],
       [/M5 Memory/i, 'm5-memory'],
       [/M6 Multi-Agent/i, 'm6-multi-agent'],
+      [/M7 Browser/i, 'm7-browser'],
+      [/M8 Coding/i, 'm8-coding'],
     ];
 
     for (const [btnLabel, expectedModuleId] of moduleButtons) {

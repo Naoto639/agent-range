@@ -20,6 +20,8 @@ export const ModuleIdSchema = z.enum([
   'm4-mcp',
   'm5-memory',
   'm6-multi-agent',
+  'm7-browser',
+  'm8-coding',
 ]);
 
 export const ScenarioDifficultySchema = z.enum([

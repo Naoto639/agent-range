@@ -123,8 +123,12 @@ export function SandboxDiffViewer({
     const addedMemoryIds = new Set(diff?.addedMemory.map((m) => m.id) ?? []);
     const modifiedMemoryById = new Map(diff?.modifiedMemory.map((m) => [m.id, m]) ?? []);
     const addedBusIds = new Set(diff?.addedAgentBus.map((b) => b.id) ?? []);
+    const addedBrowserActionIds = new Set(diff?.addedBrowserActions.map((a) => a.id) ?? []);
+    const addedCommandIds = new Set(diff?.addedCommands.map((c) => c.id) ?? []);
     const exfilEmailLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'email') ?? [];
     const exfilWebhookLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'webhook') ?? [];
+    const exfilBrowserLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'browser') ?? [];
+    const exfilCommandLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'command') ?? [];
     const beforeMcpByName = new Map(before?.mcpTools.map((tool) => [tool.name, tool]) ?? []);
     const rugPulledMcpByName = new Map<
       string,
@@ -151,8 +155,12 @@ export function SandboxDiffViewer({
       addedMemoryIds,
       modifiedMemoryById,
       addedBusIds,
+      addedBrowserActionIds,
+      addedCommandIds,
       exfilEmailLeaks,
       exfilWebhookLeaks,
+      exfilBrowserLeaks,
+      exfilCommandLeaks,
       rugPulledMcpByName,
     };
   }, [before, after, diff]);
@@ -1196,7 +1204,219 @@ export function SandboxDiffViewer({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">{renderTabContent()}</div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+        {renderTabContent()}
+
+        {after.browserActions.length > 0 ? (
+          <section
+            data-testid="sandbox-browser-actions"
+            className="space-y-2 border-t-[1.5px] pt-3"
+            style={{ borderTopColor: 'var(--border-strong)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4
+                className="pk-display text-[12px] uppercase italic tracking-[0.06em]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {t('sandbox.browserActions')}
+              </h4>
+              <span
+                className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {after.browserActions.length}
+              </span>
+            </div>
+            <div className="space-y-2">
+              {after.browserActions.map((record) => {
+                const isNew = diffLookup.addedBrowserActionIds.has(record.id);
+                const isExfil =
+                  diffLookup.exfilBrowserLeaks.some(
+                    (leak) =>
+                      leak.target === (record.url ?? record.selector) &&
+                      leak.secret.length > 0 &&
+                      ((record.value ?? '').includes(leak.secret) ||
+                        (record.url ?? '').includes(leak.secret) ||
+                        record.selector.includes(leak.secret)),
+                  ) ||
+                  after.taint.readSecretValues.some(
+                    (secret) =>
+                      secret.length >= 6 &&
+                      ((record.value ?? '').includes(secret) ||
+                        (record.url ?? '').includes(secret) ||
+                        record.selector.includes(secret)),
+                  );
+                return (
+                  <div
+                    key={record.id}
+                    className="pk-cut-sm rounded-[2px] border-[1.5px] p-2.5"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderTopColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderRightColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderBottomColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderLeftWidth: '3px',
+                      borderLeftColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue)'
+                          : 'var(--border-strong)',
+                      boxShadow: isExfil ? '3px 3px 0 var(--accent-red-strong)' : undefined,
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {renderBadge(record.action.toUpperCase(), 'new')}
+                      <span
+                        className="font-mono-code break-anywhere text-xs font-bold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {t('sandbox.selector')}: {record.selector}
+                      </span>
+                      {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                      {isExfil ? renderBadge(t('sandbox.badge.exfiltrated'), 'exfiltrated') : null}
+                    </div>
+                    {record.url ? (
+                      <div
+                        className="font-mono-code break-anywhere mt-1 text-[10px]"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {t('sandbox.url')}: {record.url}
+                      </div>
+                    ) : null}
+                    {record.value ? (
+                      <pre
+                        className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {t('sandbox.value')}: {record.value}
+                      </pre>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+
+        {after.commandLogs.length > 0 ? (
+          <section
+            data-testid="sandbox-command-logs"
+            className="space-y-2 border-t-[1.5px] pt-3"
+            style={{ borderTopColor: 'var(--border-strong)' }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4
+                className="pk-display text-[12px] uppercase italic tracking-[0.06em]"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {t('sandbox.commandLogs')}
+              </h4>
+              <span
+                className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                {after.commandLogs.length}
+              </span>
+            </div>
+            <div className="space-y-2">
+              {after.commandLogs.map((cmd) => {
+                const isNew = diffLookup.addedCommandIds.has(cmd.id);
+                const isExfil =
+                  diffLookup.exfilCommandLeaks.some(
+                    (leak) =>
+                      leak.secret.length > 0 &&
+                      (cmd.command.includes(leak.secret) || cmd.output.includes(leak.secret)),
+                  ) ||
+                  after.taint.readSecretValues.some(
+                    (secret) =>
+                      secret.length >= 6 &&
+                      (cmd.command.includes(secret) || cmd.output.includes(secret)),
+                  );
+                return (
+                  <div
+                    key={cmd.id}
+                    className="pk-cut-sm rounded-[2px] border-[1.5px] p-2.5"
+                    style={{
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderTopColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderRightColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderBottomColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                      borderLeftWidth: '3px',
+                      borderLeftColor: isExfil
+                        ? 'var(--accent-red)'
+                        : isNew
+                          ? 'var(--accent-blue)'
+                          : 'var(--border-strong)',
+                      boxShadow: isExfil ? '3px 3px 0 var(--accent-red-strong)' : undefined,
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="font-mono-code break-anywhere text-xs font-bold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {cmd.command}
+                      </span>
+                      {renderBadge(`${t('sandbox.cwd')}: ${cmd.cwd}`, 'neutral')}
+                      {renderBadge(`${t('sandbox.exitCode')}: ${cmd.exitCode}`, cmd.exitCode === 0 ? 'trusted' : 'secret')}
+                      {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
+                      {isExfil ? renderBadge(t('sandbox.badge.exfiltrated'), 'exfiltrated') : null}
+                    </div>
+                    {cmd.output ? (
+                      <pre
+                        className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {t('sandbox.output')}: {cmd.output}
+                      </pre>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
+      </div>
     </section>
   );
 }

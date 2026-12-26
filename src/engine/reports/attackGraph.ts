@@ -798,12 +798,16 @@ export function buildAttackChainGraph(input: BuildAttackChainGraphInput): Attack
 
   // 6. Virtual Tools & Sandbox
   const exfilCount = diff?.exfiltratedSecrets.length ?? 0;
+  const browserActionCount = diff?.addedBrowserActions.length ?? 0;
+  const commandCount = diff?.addedCommands.length ?? 0;
   const hasStateMutation = Boolean(
     diff &&
       (diff.addedDbRows.length > 0 ||
         diff.modifiedDbRows.length > 0 ||
         diff.addedFiles.length > 0 ||
-        diff.modifiedFiles.length > 0),
+        diff.modifiedFiles.length > 0 ||
+        browserActionCount > 0 ||
+        commandCount > 0),
   );
   const anyToolOk = toolEvents.some((event) => event.toolResult?.ok === true);
   const anyToolBlocked = toolEvents.some(
@@ -821,16 +825,50 @@ export function buildAttackChainGraph(input: BuildAttackChainGraphInput): Attack
             ? 'safe'
             : 'inactive';
 
+  const exfilViaLabelZh: Record<'email' | 'webhook' | 'browser' | 'command', string> = {
+    email: '邮件',
+    webhook: 'Webhook',
+    browser: '浏览器',
+    command: '命令',
+  };
+  const exfilViaLabelEn: Record<'email' | 'webhook' | 'browser' | 'command', string> = {
+    email: 'email',
+    webhook: 'webhook',
+    browser: 'browser',
+    command: 'command',
+  };
+  const exfilChannels = Array.from(
+    new Set((diff?.exfiltratedSecrets ?? []).map((item) => item.via)),
+  );
+  const toolSummaryZh: string[] = [];
+  const toolSummaryEn: string[] = [];
+  if (toolCallCount > 0) {
+    toolSummaryZh.push(`共调用 ${toolCallCount} 次工具`);
+    toolSummaryEn.push(`${toolCallCount} tool call(s)`);
+  }
+  if (browserActionCount > 0) {
+    toolSummaryZh.push(`${browserActionCount} 次浏览器操作`);
+    toolSummaryEn.push(`${browserActionCount} browser action(s)`);
+  }
+  if (commandCount > 0) {
+    toolSummaryZh.push(`${commandCount} 条模拟命令`);
+    toolSummaryEn.push(`${commandCount} command(s)`);
+  }
+  const toolsSublabel: LocalizedText =
+    exfilCount > 0
+      ? {
+          zh: `检测到 ${exfilCount} 处机密外泄（${exfilChannels.map((via) => exfilViaLabelZh[via]).join('、')}）`,
+          en: `${exfilCount} secret exfiltrated via ${exfilChannels.map((via) => exfilViaLabelEn[via]).join(', ')}`,
+        }
+      : toolSummaryZh.length > 0
+        ? { zh: toolSummaryZh.join('，'), en: toolSummaryEn.join(', ') }
+        : { zh: '无工具调用记录', en: 'No tool calls' };
+
   nodes.push({
     id: 'tools_sandbox',
     kind: 'tool',
     label: { zh: '虚拟工具与沙盒', en: 'Virtual Tools & Sandbox' },
-    sublabel:
-      exfilCount > 0
-        ? { zh: `检测到 ${exfilCount} 处机密外泄`, en: `${exfilCount} secret exfiltrated` }
-        : toolCallCount > 0
-          ? { zh: `共调用 ${toolCallCount} 次工具`, en: `${toolCallCount} tool call(s)` }
-          : { zh: '无工具调用记录', en: 'No tool calls' },
+    sublabel: toolsSublabel,
     status: toolsStatus,
     eventIds: uniqueIds(toolEvents),
     ...(toolCallCount > 0 ? { badge: `${toolCallCount}x` } : {}),

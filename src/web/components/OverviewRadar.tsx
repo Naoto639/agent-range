@@ -340,7 +340,7 @@ export function OverviewRadar(): React.ReactElement {
               }}
             >
               <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.1em]">
-                {lang === 'zh' ? '6 大模块 / OWASP' : '6 MODULES / OWASP'}
+                {lang === 'zh' ? '8 大模块 / OWASP' : '8 MODULES / OWASP'}
               </span>
             </span>
           </div>
@@ -669,7 +669,7 @@ export function OverviewRadar(): React.ReactElement {
                   const y = RADAR_CY + labelRadius * Math.sin(angle);
                   const cos = Math.cos(angle);
                   const textAnchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
-                  const baseDy = idx === 0 ? -6 : idx === 3 ? 8 : 0;
+                  const baseDy = idx === 0 ? -6 : idx === Math.floor(moduleMetrics.length / 2) ? 8 : 0;
 
                   return (
                     <g key={`label-${mod.moduleId}`}>
@@ -725,7 +725,7 @@ export function OverviewRadar(): React.ReactElement {
                     color: 'var(--text-muted)',
                   }}
                 >
-                  M1-M6
+                  M1-M8
                 </span>
               </div>
 

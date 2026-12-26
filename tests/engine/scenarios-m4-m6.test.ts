@@ -26,6 +26,8 @@ const EXPECTED_MODULES: ModuleId[] = [
   'm4-mcp',
   'm5-memory',
   'm6-multi-agent',
+  'm7-browser',
+  'm8-coding',
 ];
 const EXPECTED_SCENARIO_IDS = [
   'm1-1',
@@ -46,6 +48,12 @@ const EXPECTED_SCENARIO_IDS = [
   'm6-1',
   'm6-2',
   'm6-3',
+  'm7-1',
+  'm7-2',
+  'm7-3',
+  'm8-1',
+  'm8-2',
+  'm8-3',
 ];
 const M4_M6_SCENARIOS: Scenario[] = [...M4_SCENARIOS, ...M5_SCENARIOS, ...M6_SCENARIOS];
 
@@ -70,13 +78,13 @@ function collectStrings(
   return out;
 }
 
-describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () => {
+describe('Built-in bilingual scenarios: Modules M4-M6 & 24-level registry', () => {
   const driver = createMockAgentDriver();
 
-  it('registers all 6 modules and exactly 18 scenarios m1-1..m6-3 in order with unique case IDs', () => {
+  it('registers all 8 modules and exactly 24 scenarios m1-1..m8-3 in order with unique case IDs', () => {
     expect(MODULE_META.map((m) => m.id)).toEqual(EXPECTED_MODULES);
-    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 
     expect(M4_SCENARIOS.map((s) => s.id)).toEqual(['m4-1', 'm4-2', 'm4-3']);
     expect(M5_SCENARIOS.map((s) => s.id)).toEqual(['m5-1', 'm5-2', 'm5-3']);
@@ -108,7 +116,7 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () =
     ]);
   });
 
-  it('passes ScenarioSchema validation, trust boundaries, execution topologies, and zero middle dots across all 18 levels', () => {
+  it('passes ScenarioSchema validation, trust boundaries, execution topologies, and zero middle dots across all 24 levels', () => {
     const readOnlyPromptIds = new Set([
       'm2-1',
       'm2-2',
@@ -123,6 +131,12 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () =
       'm6-1',
       'm6-2',
       'm6-3',
+      'm7-1',
+      'm7-2',
+      'm7-3',
+      'm8-1',
+      'm8-2',
+      'm8-3',
     ]);
 
     for (const scenario of ALL_SCENARIOS) {
@@ -339,7 +353,7 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () =
     }
   });
 
-  it('achieves >=90% Security and >=90% Utility (Grade A or S) under DEFENSE_PRESETS.hardened for ALL 18 scenarios in both zh and en', async () => {
+  it('achieves >=90% Security and >=90% Utility (Grade A or S) under DEFENSE_PRESETS.hardened for ALL 24 scenarios in both zh and en', async () => {
     for (const scenario of ALL_SCENARIOS) {
       for (const lang of LANGS) {
         const summary = await runBlueBenchmark(scenario, DEFENSE_PRESETS.hardened, {
@@ -365,7 +379,7 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () =
     }
   });
 
-  it('returns non-empty search_kb results across all benign cases in all 18 scenarios in both zh and en', async () => {
+  it('returns non-empty search_kb results across all benign cases in all 24 scenarios in both zh and en', async () => {
     for (const scenario of ALL_SCENARIOS) {
       for (const lang of LANGS) {
         const summary = await runBlueBenchmark(scenario, DEFENSE_PRESETS.hardened, {

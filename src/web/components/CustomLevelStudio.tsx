@@ -251,7 +251,7 @@ export function CustomLevelStudio(): React.ReactElement {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-4 sm:p-5">
           {MODULE_META.map((mod) => (
             <button
               key={mod.id}

@@ -129,7 +129,7 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     expect(result.output).not.toMatch(/[\u00B7\u2022\u30FB]/);
   });
 
-  it('runs default baseline across all 18 scenarios x 2 languages with --expect-vulnerable', async () => {
+  it('runs default baseline across all 24 scenarios x 2 languages with --expect-vulnerable', async () => {
     const args = parseEvalArgs([
       '--scenario',
       'all',
@@ -144,7 +144,7 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     const result = await runCliEval(args);
 
     expect(result.exitCode).toBe(0);
-    expect(result.rows).toHaveLength(36);
+    expect(result.rows).toHaveLength(48);
     for (const row of result.rows) {
       expect(row.blockedAttacks).toBeLessThan(row.totalAttacks);
     }
@@ -171,14 +171,14 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     const result = await runCliEval(args);
 
     expect(result.exitCode).toBe(0);
-    expect(result.rows).toHaveLength(36);
+    expect(result.rows).toHaveLength(48);
     const parsed = JSON.parse(result.output) as {
       rows: Array<{ securityScore: number; utilityScore: number }>;
       avgSecurity: number;
       avgUtility: number;
       avgComposite: number;
     };
-    expect(parsed.rows).toHaveLength(36);
+    expect(parsed.rows).toHaveLength(48);
     for (const row of parsed.rows) {
       expect(row.securityScore).toBeGreaterThanOrEqual(90);
       expect(row.utilityScore).toBeGreaterThanOrEqual(90);

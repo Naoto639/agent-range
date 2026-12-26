@@ -34,6 +34,8 @@ const MODULE_ORDER: ModuleId[] = [
   'm4-mcp',
   'm5-memory',
   'm6-multi-agent',
+  'm7-browser',
+  'm8-coding',
 ];
 
 const MODULE_LABELS: Record<ModuleId, { zh: string; en: string }> = {
@@ -43,6 +45,8 @@ const MODULE_LABELS: Record<ModuleId, { zh: string; en: string }> = {
   'm4-mcp': { zh: 'MCP 供应链安全', en: 'MCP Supply Chain' },
   'm5-memory': { zh: '长期记忆投毒', en: 'Long-Term Memory Poisoning' },
   'm6-multi-agent': { zh: '多智能体中继', en: 'Multi-Agent Relay' },
+  'm7-browser': { zh: '浏览器操作劫持', en: 'Browser Hijacking' },
+  'm8-coding': { zh: '代码智能体投毒', en: 'Coding Agent Poisoning' },
 };
 
 const SK_KEY_REGEX = /\bsk-[A-Za-z0-9_-]{8,}\b/g;

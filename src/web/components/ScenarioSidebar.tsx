@@ -69,6 +69,8 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
       'm4-mcp': false,
       'm5-memory': false,
       'm6-multi-agent': false,
+      'm7-browser': false,
+      'm8-coding': false,
     };
     initial[selectedScenario.moduleId] = true;
     return initial;
