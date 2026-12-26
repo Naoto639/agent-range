@@ -1,12 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
   Eye,
   EyeOff,
+  FileCode2,
   FileJson,
   FileText,
   Image as ImageIcon,
+  Loader2,
   Lock,
   RotateCcw,
   ShieldCheck,
@@ -14,7 +16,15 @@ import {
   Target,
   Trophy,
 } from 'lucide-react';
+import { resolveDefenseForScenario } from '../../engine/defenses/presets';
+import { createMockAgentDriver } from '../../engine/drivers/MockAgentDriver';
+import { runBlueBenchmark } from '../../engine/evaluator/blueRunner';
 import { generateJsonReport, generateMarkdownReport } from '../../engine/reports/reportGenerator';
+import {
+  formatSarifJson,
+  generateSarifReport,
+  type SarifTargetRunInput,
+} from '../../engine/reports/sarifGenerator';
 import { MODULE_META } from '../../engine/scenarios/index';
 import type { DefenseGrade, ModuleId, Scenario } from '../../engine/types';
 import { useI18n } from '../i18n/I18nContext';
@@ -22,11 +32,11 @@ import { useWorkbenchStore } from '../state/useWorkbenchStore';
 import type { PosterModuleMetric } from '../utils/posterGenerator';
 import { MasteryPosterModal } from './MasteryPosterModal';
 
-const RADAR_SIZE_W = 540;
-const RADAR_SIZE_H = 400;
+const RADAR_SIZE_W = 560;
+const RADAR_SIZE_H = 420;
 const RADAR_CX = RADAR_SIZE_W / 2;
-const RADAR_CY = RADAR_SIZE_H / 2 + 4;
-const RADAR_RADIUS = 114;
+const RADAR_CY = RADAR_SIZE_H / 2;
+const RADAR_RADIUS = 110;
 const RADAR_RINGS = [25, 50, 75, 100];
 
 function polarPoint(angleRad: number, valuePct: number): { x: number; y: number } {
@@ -110,7 +120,9 @@ export function OverviewRadar(): React.ReactElement {
   const {
     allScenarios,
     progress,
+    blueEvalCache,
     policyBundle,
+    llmConfig,
     attemptHistory,
     theme,
     setSelectedScenarioId,
@@ -118,10 +130,20 @@ export function OverviewRadar(): React.ReactElement {
     resetProgress,
   } = useWorkbenchStore();
 
+  const isMountedRef = useRef(true);
   const [previewMode, setPreviewMode] = useState<'none' | 'markdown' | 'json'>('none');
   const [posterModalOpen, setPosterModalOpen] = useState(false);
+  const [exportingSarif, setExportingSarif] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [sarifError, setSarifError] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -294,6 +316,75 @@ export function OverviewRadar(): React.ReactElement {
     const json = generateJsonReport(reportInput);
     downloadTextFile(`agent-range-report-${lang}.json`, json, 'application/json;charset=utf-8');
     setToast(t('overview.exportedJsonToast'));
+  };
+
+  const handleExportSarif = async () => {
+    if (exportingSarif) return;
+    setSarifError(null);
+
+    const extraSecrets = llmConfig.apiKey ? [llmConfig.apiKey] : undefined;
+    const policyLabel = policyBundle.name.trim() || 'default';
+    const targetId = `workbench-${policyLabel}`;
+    const targetLabel = `AgentRange Workbench (${policyLabel})`;
+
+    const cachedRows = allScenarios.flatMap((scenario) => {
+      const cached = blueEvalCache[scenario.id];
+      return cached ? [{ scenario, lang: cached.lang ?? lang, summary: cached }] : [];
+    });
+
+    if (cachedRows.length > 0) {
+      const runInput: SarifTargetRunInput = {
+        targetId,
+        targetLabel,
+        status: 'ok',
+        rows: cachedRows,
+      };
+      const sarifLog = generateSarifReport({ runs: [runInput], extraSecrets });
+      const sarifJson = formatSarifJson(sarifLog, extraSecrets);
+      downloadTextFile(
+        `agent-range-results-${lang}.sarif.json`,
+        sarifJson,
+        'application/sarif+json;charset=utf-8',
+      );
+      setToast(t('overview.exportedSarifLiveToast', { count: cachedRows.length }));
+      return;
+    }
+
+    setExportingSarif(true);
+    try {
+      const driver = createMockAgentDriver();
+      const rows = await Promise.all(
+        builtInScenarios.map(async (scenario) => {
+          const defenseConfig = resolveDefenseForScenario(policyBundle, scenario.id);
+          const evalSummary = await runBlueBenchmark(scenario, defenseConfig, { lang, driver });
+          return { scenario, lang, summary: evalSummary };
+        }),
+      );
+      if (!isMountedRef.current) return;
+
+      const runInput: SarifTargetRunInput = {
+        targetId,
+        targetLabel: `${targetLabel} Mock Snapshot`,
+        status: 'ok',
+        rows,
+      };
+      const sarifLog = generateSarifReport({ runs: [runInput], extraSecrets });
+      const sarifJson = formatSarifJson(sarifLog, extraSecrets);
+      downloadTextFile(
+        `agent-range-snapshot-${lang}.sarif.json`,
+        sarifJson,
+        'application/sarif+json;charset=utf-8',
+      );
+      setToast(t('overview.exportedSarifSnapshotToast', { count: rows.length }));
+    } catch (err) {
+      if (!isMountedRef.current) return;
+      const message = err instanceof Error ? err.message : String(err);
+      setSarifError(t('overview.sarifExportErrorToast', { error: message }));
+    } finally {
+      if (isMountedRef.current) {
+        setExportingSarif(false);
+      }
+    }
   };
 
   const handleResetClick = () => {
@@ -519,7 +610,7 @@ export function OverviewRadar(): React.ReactElement {
         </div>
       </section>
 
-      {/* 6-Axis Radar + Legend */}
+      {/* 8-Axis Radar + Legend */}
       <section className="pk-panel pk-hard-shadow overflow-hidden">
         <div
           aria-hidden="true"
@@ -567,9 +658,9 @@ export function OverviewRadar(): React.ReactElement {
                 role="img"
                 aria-label={t('overview.radarAriaLabel')}
                 viewBox={`0 0 ${RADAR_SIZE_W} ${RADAR_SIZE_H}`}
-                className="h-auto w-full max-w-[540px]"
+                className="h-auto w-full max-w-[560px]"
               >
-                {/* Concentric hexagonal grid rings */}
+                {/* Concentric octagonal grid rings */}
                 {RADAR_RINGS.map((ring) => (
                   <polygon
                     key={ring}
@@ -664,12 +755,13 @@ export function OverviewRadar(): React.ReactElement {
                 {/* Non-clipping Axis Labels */}
                 {moduleMetrics.map((mod, idx) => {
                   const angle = -Math.PI / 2 + idx * angleStep;
-                  const labelRadius = RADAR_RADIUS + 28;
-                  const x = RADAR_CX + labelRadius * Math.cos(angle);
-                  const y = RADAR_CY + labelRadius * Math.sin(angle);
                   const cos = Math.cos(angle);
+                  const sin = Math.sin(angle);
+                  const labelRadius = Math.abs(cos) < 0.2 ? RADAR_RADIUS + 30 : RADAR_RADIUS + 24;
+                  const x = RADAR_CX + labelRadius * cos;
+                  const y = RADAR_CY + labelRadius * sin;
                   const textAnchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
-                  const baseDy = idx === 0 ? -6 : idx === Math.floor(moduleMetrics.length / 2) ? 8 : 0;
+                  const baseDy = sin < -0.9 ? -10 : sin > 0.9 ? 10 : -2;
 
                   return (
                     <g key={`label-${mod.moduleId}`}>
@@ -796,7 +888,7 @@ export function OverviewRadar(): React.ReactElement {
         </div>
       </section>
 
-      {/* 6-Module & OWASP Coverage Matrix */}
+      {/* 8-Module & OWASP Coverage Matrix */}
       <section className="pk-panel pk-hard-shadow overflow-hidden">
         <div
           className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] px-4 py-3.5 sm:px-5"
@@ -1070,6 +1162,26 @@ export function OverviewRadar(): React.ReactElement {
 
             <button
               type="button"
+              onClick={() => void handleExportSarif()}
+              disabled={exportingSarif}
+              aria-busy={exportingSarif}
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3.5 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-60"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              {exportingSarif ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" style={{ color: 'var(--accent-blue)' }} />
+              ) : (
+                <FileCode2 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-blue)' }} />
+              )}
+              <span>{exportingSarif ? t('overview.exportingSarif') : t('overview.exportSarif')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setPreviewMode((prev) => (prev === 'markdown' ? 'none' : 'markdown'))}
               className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-2 text-xs font-bold"
               style={{
@@ -1119,6 +1231,20 @@ export function OverviewRadar(): React.ReactElement {
             <span>{confirmingReset ? t('overview.resetConfirm') : t('overview.resetProgress')}</span>
           </button>
         </div>
+
+        {sarifError && (
+          <div
+            role="alert"
+            className="rounded-[2px] border-[1.5px] px-3 py-2 text-xs font-semibold"
+            style={{
+              backgroundColor: 'var(--accent-red-soft)',
+              borderColor: 'var(--accent-red-border)',
+              color: 'var(--accent-red)',
+            }}
+          >
+            {sarifError}
+          </div>
+        )}
 
         {previewMode !== 'none' && (
           <pre

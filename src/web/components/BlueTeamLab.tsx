@@ -24,7 +24,6 @@ import { runBlueBenchmark } from '../../engine/evaluator/blueRunner';
 import { parsePolicyJson, serializePolicyBundle } from '../../engine/reports/policyCodec';
 import type {
   BlueCaseResult,
-  BlueEvalSummary,
   DefenseConfig,
   DefenseGrade,
   DefenseLayerId,
@@ -199,6 +198,8 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     applyDefenseGlobally,
     importPolicyBundle,
     recordBlueEval,
+    blueEvalCache,
+    setBlueEvalResult,
     inspectRun,
     progress,
   } = useWorkbenchStore();
@@ -235,7 +236,6 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     [allScenarios],
   );
 
-  const [evalByScenario, setEvalByScenario] = useState<Record<string, BlueEvalSummary>>({});
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
@@ -311,7 +311,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     return () => window.clearTimeout(timer);
   }, [scopeNotice]);
 
-  const currentSummary = evalByScenario[selectedScenario.id] ?? null;
+  const currentSummary = blueEvalCache[selectedScenario.id] ?? null;
   const savedProgress = progress[selectedScenario.id];
 
   const updateDefense = (updater: (prev: DefenseConfig) => DefenseConfig) => {
@@ -406,10 +406,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     try {
       const summary = await runBlueBenchmark(selectedScenario, activeDefense, { lang, driver });
       if (!isMountedRef.current || runTokenRef.current !== token) return;
-      setEvalByScenario((prev) => ({
-        ...prev,
-        [selectedScenario.id]: summary,
-      }));
+      setBlueEvalResult(selectedScenario.id, summary);
       recordBlueEval(selectedScenario.id, summary);
 
       const firstFailed =

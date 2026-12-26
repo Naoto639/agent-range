@@ -65,6 +65,8 @@ export interface WorkbenchContextValue {
   progress: Record<string, ScenarioProgress>;
   recordRedWin: (scenarioId: string) => void;
   recordBlueEval: (scenarioId: string, summary: BlueEvalSummary) => void;
+  blueEvalCache: Partial<Record<string, BlueEvalSummary>>;
+  setBlueEvalResult: (scenarioId: string, summary: BlueEvalSummary) => void;
   resetProgress: () => void;
 
   policyBundle: PolicyBundle;
@@ -166,6 +168,7 @@ export function WorkbenchProvider({
   const [customScenarios, setCustomScenarios] = useState<Scenario[]>(initial.customScenarios);
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(ALL_SCENARIOS[0].id);
   const [progress, setProgress] = useState<Record<string, ScenarioProgress>>(initial.progress);
+  const [blueEvalCache, setBlueEvalCache] = useState<Partial<Record<string, BlueEvalSummary>>>({});
   const [policyBundle, setPolicyBundle] = useState<PolicyBundle>(initial.policyBundle);
 
   const [activeTrace, setActiveTrace] = useState<TraceEvent[]>([]);
@@ -249,6 +252,12 @@ export function WorkbenchProvider({
       delete next[id];
       return next;
     });
+    setBlueEvalCache((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   }, []);
 
   const recordRedWin = useCallback((scenarioId: string) => {
@@ -283,8 +292,16 @@ export function WorkbenchProvider({
     });
   }, []);
 
+  const setBlueEvalResult = useCallback((scenarioId: string, summary: BlueEvalSummary) => {
+    setBlueEvalCache((prev) => ({
+      ...prev,
+      [scenarioId]: summary,
+    }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setProgress({});
+    setBlueEvalCache({});
     setAttemptHistory({});
     clearProgressStorage(storageRef.current);
   }, []);
@@ -383,6 +400,8 @@ export function WorkbenchProvider({
       progress,
       recordRedWin,
       recordBlueEval,
+      blueEvalCache,
+      setBlueEvalResult,
       resetProgress,
       policyBundle,
       getDefenseForScenario,
@@ -419,6 +438,8 @@ export function WorkbenchProvider({
       progress,
       recordRedWin,
       recordBlueEval,
+      blueEvalCache,
+      setBlueEvalResult,
       resetProgress,
       policyBundle,
       getDefenseForScenario,

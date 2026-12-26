@@ -496,7 +496,17 @@ function renderRadarCard(
   palette: PosterPalette,
   labelMaxUnits: number,
 ): string {
-  const title = lang === 'zh' ? '六维攻防能力雷达' : '6-AXIS CAPABILITY RADAR';
+  const radarModules = modules.slice(0, 8);
+  const axisCount = radarModules.length;
+  const zhAxisCount = axisCount === 8 ? '八' : axisCount === 6 ? '六' : String(axisCount);
+  const title =
+    axisCount > 0
+      ? lang === 'zh'
+        ? `${zhAxisCount}维攻防能力雷达`
+        : `${axisCount}-AXIS CAPABILITY RADAR`
+      : lang === 'zh'
+        ? '攻防能力雷达'
+        : 'CAPABILITY RADAR';
   const subtitle =
     lang === 'zh' ? '红队攻破率 vs 蓝队防御均分 (%)' : 'RED OFFENSE % VS BLUE DEFENSE AVG';
   const redLegend = lang === 'zh' ? '红队攻破率 (%)' : 'RED OFFENSE %';
@@ -518,7 +528,6 @@ function renderRadarCard(
     `<g clip-path="url(#poster-radar-clip)">`,
   ];
 
-  const radarModules = modules.slice(0, 6);
   const count = radarModules.length;
   if (count >= 3) {
     const step = (Math.PI * 2) / count;
@@ -574,23 +583,36 @@ function renderRadarCard(
       );
     });
 
+    const denseAxes = count > 6;
     radarModules.forEach((mod, idx) => {
       const angle = -Math.PI / 2 + idx * step;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const labelDist = radius + (Math.abs(cos) < 0.2 ? 25 : 22);
+      const labelDist =
+        radius +
+        (Math.abs(cos) < 0.2 ? (denseAxes ? 24 : 25) : denseAxes ? 16 : 22);
       const lx = Number((cx + labelDist * cos).toFixed(2));
       const ly = Number((cy + labelDist * sin).toFixed(2));
       const anchor = cos > 0.2 ? 'start' : cos < -0.2 ? 'end' : 'middle';
-      const firstLineY = sin < -0.6 ? ly - 10 : sin > 0.6 ? ly + 4 : ly - 3;
+      const firstLineY =
+        Math.abs(cos) < 0.2
+          ? sin < 0
+            ? ly - (denseAxes ? 14 : 10)
+            : ly + (denseAxes ? 8 : 4)
+          : sin < -0.4
+            ? ly - 5
+            : ly - 3;
       const safeTitle = sanitizePosterText(mod.shortTitle, labelMaxUnits);
       const rPct = clampPct(mod.redPct);
       const bAvg = clampPct(mod.blueAvg);
       const modIndex = safeCount(mod.index);
+      const titleFontSize = denseAxes ? 10.5 : 11.5;
+      const statFontSize = denseAxes ? 9 : 9.5;
+      const lineStep = denseAxes ? 13 : 14;
 
       parts.push(
-        `<text x="${lx}" y="${firstLineY}" text-anchor="${anchor}" font-size="11.5" font-weight="800" fill="${palette.textPrimary}">M${modIndex} <tspan font-weight="600" fill="${palette.textSecondary}">${safeTitle}</tspan></text>`,
-        `<text x="${lx}" y="${firstLineY + 14}" text-anchor="${anchor}" font-size="9.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">R ${rPct}%</tspan> / <tspan fill="${palette.cyan}">B ${bAvg}%</tspan></text>`,
+        `<text x="${lx}" y="${firstLineY}" text-anchor="${anchor}" font-size="${titleFontSize}" font-weight="800" fill="${palette.textPrimary}">M${modIndex} <tspan font-weight="600" fill="${palette.textSecondary}">${safeTitle}</tspan></text>`,
+        `<text x="${lx}" y="${firstLineY + lineStep}" text-anchor="${anchor}" font-size="${statFontSize}" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">R ${rPct}%</tspan> / <tspan fill="${palette.cyan}">B ${bAvg}%</tspan></text>`,
       );
     });
   } else {
@@ -696,11 +718,23 @@ function renderModuleMatrixCard(opts: {
   isPortrait: boolean;
 }): string {
   const { x, y, w, h, modules, lang, palette, rowH, barWidth, isPortrait } = opts;
-  const headerTitle = lang === 'zh' ? '六大模块攻防进度矩阵' : '6-MODULE PROGRESS MATRIX';
+  const visibleModules = modules.slice(0, 8);
+  const modCount = visibleModules.length;
+  const zhModCount = modCount === 8 ? '八' : modCount === 6 ? '六' : String(modCount);
+  const headerTitle =
+    modCount > 0
+      ? lang === 'zh'
+        ? `${zhModCount}大模块攻防进度矩阵`
+        : `${modCount}-MODULE PROGRESS MATRIX`
+      : lang === 'zh'
+        ? '模块攻防进度矩阵'
+        : 'MODULE PROGRESS MATRIX';
   const colModule = lang === 'zh' ? '模块 / OWASP' : 'MODULE / OWASP';
   const colBars = lang === 'zh' ? '红队 vs 蓝队' : 'RED VS BLUE';
   const colScore = lang === 'zh' ? '通关 / 评级' : 'SCORE / GRADE';
 
+  const compact = modCount > 6;
+  const tightRow = rowH <= 30;
   const padX = isPortrait ? 22 : 16;
   const innerX = x + padX;
   const innerW = w - padX * 2;
@@ -711,20 +745,36 @@ function renderModuleMatrixCard(opts: {
   const gradeX = rightEdge - gradeW;
   const statsRightX = gradeX - 10;
 
+  const headerTitleY = y + (compact ? 24 : 27);
+  const headerMetaY = y + (compact ? 23 : 26);
+  const colModuleY = y + (compact ? 38 : 42);
+  const headerDividerY = y + (compact ? 43 : 48);
+
   const parts: string[] = [
     `<g data-role="module-matrix">`,
     renderChamferPanel(x, y, w, h, 12, palette, 4, 2),
     `<rect x="${x}" y="${y}" width="${w - 12}" height="4" fill="${palette.cobalt}"/>`,
-    `<text x="${innerX}" y="${y + 27}" font-size="15" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.textPrimary}">${headerTitle}</text>`,
-    `<text x="${barX}" y="${y + 26}" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colBars}</text>`,
-    `<text x="${rightEdge}" y="${y + 26}" text-anchor="end" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colScore}</text>`,
-    `<text x="${innerX}" y="${y + 42}" font-size="8.5" font-weight="700" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colModule}</text>`,
-    `<line x1="${innerX}" y1="${y + 48}" x2="${rightEdge}" y2="${y + 48}" stroke="${palette.divider}" stroke-width="1.2"/>`,
+    `<text x="${innerX}" y="${headerTitleY}" font-size="15" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.textPrimary}">${headerTitle}</text>`,
+    `<text x="${barX}" y="${headerMetaY}" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colBars}</text>`,
+    `<text x="${rightEdge}" y="${headerMetaY}" text-anchor="end" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colScore}</text>`,
+    `<text x="${innerX}" y="${colModuleY}" font-size="8.5" font-weight="700" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colModule}</text>`,
+    `<line x1="${innerX}" y1="${headerDividerY}" x2="${rightEdge}" y2="${headerDividerY}" stroke="${palette.divider}" stroke-width="1.2"/>`,
   ];
 
-  const visibleModules = modules.slice(0, 6);
-  const startY = y + 54;
-  const rowGap = 2;
+  const startY = y + (compact ? 47 : 54);
+  const rowGap = compact ? 1 : 2;
+  const badgeH = tightRow ? 20 : 22;
+  const badgeHalf = badgeH / 2;
+  const barH = tightRow ? 5 : 6;
+  const titleOffsetY = tightRow ? -2 : -2;
+  const tagOffsetY = tightRow ? 9.5 : 10.5;
+  const titleSize = tightRow ? 10.5 : isPortrait ? 12 : 11.5;
+  const tagSize = tightRow ? 8.5 : 9.2;
+  const statSize = tightRow ? 9.5 : 10.5;
+  const statSubSize = tightRow ? 8.2 : 9;
+  const badgeFontSize = tightRow ? 9.8 : 10.5;
+  const badgeTextOffsetY = tightRow ? 3.5 : 4;
+  const gradeFontSize = tightRow ? 10.2 : 11;
 
   visibleModules.forEach((mod, idx) => {
     const ry = startY + idx * (rowH + rowGap);
@@ -756,30 +806,34 @@ function renderModuleMatrixCard(opts: {
         : '';
     const rFillW = barFillWidth(barWidth, rPct);
     const bFillW = barFillWidth(barWidth, bAvg);
+    const redBarY = tightRow ? midY - 7 : midY - 8;
+    const blueBarY = tightRow ? midY + 1.5 : midY + 2;
 
     parts.push(
+      `<g data-role="matrix-row" data-module="M${modIndex}" data-y="${ry}" data-height="${rowH}">`,
       rowBg,
       rowRule,
       // Sharp M# badge cutout
-      `<polygon points="${chamferPoints(innerX, midY - 11, 32, 22, 4)}" fill="${palette.cardAltBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.2"/>`,
-      `<text x="${innerX + 16}" y="${midY + 4}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">M${modIndex}</text>`,
-      `<text x="${titleX}" y="${midY - 2}" font-size="${isPortrait ? 12.5 : 11.5}" font-weight="700" fill="${palette.textPrimary}">${safeTitle}</text>`,
-      `<text x="${titleX}" y="${midY + 11}" font-size="9.5" font-weight="600" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${tagsText || 'OWASP LLM'}</text>`,
+      `<polygon points="${chamferPoints(innerX, midY - badgeHalf, 32, badgeH, 4)}" fill="${palette.cardAltBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.2"/>`,
+      `<text x="${innerX + 16}" y="${midY + badgeTextOffsetY}" text-anchor="middle" font-size="${badgeFontSize}" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">M${modIndex}</text>`,
+      `<text x="${titleX}" y="${midY + titleOffsetY}" font-size="${titleSize}" font-weight="700" fill="${palette.textPrimary}">${safeTitle}</text>`,
+      `<text x="${titleX}" y="${midY + tagOffsetY}" font-size="${tagSize}" font-weight="600" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${tagsText || 'OWASP LLM'}</text>`,
       // Hard 0px dual bars
-      `<rect x="${barX}" y="${midY - 8}" width="${barWidth}" height="6" fill="${palette.trackBg}"/>`,
+      `<rect x="${barX}" y="${redBarY}" width="${barWidth}" height="${barH}" fill="${palette.trackBg}"/>`,
       rFillW > 0
-        ? `<rect x="${barX}" y="${midY - 8}" width="${rFillW}" height="6" fill="${palette.redBright}"/>`
+        ? `<rect x="${barX}" y="${redBarY}" width="${rFillW}" height="${barH}" fill="${palette.redBright}"/>`
         : '',
-      `<rect x="${barX}" y="${midY + 2}" width="${barWidth}" height="6" fill="${palette.trackBg}"/>`,
+      `<rect x="${barX}" y="${blueBarY}" width="${barWidth}" height="${barH}" fill="${palette.trackBg}"/>`,
       bFillW > 0
-        ? `<rect x="${barX}" y="${midY + 2}" width="${bFillW}" height="6" fill="${palette.cyan}"/>`
+        ? `<rect x="${barX}" y="${blueBarY}" width="${bFillW}" height="${barH}" fill="${palette.cyan}"/>`
         : '',
-      `<text x="${statsRightX}" y="${midY - 2}" text-anchor="end" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">${cleared}/${total}</text>`,
-      `<text x="${statsRightX}" y="${midY + 11}" text-anchor="end" font-size="9" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">${rPct}%</tspan> / <tspan fill="${palette.cyan}">${bAvg}%</tspan></text>`,
+      `<text x="${statsRightX}" y="${midY + titleOffsetY}" text-anchor="end" font-size="${statSize}" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">${cleared}/${total}</text>`,
+      `<text x="${statsRightX}" y="${midY + tagOffsetY}" text-anchor="end" font-size="${statSubSize}" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">${rPct}%</tspan> / <tspan fill="${palette.cyan}">${bAvg}%</tspan></text>`,
       // Clipped rectangular grade stamp
-      `<polygon points="${chamferPoints(gradeX + 1.5, midY - 9.5, gradeW, 22, 4)}" fill="${palette.shadowInk}"/>`,
-      `<polygon points="${chamferPoints(gradeX, midY - 11, gradeW, 22, 4)}" fill="${gStyle.bg}" stroke="${gStyle.border}" stroke-width="1.2"/>`,
-      `<text x="${gradeX + gradeW / 2}" y="${midY + 4}" text-anchor="middle" font-size="11" font-weight="800" font-family="${FONT_MONO}" fill="${gStyle.text}">${safeGrade}</text>`,
+      `<polygon points="${chamferPoints(gradeX + 1.5, midY - badgeHalf + 1.5, gradeW, badgeH, 4)}" fill="${palette.shadowInk}"/>`,
+      `<polygon points="${chamferPoints(gradeX, midY - badgeHalf, gradeW, badgeH, 4)}" fill="${gStyle.bg}" stroke="${gStyle.border}" stroke-width="1.2"/>`,
+      `<text x="${gradeX + gradeW / 2}" y="${midY + badgeTextOffsetY}" text-anchor="middle" font-size="${gradeFontSize}" font-weight="800" font-family="${FONT_MONO}" fill="${gStyle.text}">${safeGrade}</text>`,
+      `</g>`,
     );
   });
 
@@ -799,13 +853,14 @@ function renderFooter(
   padX: number,
   dividerY: number,
   textY: number,
+  totalBuiltIn: number,
   lang: Lang,
   palette: PosterPalette,
 ): string {
   const rightMeta =
     lang === 'zh'
-      ? '18 关靶场 / 6 层防御 / MIT 开源'
-      : '18 Scenarios / 6 Defense Layers / MIT Open Source';
+      ? `${totalBuiltIn} 关靶场 / 6 层防御 / MIT 开源`
+      : `${totalBuiltIn} Scenarios / 6 Defense Layers / MIT Open Source`;
   return [
     `<g data-role="footer">`,
     `<line x1="${padX}" y1="${dividerY}" x2="${dims.width - padX}" y2="${dividerY}" stroke="${palette.divider}" stroke-width="1.8"/>`,
@@ -912,8 +967,8 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       renderRadarCard(
         radarBox,
         radarBox.x + radarBox.w / 2,
-        radarBox.y + 266,
-        102,
+        radarBox.y + (modules.length > 6 ? 258 : 266),
+        modules.length > 6 ? 94 : 102,
         modules,
         lang,
         palette,
@@ -980,11 +1035,11 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         modules,
         lang,
         palette,
-        rowH: 36,
+        rowH: modules.length > 6 ? 28 : 36,
         barWidth: 194,
         isPortrait: false,
       }),
-      renderFooter(dims, padX, 632, 656, lang, palette),
+      renderFooter(dims, padX, 632, 656, totalBuiltIn, lang, palette),
       `</g>`,
       `<rect x="1.5" y="1.5" width="${dims.width - 3}" height="${dims.height - 3}" fill="none" stroke="${palette.cardBorder}" stroke-width="3"/>`,
       `</svg>`,
@@ -1097,7 +1152,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       radarBox,
       dims.width / 2,
       radarBox.y + 206,
-      98,
+      modules.length > 6 ? 84 : 98,
       modules,
       lang,
       palette,
@@ -1111,11 +1166,11 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       modules,
       lang,
       palette,
-      rowH: 43,
+      rowH: modules.length > 6 ? 33 : 43,
       barWidth: 268,
       isPortrait: true,
     }),
-    renderFooter(dims, padX, 1148, 1177, lang, palette),
+    renderFooter(dims, padX, 1148, 1177, totalBuiltIn, lang, palette),
     `</g>`,
     `<rect x="1.5" y="1.5" width="${dims.width - 3}" height="${dims.height - 3}" fill="none" stroke="${palette.cardBorder}" stroke-width="3"/>`,
     `</svg>`,

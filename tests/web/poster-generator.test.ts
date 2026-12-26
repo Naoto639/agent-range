@@ -263,7 +263,7 @@ describe('generateMasteryPosterSvg', () => {
     expect(svg).toContain('Cyber Range Initiate');
   });
 
-  it('adds poster-handle-clip for both landscape and portrait handles, falls back whitespace policyName, and caps radar at 6 axes', () => {
+  it('adds poster-handle-clip for both landscape and portrait handles, falls back whitespace policyName, and caps radar at 8 axes', () => {
     for (const layout of ['landscape', 'portrait'] as const) {
       const svg = generateMasteryPosterSvg(
         makePosterInput({
@@ -271,7 +271,7 @@ describe('generateMasteryPosterSvg', () => {
           playerHandle: '@' + 'W'.repeat(32),
           summary: {
             builtInRedCleared: 6,
-            totalBuiltIn: 18,
+            totalBuiltIn: 24,
             customRedCleared: 0,
             blueHardenedCount: 6,
             blueGradedAvg: 80,
@@ -282,22 +282,42 @@ describe('generateMasteryPosterSvg', () => {
             ...makeModules('en'),
             {
               index: 7,
-              shortTitle: 'Extra7',
+              shortTitle: 'Browser',
               redCleared: 1,
-              total: 2,
-              redPct: 50,
+              total: 3,
+              redPct: 33,
               blueAvg: 60,
               bestGrade: 'B',
-              owaspTags: ['LLM09'],
+              owaspTags: ['ASI01'],
             },
             {
               index: 8,
-              shortTitle: 'Extra8',
+              shortTitle: 'Coding',
               redCleared: 1,
-              total: 2,
-              redPct: 50,
+              total: 3,
+              redPct: 33,
               blueAvg: 60,
               bestGrade: 'B',
+              owaspTags: ['ASI05'],
+            },
+            {
+              index: 9,
+              shortTitle: 'Extra9',
+              redCleared: 0,
+              total: 3,
+              redPct: 0,
+              blueAvg: 0,
+              bestGrade: '-',
+              owaspTags: ['LLM09'],
+            },
+            {
+              index: 10,
+              shortTitle: 'Extra10',
+              redCleared: 0,
+              total: 3,
+              redPct: 0,
+              blueAvg: 0,
+              bestGrade: '-',
               owaspTags: ['LLM10'],
             },
           ],
@@ -312,11 +332,125 @@ describe('generateMasteryPosterSvg', () => {
       expect(parsed.querySelector('[data-role="kpi-policy-value"]')?.textContent).toBe('Default');
       const redPts =
         parsed.querySelector('[data-role="radar-red-polygon"]')?.getAttribute('points') ?? '';
-      expect(redPts.trim().split(/\s+/).length).toBe(6);
+      expect(redPts.trim().split(/\s+/).length).toBe(8);
     }
 
     const noHandleSvg = generateMasteryPosterSvg(makePosterInput({ playerHandle: '   ' }));
     expect(noHandleSvg).not.toContain('id="poster-handle-clip"');
+  });
+
+  it('renders 8 modules (M1..M8) cleanly without footer overlap in both landscape (1200x675) and portrait (900x1200)', () => {
+    const buildEightModules = (lang: 'zh' | 'en'): PosterModuleMetric[] => {
+      const titles =
+        lang === 'zh'
+          ? ['直接注入', 'RAG 投毒', '工具窃密', 'MCP 投毒', '记忆投毒', '多智能体', '浏览器劫持', '代码投毒']
+          : ['Direct', 'RAG', 'Tools', 'MCP', 'Memory', 'Multi-Agent', 'Browser', 'Coding'];
+      const tags = [
+        ['LLM01'],
+        ['LLM01', 'ASI01'],
+        ['LLM06', 'ASI02'],
+        ['ASI04'],
+        ['ASI06'],
+        ['ASI07'],
+        ['ASI01', 'ASI05'],
+        ['ASI04', 'ASI05'],
+      ];
+      const grades = ['S', 'A', 'B', 'C', 'D', 'A', 'B', '-'];
+      return titles.map((shortTitle, idx) => ({
+        index: idx + 1,
+        shortTitle,
+        owaspTags: tags[idx],
+        redPct: Math.round(((idx % 4) / 3) * 100),
+        blueAvg: 40 + idx * 7,
+        redCleared: idx % 4,
+        total: 3,
+        bestGrade: grades[idx],
+      }));
+    };
+
+    const cases: Array<{ layout: PosterLayout; lang: 'en' | 'zh'; maxBottomY: number }> = [
+      { layout: 'landscape', lang: 'en', maxBottomY: 625 },
+      { layout: 'landscape', lang: 'zh', maxBottomY: 625 },
+      { layout: 'portrait', lang: 'en', maxBottomY: 1145 },
+      { layout: 'portrait', lang: 'zh', maxBottomY: 1145 },
+    ];
+
+    for (const testCase of cases) {
+      const modules = buildEightModules(testCase.lang);
+      const svg = generateMasteryPosterSvg(
+        makePosterInput({
+          layout: testCase.layout,
+          lang: testCase.lang,
+          summary: {
+            builtInRedCleared: 12,
+            totalBuiltIn: 24,
+            customRedCleared: 1,
+            blueHardenedCount: 10,
+            blueGradedAvg: 82,
+            overallMastery: 74,
+            policyName: 'Hardened v1.3',
+          },
+          modules,
+        }),
+      );
+
+      expect(svg).not.toContain('NaN');
+      expect(svg).not.toMatch(FORBIDDEN_DOT_RE);
+
+      const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      expect(parsed.querySelector('parsererror')).toBeNull();
+
+      for (const mod of modules) {
+        expect(svg).toContain(`M${mod.index}`);
+        expect(svg).toContain(mod.shortTitle);
+      }
+
+      if (testCase.lang === 'en') {
+        expect(svg).toContain('8-AXIS CAPABILITY RADAR');
+        expect(svg).toContain('8-MODULE PROGRESS MATRIX');
+        expect(svg).toContain('24 Scenarios');
+        expect(svg).not.toContain('6-AXIS');
+        expect(svg).not.toContain('6-MODULE');
+        expect(svg).not.toContain('18 Scenarios');
+      } else {
+        expect(svg).toContain('八维攻防能力雷达');
+        expect(svg).toContain('八大模块攻防进度矩阵');
+        expect(svg).toContain('24 关靶场');
+        expect(svg).not.toContain('六维');
+        expect(svg).not.toContain('六大');
+        expect(svg).not.toContain('18 关');
+      }
+
+      const redPts =
+        parsed.querySelector('[data-role="radar-red-polygon"]')?.getAttribute('points') ?? '';
+      const bluePts =
+        parsed.querySelector('[data-role="radar-blue-polygon"]')?.getAttribute('points') ?? '';
+      expect(redPts.trim().split(/\s+/).length).toBe(8);
+      expect(bluePts.trim().split(/\s+/).length).toBe(8);
+
+      const matrix = parsed.querySelector('[data-role="module-matrix"]');
+      expect(matrix).not.toBeNull();
+
+      const rows = Array.from(matrix?.querySelectorAll('[data-role="matrix-row"]') ?? []);
+      expect(rows).toHaveLength(8);
+      const lastRow = rows[7];
+      const lastY = Number(lastRow.getAttribute('data-y'));
+      const lastH = Number(lastRow.getAttribute('data-height'));
+      expect(Number.isFinite(lastY)).toBe(true);
+      expect(Number.isFinite(lastH)).toBe(true);
+      expect(lastH).toBeGreaterThan(0);
+      expect(lastY + lastH).toBeLessThan(testCase.maxBottomY);
+
+      // Also verify the alternating row background <rect> for row 8 stays strictly above footer
+      const rowRects = Array.from(matrix?.querySelectorAll('rect') ?? []).filter(
+        (el) => Number(el.getAttribute('height')) === lastH,
+      );
+      expect(rowRects.length).toBeGreaterThanOrEqual(4);
+      const maxRectBottom = Math.max(
+        ...rowRects.map((el) => Number(el.getAttribute('y')) + Number(el.getAttribute('height'))),
+      );
+      expect(maxRectBottom).toBeLessThan(testCase.maxBottomY);
+    }
   });
 });
 

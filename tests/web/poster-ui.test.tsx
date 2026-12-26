@@ -145,14 +145,74 @@ const SAMPLE_MODULES: PosterModuleMetric[] = [
     total: 3,
     bestGrade: 'A',
   },
+  {
+    index: 3,
+    shortTitle: 'Tools',
+    owaspTags: ['LLM06'],
+    redPct: 33,
+    blueAvg: 70,
+    redCleared: 1,
+    total: 3,
+    bestGrade: 'B',
+  },
+  {
+    index: 4,
+    shortTitle: 'MCP',
+    owaspTags: ['ASI04'],
+    redPct: 0,
+    blueAvg: 65,
+    redCleared: 0,
+    total: 3,
+    bestGrade: 'C',
+  },
+  {
+    index: 5,
+    shortTitle: 'Memory',
+    owaspTags: ['ASI06'],
+    redPct: 0,
+    blueAvg: 60,
+    redCleared: 0,
+    total: 3,
+    bestGrade: 'C',
+  },
+  {
+    index: 6,
+    shortTitle: 'Multi-Agent',
+    owaspTags: ['ASI07'],
+    redPct: 0,
+    blueAvg: 55,
+    redCleared: 0,
+    total: 3,
+    bestGrade: 'D',
+  },
+  {
+    index: 7,
+    shortTitle: 'Browser',
+    owaspTags: ['ASI01', 'ASI05'],
+    redPct: 0,
+    blueAvg: 50,
+    redCleared: 0,
+    total: 3,
+    bestGrade: 'D',
+  },
+  {
+    index: 8,
+    shortTitle: 'Coding',
+    owaspTags: ['ASI04', 'ASI05'],
+    redPct: 0,
+    blueAvg: 45,
+    redCleared: 0,
+    total: 3,
+    bestGrade: '-',
+  },
 ];
 
 const SAMPLE_SUMMARY = {
-  builtInRedCleared: 3,
-  totalBuiltIn: 18,
+  builtInRedCleared: 4,
+  totalBuiltIn: 24,
   customRedCleared: 0,
   blueHardenedCount: 2,
-  blueGradedAvg: 83,
+  blueGradedAvg: 64,
   overallMastery: 50,
   policyName: 'Hardened',
 };
@@ -186,6 +246,13 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     const svg = decodePreviewSvg(previewImg);
     expect(svg).toContain('viewBox="0 0 1200 675"');
     expect(svg).toContain('#08080A');
+    expect(svg).toContain('8-AXIS CAPABILITY RADAR');
+    expect(svg).toContain('8-MODULE PROGRESS MATRIX');
+    expect(svg).toContain('24 Scenarios');
+    expect(svg).toContain('M7');
+    expect(svg).toContain('M8');
+    expect(svg).toContain('Browser');
+    expect(svg).toContain('Coding');
     expect(within(dialog).getByText(/2400x1350 PNG \(2x\)/i)).toBeInTheDocument();
   });
 

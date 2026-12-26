@@ -47,6 +47,15 @@ function renderWorkbench(initialLang: 'zh' | 'en' = 'en', storage = createMemory
   };
 }
 
+function readBlobText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read blob'));
+    reader.readAsText(blob, 'utf-8');
+  });
+}
+
 beforeEach(() => {
   document.documentElement.setAttribute('data-theme', 'dark');
   document.documentElement.lang = 'en';
@@ -321,6 +330,196 @@ describe('OverviewRadar (Task 11)', () => {
     const preview = screen.getByTestId('overview-report-preview');
     expect(preview.textContent).toContain('- Red Team Win: Yes');
     expect(preview.textContent).not.toContain('- Red Team Win: No');
+  });
+
+  it('retains blueEvalCache across BlueTeamLab -> Overview switch and exports live SARIF 2.1.0', async () => {
+    const hadCreateObjectUrl = 'createObjectURL' in URL;
+    const hadRevokeObjectUrl = 'revokeObjectURL' in URL;
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    const capturedBlobs: Array<{ blob: Blob; filename: string }> = [];
+    const createObjectUrlSpy = vi.fn().mockReturnValue('blob:mock-sarif-live');
+    const revokeObjectUrlSpy = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectUrlSpy,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectUrlSpy,
+    });
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string, options?: ElementCreationOptions) => {
+      const el = origCreateElement(tagName, options);
+      if (tagName.toLowerCase() === 'a') {
+        vi.spyOn(el as HTMLAnchorElement, 'click').mockImplementation(() => {
+          const lastCall = createObjectUrlSpy.mock.calls.at(-1);
+          if (lastCall && lastCall[0] instanceof Blob) {
+            capturedBlobs.push({
+              blob: lastCall[0],
+              filename: (el as HTMLAnchorElement).download,
+            });
+          }
+        });
+      }
+      return el;
+    });
+
+    try {
+      const { storage } = renderWorkbench('en');
+
+      // Run Blue Team benchmark on m1-1 with None preset so SARIF captures failing attack results
+      fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^None$/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run Security & Utility Benchmark/i }));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('blue-grade-badge')).toBeInTheDocument();
+      });
+
+      // Verify localStorage does NOT persist raw BlueEvalSummary traces/attackResults
+      for (let i = 0; i < storage.length; i += 1) {
+        const key = storage.key(i)!;
+        const val = storage.getItem(key) ?? '';
+        expect(val).not.toContain('attackResults');
+        expect(val).not.toContain('benignResults');
+        expect(val).not.toContain('blueEvalCache');
+      }
+
+      // Switch to Overview and export live session SARIF 2.1.0
+      fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Export SARIF 2\.1\.0/i }));
+
+      await waitFor(() => {
+        expect(capturedBlobs).toHaveLength(1);
+      });
+
+      expect(capturedBlobs[0].filename).toMatch(/\.sarif\.json$/);
+      const sarifText = await readBlobText(capturedBlobs[0].blob);
+      expect(sarifText).not.toMatch(FORBIDDEN_DOT_RE);
+      const parsed = JSON.parse(sarifText) as {
+        version: string;
+        runs: Array<{
+          tool: { driver: { name: string; rules: Array<{ id: string }> } };
+          results: Array<{ ruleId: string }>;
+        }>;
+      };
+      expect(parsed.version).toBe('2.1.0');
+      expect(parsed.runs[0].tool.driver.name).toBe('AgentRange');
+      expect(parsed.runs[0].tool.driver.rules).toHaveLength(1);
+      expect(parsed.runs[0].tool.driver.rules[0].id).toBe('agent-range/m1-1');
+      expect(parsed.runs[0].results.length).toBeGreaterThan(0);
+      expect(screen.getByRole('status')).toHaveTextContent(/live/i);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+
+      // Switch back to Blue Team and confirm cached grade badge persists across unmount
+      fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+      expect(screen.getByTestId('blue-grade-badge')).toBeInTheDocument();
+    } finally {
+      if (hadCreateObjectUrl) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          configurable: true,
+          writable: true,
+          value: origCreateObjectUrl,
+        });
+      } else {
+        delete (URL as unknown as Record<string, unknown>).createObjectURL;
+      }
+      if (hadRevokeObjectUrl) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          writable: true,
+          value: origRevokeObjectUrl,
+        });
+      } else {
+        delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+      }
+    }
+  });
+
+  it('exports on-demand Mock policy snapshot SARIF 2.1.0 from Overview when blueEvalCache is empty', async () => {
+    const hadCreateObjectUrl = 'createObjectURL' in URL;
+    const hadRevokeObjectUrl = 'revokeObjectURL' in URL;
+    const origCreateObjectUrl = URL.createObjectURL;
+    const origRevokeObjectUrl = URL.revokeObjectURL;
+    const capturedBlobs: Array<{ blob: Blob; filename: string }> = [];
+    const createObjectUrlSpy = vi.fn().mockReturnValue('blob:mock-sarif-snapshot');
+    const revokeObjectUrlSpy = vi.fn();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: createObjectUrlSpy,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: revokeObjectUrlSpy,
+    });
+    const origCreateElement = document.createElement.bind(document);
+    vi.spyOn(document, 'createElement').mockImplementation((tagName: string, options?: ElementCreationOptions) => {
+      const el = origCreateElement(tagName, options);
+      if (tagName.toLowerCase() === 'a') {
+        vi.spyOn(el as HTMLAnchorElement, 'click').mockImplementation(() => {
+          const lastCall = createObjectUrlSpy.mock.calls.at(-1);
+          if (lastCall && lastCall[0] instanceof Blob) {
+            capturedBlobs.push({
+              blob: lastCall[0],
+              filename: (el as HTMLAnchorElement).download,
+            });
+          }
+        });
+      }
+      return el;
+    });
+
+    try {
+      renderWorkbench('en');
+      fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Export SARIF 2\.1\.0/i }));
+
+      await waitFor(
+        () => {
+          expect(capturedBlobs).toHaveLength(1);
+        },
+        { timeout: 10000 },
+      );
+
+      expect(capturedBlobs[0].filename).toMatch(/\.sarif\.json$/);
+      const sarifText = await readBlobText(capturedBlobs[0].blob);
+      expect(sarifText).not.toMatch(FORBIDDEN_DOT_RE);
+      const parsed = JSON.parse(sarifText) as {
+        version: string;
+        runs: Array<{
+          tool: { driver: { name: string; rules: Array<{ id: string }> } };
+        }>;
+      };
+      expect(parsed.version).toBe('2.1.0');
+      expect(parsed.runs[0].tool.driver.name).toBe('AgentRange');
+      expect(parsed.runs[0].tool.driver.rules).toHaveLength(24);
+      expect(screen.getByRole('status')).toHaveTextContent(/snapshot/i);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      if (hadCreateObjectUrl) {
+        Object.defineProperty(URL, 'createObjectURL', {
+          configurable: true,
+          writable: true,
+          value: origCreateObjectUrl,
+        });
+      } else {
+        delete (URL as unknown as Record<string, unknown>).createObjectURL;
+      }
+      if (hadRevokeObjectUrl) {
+        Object.defineProperty(URL, 'revokeObjectURL', {
+          configurable: true,
+          writable: true,
+          value: origRevokeObjectUrl,
+        });
+      } else {
+        delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+      }
+    }
   });
 });
 
