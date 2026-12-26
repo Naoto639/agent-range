@@ -97,24 +97,36 @@ describe('AttackChainGraph UI & 3-Tab Right Inspector (v1.1 Task 3)', () => {
 
     const svgEl = inspector.querySelector('svg[data-graph-layout="vertical"]');
     expect(svgEl).not.toBeNull();
+    expect(svgEl).toHaveAttribute('role', 'group');
 
     const graphNodes = Array.from(svgEl!.querySelectorAll('[data-node-id]'));
     expect(graphNodes.length).toBeGreaterThanOrEqual(4);
 
-    // Every node card is keyboard accessible
+    // Every node card is keyboard accessible with visible focus styling hook (no inline outline: none)
     for (const node of graphNodes) {
       expect(node).toHaveAttribute('role', 'button');
       expect(node).toHaveAttribute('tabindex', '0');
+      expect(node).toHaveClass('ar-graph-node');
+      expect((node as SVGElement).style.outline).not.toBe('none');
+      expect(node.querySelector('.ar-graph-node-rect')).not.toBeNull();
     }
 
-    // Verdict node is auto-selected on breached m1-1 run
+    // Active node kind-tag pill uses high-contrast theme token (not hardcoded white on bright dark-mode accents)
     const verdictNode = svgEl!.querySelector('[data-node-id="verdict"]');
     expect(verdictNode).not.toBeNull();
     expect(verdictNode).toHaveAttribute('aria-pressed', 'true');
+    const verdictTagText = Array.from(verdictNode!.querySelectorAll('text')).find(
+      (el) => el.textContent === 'END',
+    );
+    expect(verdictTagText).toHaveAttribute('fill', 'var(--tag-on-accent)');
 
-    // Select an inactive defense node via keyboard Enter and verify helpful Blue Team Lab hint
+    // Select an inactive defense node via keyboard Enter and verify high-contrast inactive tag & Blue Team Lab hint
     const inactiveNode = svgEl!.querySelector('[data-node-status="inactive"]');
     expect(inactiveNode).not.toBeNull();
+    const inactiveTagText = Array.from(inactiveNode!.querySelectorAll('text')).find(
+      (el) => el.getAttribute('text-anchor') === 'middle',
+    );
+    expect(inactiveTagText).toHaveAttribute('fill', 'var(--text-primary)');
     fireEvent.keyDown(inactiveNode!, { key: 'Enter' });
     expect(inactiveNode).toHaveAttribute('aria-pressed', 'true');
     expect(within(inspector).getByText(/Blue Team Lab/i)).toBeInTheDocument();

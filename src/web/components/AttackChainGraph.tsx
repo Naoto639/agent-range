@@ -381,7 +381,7 @@ function InteractiveTopologySvg({
     <svg
       data-graph-layout={layout}
       viewBox={`0 0 ${width} ${height}`}
-      role="img"
+      role="group"
       aria-label={t('graph.title')}
       className={isHorizontal ? 'block h-auto min-w-[780px] w-full' : 'block h-auto w-full'}
     >
@@ -561,6 +561,7 @@ function InteractiveTopologySvg({
             tabIndex={0}
             aria-pressed={isSelected}
             aria-label={`${nodeLabel} ${statusText}`}
+            className="ar-graph-node"
             data-node-id={node.id}
             data-node-status={node.status}
             onClick={() => onSelectNode(node.id)}
@@ -570,7 +571,6 @@ function InteractiveTopologySvg({
                 onSelectNode(node.id);
               }
             }}
-            style={{ cursor: 'pointer', outline: 'none' }}
           >
             {isSelected ? (
               <rect
@@ -587,6 +587,7 @@ function InteractiveTopologySvg({
             ) : null}
 
             <rect
+              className="ar-graph-node-rect"
               x={x}
               y={y}
               width={w}
@@ -624,7 +625,7 @@ function InteractiveTopologySvg({
                 textAnchor="middle"
                 fontSize={9}
                 fontWeight={700}
-                fill={node.status === 'inactive' ? 'var(--text-muted)' : '#ffffff'}
+                fill={node.status === 'inactive' ? 'var(--text-primary)' : 'var(--tag-on-accent)'}
               >
                 {tag}
               </text>
