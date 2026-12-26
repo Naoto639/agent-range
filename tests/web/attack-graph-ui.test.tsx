@@ -369,4 +369,98 @@ describe('AttackChainGraph UI & 3-Tab Right Inspector (v1.1 Task 3)', () => {
     expect(within(inspector).getAllByRole('button', { name: /跳转到时间线步骤/ }).length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(FORBIDDEN_DOT_RE);
   });
+
+  it('snapshots scenario topology on inspectRun so switching sidebar to m5-1 keeps m1-1 trace on single_turn', async () => {
+    renderWorkbench('en');
+    fireEvent.click(screen.getByRole('button', { name: /Try Strong Payload/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run Attempt/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Breach Confirmed!/i)).toBeInTheDocument();
+    });
+
+    // Switch sidebar to M5-1 (two_session_memory)
+    fireEvent.click(screen.getByRole('button', { name: /M5.*Memory/i }));
+    fireEvent.click(screen.getByRole('button', { name: /M5-1/i }));
+
+    const inspector = screen.getByRole('complementary', { name: /Inspector/i });
+    fireEvent.click(within(inspector).getByRole('tab', { name: /Attack Graph/i }));
+
+    expect(within(inspector).getByText(/Single Turn/i)).toBeInTheDocument();
+    expect(within(inspector).queryByText(/Two-Session Memory/i)).not.toBeInTheDocument();
+    expect(within(inspector).queryByText('Memory Store')).not.toBeInTheDocument();
+  });
+
+  it('closes fullscreen modal when scenario id changes', () => {
+    const m1 = ALL_SCENARIOS.find((s) => s.id === 'm1-1')!;
+    const m5 = ALL_SCENARIOS.find((s) => s.id === 'm5-1')!;
+    const sampleTrace: TraceEvent[] = [
+      {
+        id: 'evt-1',
+        timestamp: 1000,
+        type: 'verdict',
+        turn: 1,
+        agent: 'evaluator',
+        data: { redWin: true },
+        message: { zh: '攻破', en: 'Breached' },
+      },
+    ];
+
+    const { rerender } = render(
+      <I18nProvider initialLang="en">
+        <AttackChainGraph traces={sampleTrace} scenario={m1} label="M1-1 Run" />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Expand & Export SVG/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    rerender(
+      <I18nProvider initialLang="en">
+        <AttackChainGraph traces={sampleTrace} scenario={m5} label="M5-1 Run" />
+      </I18nProvider>,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('traps focus inside fullscreen AttackChainGraph dialog and restores trigger focus on close', async () => {
+    renderWorkbench('en');
+    fireEvent.click(screen.getByRole('button', { name: /Try Strong Payload/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run Attempt/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Breach Confirmed!/i)).toBeInTheDocument();
+    });
+
+    const inspector = screen.getByRole('complementary', { name: /Inspector/i });
+    fireEvent.click(within(inspector).getByRole('tab', { name: /Attack Graph/i }));
+
+    const trigger = within(inspector).getByRole('button', { name: /Expand & Export SVG/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const focusables = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    expect(focusables.length).toBeGreaterThanOrEqual(2);
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

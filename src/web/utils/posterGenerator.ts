@@ -349,6 +349,7 @@ function buildDefs(
   headerTextMaxX: number,
   headerClipY: number,
   headerClipH: number,
+  handleClipBox: { x: number; y: number; w: number; h: number; rx: number } | null,
 ): string {
   return [
     `<defs>`,
@@ -397,6 +398,13 @@ function buildDefs(
     `<clipPath id="poster-policy-clip">`,
     `<rect x="${policyBox.x + 12}" y="${policyBox.y + 12}" width="${policyBox.w - 24}" height="${policyBox.h - 24}"/>`,
     `</clipPath>`,
+    ...(handleClipBox
+      ? [
+          `<clipPath id="poster-handle-clip">`,
+          `<rect x="${handleClipBox.x}" y="${handleClipBox.y}" width="${handleClipBox.w}" height="${handleClipBox.h}" rx="${handleClipBox.rx}"/>`,
+          `</clipPath>`,
+        ]
+      : []),
     `</defs>`,
   ].join('');
 }
@@ -425,10 +433,11 @@ function renderRadarCard(
     `<g clip-path="url(#poster-radar-clip)">`,
   ];
 
-  const count = modules.length;
+  const radarModules = modules.slice(0, 6);
+  const count = radarModules.length;
   if (count >= 3) {
     const step = (Math.PI * 2) / count;
-    const ringOnes = modules.map(() => 1);
+    const ringOnes = radarModules.map(() => 1);
 
     for (const ring of RADAR_RINGS) {
       const pts = buildPolygonPoints(cx, cy, radius, ringOnes.map(() => ring));
@@ -453,8 +462,8 @@ function renderRadarCard(
       );
     }
 
-    const redValues = modules.map((m) => clampPct(m.redPct));
-    const blueValues = modules.map((m) => clampPct(m.blueAvg));
+    const redValues = radarModules.map((m) => clampPct(m.redPct));
+    const blueValues = radarModules.map((m) => clampPct(m.blueAvg));
     const redPts = buildPolygonPoints(cx, cy, radius, redValues);
     const bluePts = buildPolygonPoints(cx, cy, radius, blueValues);
 
@@ -476,7 +485,7 @@ function renderRadarCard(
       );
     });
 
-    modules.forEach((mod, idx) => {
+    radarModules.forEach((mod, idx) => {
       const angle = -Math.PI / 2 + idx * step;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
@@ -717,7 +726,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
   const rank = computeMasteryRank(overallMastery, builtInRedCleared, blueHardenedCount);
   const rawDate = input.generatedDate ?? new Date().toISOString().slice(0, 10);
   const safeDate = sanitizePosterText(rawDate, 22);
-  const safePolicy = sanitizePosterText(input.summary.policyName || 'Default', 28);
+  const safePolicy = sanitizePosterText(input.summary.policyName.trim() || 'Default', 28);
   const trimmedHandle = (input.playerHandle ?? '').trim();
   const hasHandle = trimmedHandle.length > 0;
   const truncatedHandle = hasHandle ? truncatePosterText(trimmedHandle, 32) : '';
@@ -759,12 +768,15 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
     const headerMaxX = crestX - 16;
 
     const handleUnits = measureDisplayUnits(truncatedHandle);
-    const handlePillW = Math.min(280, Math.max(110, Math.round(handleUnits * 7.2 + 28)));
+    const handlePillW = Math.min(320, Math.max(110, Math.round(handleUnits * 8.2 + 28)));
+    const handleClipBox = hasHandle
+      ? { x: 94, y: 76, w: handlePillW - 16, h: 22, rx: 8 }
+      : null;
     const handlePill = hasHandle
       ? [
           `<g data-role="player-handle">`,
           `<rect x="86" y="76" width="${handlePillW}" height="22" rx="11" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1"/>`,
-          `<text data-role="player-handle-text" x="98" y="91" font-size="10.5" font-weight="600" fill="${palette.textSecondary}">${safeHandle}</text>`,
+          `<text data-role="player-handle-text" x="98" y="91" font-size="10.5" font-weight="600" fill="${palette.textSecondary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
           `</g>`,
         ].join('')
       : '';
@@ -772,7 +784,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
 
     return [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${dims.width}" height="${dims.height}" viewBox="0 0 ${dims.width} ${dims.height}" font-family="${FONT_SANS}">`,
-      buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 110),
+      buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 110, handleClipBox),
       `<g clip-path="url(#poster-frame-clip)">`,
       `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-bg)"/>`,
       `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-red)"/>`,
@@ -883,18 +895,21 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
   const crestX = dims.width - padX - crestW;
   const headerMaxX = dims.width - padX - 130;
 
+  const handleClipBox = hasHandle
+    ? { x: padX + 10, y: 106, w: 360, h: 32, rx: 10 }
+    : null;
   const handlePill = hasHandle
     ? [
         `<g data-role="player-handle">`,
         `<rect x="${padX}" y="106" width="380" height="32" rx="16" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1"/>`,
-        `<text data-role="player-handle-text" x="${padX + 16}" y="126" font-size="12" font-weight="600" fill="${palette.textSecondary}">${safeHandle}</text>`,
+        `<text data-role="player-handle-text" x="${padX + 16}" y="126" font-size="12" font-weight="600" fill="${palette.textSecondary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
         `</g>`,
       ].join('')
     : '';
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${dims.width}" height="${dims.height}" viewBox="0 0 ${dims.width} ${dims.height}" font-family="${FONT_SANS}">`,
-    buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 100),
+    buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 100, handleClipBox),
     `<g clip-path="url(#poster-frame-clip)">`,
     `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-bg)"/>`,
     `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-red)"/>`,

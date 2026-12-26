@@ -454,4 +454,78 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     expect(within(dialog).getByRole('button', { name: /下载 2x 高清 PNG/i })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /下载无损 SVG/i })).toBeInTheDocument();
   });
+
+  it('uses WCAG AA #0e7490 background with #ffffff text on PNG button and clears stale alerts/toasts on edits or SVG export', async () => {
+    const urlMocks = installObjectUrlMocks();
+
+    try {
+      renderWorkbench('en', 'dark');
+
+      fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Export Mastery Poster/i }));
+
+      const dialog = screen.getByRole('dialog');
+      const pngBtn = within(dialog).getByRole('button', { name: /Download 2x Retina PNG/i });
+      expect(pngBtn).toHaveStyle({ backgroundColor: '#0e7490', color: '#ffffff' });
+
+      // Trigger PNG error in jsdom (no canvas 2D context)
+      fireEvent.click(pngBtn);
+      await within(dialog).findByRole('alert');
+
+      // SVG download clears stale PNG error and displays SVG status toast
+      fireEvent.click(within(dialog).getByRole('button', { name: /Download Crisp SVG/i }));
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('status')).toHaveTextContent(/SVG/i);
+
+      // Editing handle clears stale status toast
+      fireEvent.change(within(dialog).getByLabelText(/Player Handle/i), {
+        target: { value: '@SecOps' },
+      });
+      expect(within(dialog).queryByRole('status')).not.toBeInTheDocument();
+
+      // Re-trigger PNG error and switch theme/layout -> clears error
+      fireEvent.click(pngBtn);
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Light Crisp/i }));
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+
+      fireEvent.click(pngBtn);
+      await within(dialog).findByRole('alert');
+      fireEvent.click(within(dialog).getByRole('button', { name: /Social Portrait/i }));
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+    } finally {
+      urlMocks.restore();
+    }
+  });
+
+  it('traps focus inside MasteryPosterModal and restores trigger focus on close', () => {
+    renderWorkbench('en', 'dark');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+    const trigger = screen.getByRole('button', { name: /Export Mastery Poster/i });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole('dialog');
+    const focusables = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    );
+    expect(focusables.length).toBeGreaterThanOrEqual(2);
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(first);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

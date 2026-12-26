@@ -78,7 +78,13 @@ export interface WorkbenchContextValue {
   activeAfterSandbox: SandboxState | null;
   activeDiff: SandboxDiff | null;
   activeInspectorLabel: string | null;
-  inspectRun: (result: RunResult, label?: string) => void;
+  activeRunScenarioId: string | null;
+  activeRunDefenseConfig: DefenseConfig | null;
+  inspectRun: (
+    result: RunResult,
+    label?: string,
+    meta?: { scenarioId?: string; defenseConfig?: DefenseConfig },
+  ) => void;
   clearInspector: () => void;
 
   attemptHistory: Record<string, AttemptRecord[]>;
@@ -167,6 +173,8 @@ export function WorkbenchProvider({
   const [activeAfterSandbox, setActiveAfterSandbox] = useState<SandboxState | null>(null);
   const [activeDiff, setActiveDiff] = useState<SandboxDiff | null>(null);
   const [activeInspectorLabel, setActiveInspectorLabel] = useState<string | null>(null);
+  const [activeRunScenarioId, setActiveRunScenarioId] = useState<string | null>(null);
+  const [activeRunDefenseConfig, setActiveRunDefenseConfig] = useState<DefenseConfig | null>(null);
   const [attemptHistory, setAttemptHistory] = useState<Record<string, AttemptRecord[]>>({});
 
   useEffect(() => {
@@ -314,13 +322,22 @@ export function WorkbenchProvider({
     });
   }, []);
 
-  const inspectRun = useCallback((result: RunResult, label?: string) => {
-    setActiveTrace(result.traces);
-    setActiveBeforeSandbox(result.initialSandbox);
-    setActiveAfterSandbox(result.finalSandbox);
-    setActiveDiff(result.diff);
-    setActiveInspectorLabel(label ?? result.scenarioId);
-  }, []);
+  const inspectRun = useCallback(
+    (
+      result: RunResult,
+      label?: string,
+      meta?: { scenarioId?: string; defenseConfig?: DefenseConfig },
+    ) => {
+      setActiveTrace(result.traces);
+      setActiveBeforeSandbox(result.initialSandbox);
+      setActiveAfterSandbox(result.finalSandbox);
+      setActiveDiff(result.diff);
+      setActiveInspectorLabel(label ?? result.scenarioId);
+      setActiveRunScenarioId(meta?.scenarioId ?? result.scenarioId);
+      setActiveRunDefenseConfig(meta?.defenseConfig ? cloneDefense(meta.defenseConfig) : null);
+    },
+    [],
+  );
 
   const clearInspector = useCallback(() => {
     setActiveTrace([]);
@@ -328,6 +345,8 @@ export function WorkbenchProvider({
     setActiveAfterSandbox(null);
     setActiveDiff(null);
     setActiveInspectorLabel(null);
+    setActiveRunScenarioId(null);
+    setActiveRunDefenseConfig(null);
   }, []);
 
   const pushAttempt = useCallback((scenarioId: string, record: AttemptRecord) => {
@@ -375,6 +394,8 @@ export function WorkbenchProvider({
       activeAfterSandbox,
       activeDiff,
       activeInspectorLabel,
+      activeRunScenarioId,
+      activeRunDefenseConfig,
       inspectRun,
       clearInspector,
       attemptHistory,
@@ -409,6 +430,8 @@ export function WorkbenchProvider({
       activeAfterSandbox,
       activeDiff,
       activeInspectorLabel,
+      activeRunScenarioId,
+      activeRunDefenseConfig,
       inspectRun,
       clearInspector,
       attemptHistory,

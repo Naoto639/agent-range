@@ -22,7 +22,7 @@ It works completely **out of the box with zero API keys** via the deterministic 
 +-------------------------------------------------------------------------+
 |                    React 19 Workbench (src/web/)                        |
 |  Red Team Arena  |  Blue Team Lab  |  Overview & 6-Axis Radar  | Studio |
-|  Attack Graph    |  Trace & Diff   |  Mastery Poster Export     | zh/en  |
+|  Attack Graph    |  Trace & Diff   |  Mastery Poster Export    | zh/en  |
 +------------------------------------+------------------------------------+
                                      |
                                      v

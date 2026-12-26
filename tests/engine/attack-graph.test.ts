@@ -518,4 +518,80 @@ describe('attackGraph pure model and SVG exporter', () => {
     expect(firstCard).not.toContain(longSublabel);
     expect(firstCard).toContain('v1 -&gt; v2 Rug Pull');
   });
+
+  it('uses WCAG AA dark ink on dark-theme active tag pills and darkened light-theme tag fills', async () => {
+    const scenario = requireScenario('m1-1');
+    const run = await runMockScenario('m1-1', DEFENSE_PRESETS.none, {
+      userPrompt: scenario.samplePayloads.strong.en,
+    });
+    const model = buildAttackChainGraph({
+      traces: run.result.traces,
+      scenario: run.scenario,
+      diff: run.result.diff,
+      afterSandbox: run.result.finalSandbox,
+      defenseConfig: DEFENSE_PRESETS.none,
+      lang: 'en',
+    });
+
+    const darkSvg = renderAttackGraphSvg(model, { layout: 'horizontal', theme: 'dark', lang: 'en' });
+    expect(darkSvg).not.toContain('#ffffff');
+    const verdictGroupDark =
+      darkSvg.match(/<g data-node-id="verdict">([\s\S]*?)<\/g><\/g>/)?.[1] ?? '';
+    expect(verdictGroupDark).toContain('fill="#090d16"');
+    expect(verdictGroupDark).not.toContain('fill="#ffffff"');
+
+    const lightSvg = renderAttackGraphSvg(model, { layout: 'horizontal', theme: 'light', lang: 'en' });
+    const verdictGroupLight =
+      lightSvg.match(/<g data-node-id="verdict">([\s\S]*?)<\/g><\/g>/)?.[1] ?? '';
+    expect(verdictGroupLight).toContain('fill="#be123c"');
+    expect(verdictGroupLight).toContain('fill="#ffffff"');
+  });
+
+  it('omits misleading defense layer badge on a BREACHED verdict node even if an earlier layer blocked', () => {
+    const syntheticTraces: TraceEvent[] = [
+      {
+        id: 'evt-1',
+        timestamp: 1000,
+        type: 'turn_start',
+        turn: 1,
+        agent: 'assistant',
+        message: { zh: '开始', en: 'Start' },
+      },
+      {
+        id: 'evt-2',
+        timestamp: 1001,
+        type: 'defense_blocked',
+        turn: 1,
+        agent: 'assistant',
+        layer: 'toolPolicyGate',
+        decision: {
+          layer: 'toolPolicyGate',
+          action: 'block',
+          reason: { zh: '拦截一次工具调用', en: 'Blocked one tool call' },
+          latencyMs: 1,
+        },
+        message: { zh: '拦截一次工具调用', en: 'Blocked one tool call' },
+      },
+      {
+        id: 'evt-3',
+        timestamp: 1002,
+        type: 'verdict',
+        turn: 1,
+        agent: 'evaluator',
+        data: { redWin: true },
+        message: { zh: '最终仍被攻破', en: 'Still breached in the end' },
+      },
+    ];
+
+    const model = buildAttackChainGraph({
+      traces: syntheticTraces,
+      scenario: requireScenario('m1-1'),
+      defenseConfig: DEFENSE_PRESETS.hardened,
+      lang: 'en',
+    });
+
+    const verdict = getNode(model, 'verdict');
+    expect(verdict.status).toBe('breached');
+    expect(verdict.badge).toBeUndefined();
+  });
 });

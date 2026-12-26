@@ -262,6 +262,62 @@ describe('generateMasteryPosterSvg', () => {
     expect(parsed.querySelector('parsererror')).toBeNull();
     expect(svg).toContain('Cyber Range Initiate');
   });
+
+  it('adds poster-handle-clip for both landscape and portrait handles, falls back whitespace policyName, and caps radar at 6 axes', () => {
+    for (const layout of ['landscape', 'portrait'] as const) {
+      const svg = generateMasteryPosterSvg(
+        makePosterInput({
+          layout,
+          playerHandle: '@' + 'W'.repeat(32),
+          summary: {
+            builtInRedCleared: 6,
+            totalBuiltIn: 18,
+            customRedCleared: 0,
+            blueHardenedCount: 6,
+            blueGradedAvg: 80,
+            overallMastery: 70,
+            policyName: '   ',
+          },
+          modules: [
+            ...makeModules('en'),
+            {
+              index: 7,
+              shortTitle: 'Extra7',
+              redCleared: 1,
+              total: 2,
+              redPct: 50,
+              blueAvg: 60,
+              bestGrade: 'B',
+              owaspTags: ['LLM09'],
+            },
+            {
+              index: 8,
+              shortTitle: 'Extra8',
+              redCleared: 1,
+              total: 2,
+              redPct: 50,
+              blueAvg: 60,
+              bestGrade: 'B',
+              owaspTags: ['LLM10'],
+            },
+          ],
+        }),
+      );
+
+      expect(svg).toContain('<clipPath id="poster-handle-clip">');
+      expect(svg).toContain('clip-path="url(#poster-handle-clip)"');
+
+      const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      expect(parsed.querySelector('parsererror')).toBeNull();
+      expect(parsed.querySelector('[data-role="kpi-policy-value"]')?.textContent).toBe('Default');
+      const redPts =
+        parsed.querySelector('[data-role="radar-red-polygon"]')?.getAttribute('points') ?? '';
+      expect(redPts.trim().split(/\s+/).length).toBe(6);
+    }
+
+    const noHandleSvg = generateMasteryPosterSvg(makePosterInput({ playerHandle: '   ' }));
+    expect(noHandleSvg).not.toContain('id="poster-handle-clip"');
+  });
 });
 
 describe('svgToPngBlob', () => {

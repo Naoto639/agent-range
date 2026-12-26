@@ -21,11 +21,14 @@ export function App(): React.ReactElement {
   const {
     activeView,
     setActiveView,
+    allScenarios,
     selectedScenarioId,
     selectedScenario,
     getDefenseForScenario,
     activeTrace,
     activeInspectorLabel,
+    activeRunScenarioId,
+    activeRunDefenseConfig,
     activeAfterSandbox,
     activeDiff,
     clearInspector,
@@ -75,6 +78,13 @@ export function App(): React.ReactElement {
     activeView === 'blue'
       ? getDefenseForScenario(selectedScenario.id)
       : selectedScenario.defaultDefenses;
+  const inspectedScenario =
+    (activeRunScenarioId
+      ? allScenarios.find((scenario) => scenario.id === activeRunScenarioId)
+      : undefined) ?? selectedScenario;
+  const inspectedDefenseConfig = activeRunDefenseConfig ?? effectiveDefenseConfig;
+  const graphScenario = liveTrace ? selectedScenario : inspectedScenario;
+  const graphDefenseConfig = liveTrace ? effectiveDefenseConfig : inspectedDefenseConfig;
   const isWorkbenchView = activeView === 'red' || activeView === 'blue';
 
   return (
@@ -232,10 +242,10 @@ export function App(): React.ReactElement {
                 {inspectorTab === 'graph' ? (
                   <AttackChainGraph
                     traces={displayedTraces}
-                    scenario={selectedScenario}
+                    scenario={graphScenario}
                     diff={liveTrace ? null : activeDiff}
                     afterSandbox={liveTrace ? null : activeAfterSandbox}
-                    defenseConfig={effectiveDefenseConfig}
+                    defenseConfig={graphDefenseConfig}
                     label={displayedLabel}
                     onJumpToTraceEvent={handleJumpToTraceEvent}
                   />

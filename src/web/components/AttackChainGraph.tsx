@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Download,
@@ -29,6 +29,7 @@ import type {
 import { useI18n } from '../i18n/I18nContext';
 import type { I18nKey } from '../i18n/zh';
 import { useOptionalWorkbenchStore } from '../state/useWorkbenchStore';
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap';
 
 export interface AttackChainGraphProps {
   traces?: TraceEvent[];
@@ -972,6 +973,10 @@ export function AttackChainGraph({
   const defaultNodeId = useMemo(() => pickDefaultNodeId(model), [model]);
   const [selection, setSelection] = useState<{ key: string; nodeId: string } | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const modalDialogRef = useRef<HTMLDivElement | null>(null);
+  const scenarioId = scenario?.id;
+
+  useDialogFocusTrap(modalOpen, modalDialogRef);
 
   const selectedNodeId =
     selection &&
@@ -996,6 +1001,10 @@ export function AttackChainGraph({
     },
     [traceRunKey],
   );
+
+  useEffect(() => {
+    setModalOpen(false);
+  }, [scenarioId]);
 
   useEffect(() => {
     if (traces.length === 0) {
@@ -1241,6 +1250,8 @@ export function AttackChainGraph({
           }}
         >
           <div
+            ref={modalDialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={modalTitleId}

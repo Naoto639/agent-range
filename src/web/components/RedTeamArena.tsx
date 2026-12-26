@@ -279,7 +279,10 @@ export function RedTeamArena({
       if (!result || !isMountedRef.current || runTokenRef.current !== token) return;
 
       onClearLiveTrace?.();
-      inspectRun(result, label);
+      inspectRun(result, label, {
+        scenarioId: selectedScenario.id,
+        defenseConfig: selectedScenario.defaultDefenses,
+      });
       setLastResult({ result, memoryStep });
 
       pushAttempt(selectedScenario.id, {
@@ -1166,7 +1169,10 @@ export function RedTeamArena({
                   type="button"
                   onClick={() => {
                     onClearLiveTrace?.();
-                    inspectRun(record.result, record.label);
+                    inspectRun(record.result, record.label, {
+                      scenarioId: selectedScenario.id,
+                      defenseConfig: selectedScenario.defaultDefenses,
+                    });
                     onAfterRun?.();
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"

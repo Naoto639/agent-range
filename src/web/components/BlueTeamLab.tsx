@@ -384,6 +384,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     inspectRun(
       caseResult.runResult,
       `${selectedScenario.id.toUpperCase()} | ${localize(caseResult.title)} | ${statusLabel}`,
+      { scenarioId: selectedScenario.id, defenseConfig: activeDefense },
     );
     onInspectCase?.();
   };

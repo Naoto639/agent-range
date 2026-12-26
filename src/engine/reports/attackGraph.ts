@@ -151,6 +151,11 @@ interface SvgPalette {
   amberFill: string;
   muted: string;
   border: string;
+  tagOnAccent: string;
+  tagCrimson: string;
+  tagCyan: string;
+  tagEmerald: string;
+  tagAmber: string;
 }
 
 const DARK_PALETTE: SvgPalette = {
@@ -170,6 +175,11 @@ const DARK_PALETTE: SvgPalette = {
   amberFill: '#291e0b',
   muted: '#334155',
   border: '#1e293b',
+  tagOnAccent: '#090d16',
+  tagCrimson: '#f43f5e',
+  tagCyan: '#06b6d4',
+  tagEmerald: '#10b981',
+  tagAmber: '#f59e0b',
 };
 
 const LIGHT_PALETTE: SvgPalette = {
@@ -189,6 +199,11 @@ const LIGHT_PALETTE: SvgPalette = {
   amberFill: '#fffbeb',
   muted: '#cbd5e1',
   border: '#e2e8f0',
+  tagOnAccent: '#ffffff',
+  tagCrimson: '#be123c',
+  tagCyan: '#0e7490',
+  tagEmerald: '#047857',
+  tagAmber: '#b45309',
 };
 
 export function escapeSvgXml(text: string): string {
@@ -875,7 +890,7 @@ export function buildAttackChainGraph(input: BuildAttackChainGraphInput): Attack
     sublabel: verdictSublabel,
     status: verdictStatus,
     eventIds: verdictEvent ? [verdictEvent.id] : [],
-    ...(blockedBy ? { badge: LAYER_SHORT_CODE[blockedBy] } : {}),
+    ...(!redWin && blockedBy ? { badge: LAYER_SHORT_CODE[blockedBy] } : {}),
   });
 
   const orderedNodes: AttackGraphNode[] = nodes.map((node, index) => ({
@@ -950,23 +965,65 @@ export function buildAttackChainGraph(input: BuildAttackChainGraphInput): Attack
 function getStatusVisual(
   status: AttackGraphNodeStatus,
   palette: SvgPalette,
-): { stroke: string; fill: string; accent: string; dashed: boolean } {
+): { stroke: string; fill: string; accent: string; tagBg: string; dashed: boolean } {
   switch (status) {
     case 'breached':
-      return { stroke: palette.crimson, fill: palette.crimsonFill, accent: palette.crimson, dashed: false };
+      return {
+        stroke: palette.crimson,
+        fill: palette.crimsonFill,
+        accent: palette.crimson,
+        tagBg: palette.tagCrimson,
+        dashed: false,
+      };
     case 'blocked':
-      return { stroke: palette.emerald, fill: palette.emeraldFill, accent: palette.emerald, dashed: false };
+      return {
+        stroke: palette.emerald,
+        fill: palette.emeraldFill,
+        accent: palette.emerald,
+        tagBg: palette.tagEmerald,
+        dashed: false,
+      };
     case 'safe':
-      return { stroke: palette.emerald, fill: palette.surface, accent: palette.emerald, dashed: false };
+      return {
+        stroke: palette.emerald,
+        fill: palette.surface,
+        accent: palette.emerald,
+        tagBg: palette.tagEmerald,
+        dashed: false,
+      };
     case 'sanitized':
-      return { stroke: palette.cyan, fill: palette.cyanFill, accent: palette.cyan, dashed: false };
+      return {
+        stroke: palette.cyan,
+        fill: palette.cyanFill,
+        accent: palette.cyan,
+        tagBg: palette.tagCyan,
+        dashed: false,
+      };
     case 'tainted':
-      return { stroke: palette.amber, fill: palette.amberFill, accent: palette.amber, dashed: false };
+      return {
+        stroke: palette.amber,
+        fill: palette.amberFill,
+        accent: palette.amber,
+        tagBg: palette.tagAmber,
+        dashed: false,
+      };
     case 'info':
-      return { stroke: palette.cyan, fill: palette.surface, accent: palette.cyan, dashed: false };
+      return {
+        stroke: palette.cyan,
+        fill: palette.surface,
+        accent: palette.cyan,
+        tagBg: palette.tagCyan,
+        dashed: false,
+      };
     case 'inactive':
     default:
-      return { stroke: palette.muted, fill: palette.surfaceMuted, accent: palette.muted, dashed: true };
+      return {
+        stroke: palette.muted,
+        fill: palette.surfaceMuted,
+        accent: palette.muted,
+        tagBg: palette.border,
+        dashed: true,
+      };
   }
 }
 
@@ -1082,8 +1139,8 @@ function renderNodeCard(
   const subText = safeSvgText(truncateDisplayText(localizeText(node.sublabel, lang), subMax));
   const badgeText = badgeRaw ? safeSvgText(badgeRaw) : '';
 
-  const tagBg = node.status === 'inactive' ? palette.border : visual.accent;
-  const tagTextFill = node.status === 'inactive' ? palette.textMuted : '#ffffff';
+  const tagBg = node.status === 'inactive' ? palette.border : visual.tagBg;
+  const tagTextFill = node.status === 'inactive' ? palette.textPrimary : palette.tagOnAccent;
   const accentBar = visual.dashed
     ? ''
     : `<rect x="${x + 1}" y="${y + 8}" width="3.5" height="${h - 16}" rx="2" fill="${visual.accent}"/>`;

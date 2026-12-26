@@ -22,6 +22,7 @@ import {
   type PosterModuleMetric,
   type PosterTheme,
 } from '../utils/posterGenerator';
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap';
 import { useI18n } from '../i18n/I18nContext';
 
 export interface MasteryPosterModalProps {
@@ -66,10 +67,13 @@ export function MasteryPosterModal({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [pngError, setPngError] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const prevOpenRef = useRef(false);
   const openRef = useRef(open);
   const mountedRef = useRef(true);
   const sessionSeqRef = useRef(0);
+
+  useDialogFocusTrap(open, dialogRef);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -90,6 +94,11 @@ export function MasteryPosterModal({
       setPngError(null);
     }
   }, [open, defaultTheme]);
+
+  useEffect(() => {
+    setStatusMessage(null);
+    setPngError(null);
+  }, [playerHandle, posterTheme, layout, lang]);
 
   useEffect(() => {
     if (!open) return;
@@ -125,6 +134,7 @@ export function MasteryPosterModal({
   const handleDownloadSvg = useCallback(() => {
     const svgBlob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
     downloadBlobDeferred(`agent-range-mastery-${layout}-${lang}.svg`, svgBlob);
+    setPngError(null);
     setStatusMessage(t('poster.exportedSvgToast'));
   }, [svgMarkup, layout, lang, t]);
 
@@ -168,6 +178,8 @@ export function MasteryPosterModal({
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -390,10 +402,11 @@ export function MasteryPosterModal({
                   type="button"
                   disabled={exportingPng}
                   onClick={() => void handleDownloadPng()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
-                    backgroundColor: 'var(--accent-blue-strong)',
+                    backgroundColor: '#0e7490',
                     borderColor: 'var(--accent-blue)',
+                    color: '#ffffff',
                   }}
                 >
                   {exportingPng ? (
