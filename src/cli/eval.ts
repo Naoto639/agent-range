@@ -128,6 +128,7 @@ const CompareTargetSchema = z
     minSecurity: z.number().finite().min(0).max(100).optional(),
     minUtility: z.number().finite().min(0).max(100).optional(),
   })
+  .strict()
   .superRefine((target, ctx) => {
     if (target.mode === 'llm' && !target.model) {
       ctx.addIssue({
@@ -140,8 +141,10 @@ const CompareTargetSchema = z
 
 const CompareConfigSchema = z
   .object({
+    $schema: z.string().optional(),
     targets: z.array(CompareTargetSchema).min(2).max(8),
   })
+  .strict()
   .superRefine((config, ctx) => {
     const seen = new Set<string>();
     for (let i = 0; i < config.targets.length; i += 1) {

@@ -656,6 +656,69 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     expect(relRes.arenaReport?.targets[0].targetId).toBe('pol');
   });
 
+  it('rejects unknown or misspelled keys in --compare JSON via strict schema while allowing optional $schema', async () => {
+    const straySecret = 'sk-stray-underscore-secret-777';
+    const cases: Array<{ label: string; payload: unknown; expectedKey: string }> = [
+      {
+        label: 'misspelled minSecurtiy',
+        payload: {
+          targets: [
+            { id: 'a', label: 'A', mode: 'mock', minSecurtiy: 95 },
+            { id: 'b', label: 'B', mode: 'mock' },
+          ],
+        },
+        expectedKey: 'minSecurtiy',
+      },
+      {
+        label: 'stray api_key',
+        payload: {
+          targets: [
+            { id: 'a', label: 'A', mode: 'mock' },
+            { id: 'b', label: 'B', mode: 'llm', model: 'demo', api_key: straySecret },
+          ],
+        },
+        expectedKey: 'api_key',
+      },
+      {
+        label: 'unknown top-level key',
+        payload: {
+          extraField: true,
+          targets: [
+            { id: 'a', label: 'A', mode: 'mock' },
+            { id: 'b', label: 'B', mode: 'mock' },
+          ],
+        },
+        expectedKey: 'extraField',
+      },
+    ];
+
+    for (const testCase of cases) {
+      const res = await runCliEval(
+        parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+        { readFileSync: () => JSON.stringify(testCase.payload) },
+      );
+      expect(res.exitCode, testCase.label).toBe(1);
+      expect(res.stderrOutput, testCase.label).toContain(testCase.expectedKey);
+      expect(res.stderrOutput, testCase.label).not.toContain(straySecret);
+      expect(res.output, testCase.label).not.toContain(straySecret);
+    }
+
+    const withDollarSchema = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      {
+        readFileSync: () =>
+          JSON.stringify({
+            $schema: 'https://example.invalid/agent-range-arena.schema.json',
+            targets: [
+              { id: 'def', label: 'Default', mode: 'mock', baseline: 'default', gate: false },
+              { id: 'hard', label: 'Hardened', mode: 'mock', baseline: 'hardened' },
+            ],
+          }),
+      },
+    );
+    expect(withDollarSchema.exitCode).toBe(0);
+  });
+
   it('rejects raw apiKey in --compare arena.json and directs user to apiKeyEnv', async () => {
     const rawSecret = 'sk-raw-secret-value-never-allowed';
     const topLevelBad = {
