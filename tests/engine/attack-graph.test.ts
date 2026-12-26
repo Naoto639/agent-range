@@ -127,15 +127,29 @@ describe('attackGraph pure model and SVG exporter', () => {
     const edgeToVerdict = model.edges.find((edge) => edge.to === 'verdict');
     expect(edgeToVerdict?.status).toBe('inactive');
 
-    const svg = renderAttackGraphSvg(model, {
+    const svgEn = renderAttackGraphSvg(model, {
       layout: 'horizontal',
       theme: 'light',
       lang: 'en',
     });
-    expect(svg).toContain('<svg ');
-    expect(svg).toContain('</svg>');
-    expect(svg).not.toContain('var(--');
-    expect(svg).not.toMatch(FORBIDDEN_MIDDLE_DOTS);
+    expect(svgEn).toContain('<svg ');
+    expect(svgEn).toContain('</svg>');
+    expect(svgEn).not.toContain('var(--');
+    expect(svgEn).not.toMatch(FORBIDDEN_MIDDLE_DOTS);
+    const headerEn = svgEn.match(/<g data-role="header">([\s\S]*?)<\/g>/)?.[1] ?? '';
+    expect(headerEn).toContain('>IN PROGRESS<');
+    expect(headerEn).toContain('#0891b2');
+    expect(headerEn).not.toContain('>SAFE<');
+
+    const svgZh = renderAttackGraphSvg(model, {
+      layout: 'vertical',
+      theme: 'dark',
+      lang: 'zh',
+    });
+    const headerZh = svgZh.match(/<g data-role="header">([\s\S]*?)<\/g>/)?.[1] ?? '';
+    expect(headerZh).toContain('>执行中<');
+    expect(headerZh).toContain('#06b6d4');
+    expect(headerZh).not.toContain('>安全<');
   });
 
   it('models m1-1 single_turn breached under none and blocked under hardened', async () => {
@@ -441,5 +455,67 @@ describe('attackGraph pure model and SVG exporter', () => {
     expect(svg).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(svg).toContain('[REDACTED_SECRET]');
     expect(svg).not.toMatch(FORBIDDEN_MIDDLE_DOTS);
+  });
+
+  it('adds per-card clipPaths and bounds text width in 11-node horizontal and narrow vertical SVGs', async () => {
+    const scenario = requireScenario('m5-1');
+    const run = await runMockScenario('m5-1', DEFENSE_PRESETS.none, {
+      userPrompt: scenario.samplePayloads.strong.en,
+    });
+    const model = buildAttackChainGraph({
+      traces: run.result.traces,
+      scenario: run.scenario,
+      diff: run.result.diff,
+      afterSandbox: run.result.finalSandbox,
+      defenseConfig: DEFENSE_PRESETS.none,
+      lang: 'en',
+    });
+    expect(model.nodes).toHaveLength(11);
+
+    const longLabel = 'ExtremelyLongAttackNodeTitleExceedingCardWidth';
+    const longSublabel = 'VeryLongSublabelDescriptionThatWouldOverflowCompactCard';
+    const patchedModel: AttackChainGraphModel = {
+      ...model,
+      nodes: model.nodes.map((node, index) =>
+        index === 0
+          ? {
+              ...node,
+              label: { zh: longLabel, en: longLabel },
+              sublabel: { zh: longSublabel, en: longSublabel },
+              badge: 'v1 -> v2 Rug Pull',
+            }
+          : node,
+      ),
+    };
+
+    const horizSvg = renderAttackGraphSvg(patchedModel, {
+      layout: 'horizontal',
+      theme: 'dark',
+      lang: 'en',
+      title: 'Very Long Attack Topology Title That Should Still Fit Cleanly Inside Horizontal Header',
+    });
+
+    for (let i = 0; i < patchedModel.nodes.length; i += 1) {
+      expect(horizSvg).toContain(`<clipPath id="ar-clip-${i}">`);
+      expect(horizSvg).toContain(`clip-path="url(#ar-clip-${i})"`);
+    }
+    expect(horizSvg).not.toContain(longLabel);
+    expect(horizSvg).not.toContain(longSublabel);
+    expect(horizSvg).toContain('...');
+
+    const longHeaderTitle = 'AgentRange Attack Chain Topology Extremely Long Vertical Title';
+    const vertSvg = renderAttackGraphSvg(patchedModel, {
+      layout: 'vertical',
+      theme: 'light',
+      lang: 'en',
+      title: longHeaderTitle,
+    });
+    const vertHeader = vertSvg.match(/<g data-role="header">([\s\S]*?)<\/g>/)?.[1] ?? '';
+    expect(vertHeader).not.toContain(longHeaderTitle);
+    expect(vertHeader).toContain('...');
+    const firstCard = vertSvg.match(/<g data-node-id="source">([\s\S]*?)<\/g><g data-node-id=/)?.[1] ?? '';
+    expect(firstCard).toContain('clip-path="url(#ar-clip-0)"');
+    expect(firstCard).not.toContain(longSublabel);
+    expect(firstCard).toContain('v1 -&gt; v2 Rug Pull');
   });
 });
