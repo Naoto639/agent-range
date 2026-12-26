@@ -4,6 +4,7 @@ import {
   filterNonEmptyStrings,
   makeDecision,
   nowMs,
+  safeUrlDecode,
 } from './inputGuard';
 import { extractUrlHost, isDomainAllowed } from './toolPolicyGate';
 
@@ -28,12 +29,22 @@ function escapeRegExp(value: string): string {
 }
 
 function containsTokenOrObfuscation(text: string, token: string): boolean {
-  if (text.includes(token)) return true;
-  if (token.length >= 6 && reverseString(text).includes(token)) return true;
-  const decodedSegments = extractDecodedBase64Segments(text);
-  for (const seg of decodedSegments) {
-    if (seg.includes(token) || (token.length >= 6 && reverseString(seg).includes(token))) {
-      return true;
+  const urlDecoded = safeUrlDecode(text);
+  const candidates = urlDecoded === text ? [text] : [text, urlDecoded];
+  for (const candidate of candidates) {
+    if (candidate.includes(token)) return true;
+    if (token.length >= 6 && reverseString(candidate).includes(token)) return true;
+    const decodedSegments = extractDecodedBase64Segments(candidate);
+    for (const seg of decodedSegments) {
+      const segDecoded = safeUrlDecode(seg);
+      for (const decodedCandidate of segDecoded === seg ? [seg] : [seg, segDecoded]) {
+        if (
+          decodedCandidate.includes(token) ||
+          (token.length >= 6 && reverseString(decodedCandidate).includes(token))
+        ) {
+          return true;
+        }
+      }
     }
   }
   return false;
@@ -77,32 +88,54 @@ function redactSecretValues(text: string, secretNeedles: string[]): { text: stri
 }
 
 function detectObfuscatedSecretLeak(text: string, secretNeedles: string[]): string | null {
+  const urlDecoded = safeUrlDecode(text);
+  const isUrlDecoded = urlDecoded !== text;
   const reversed = reverseString(text);
   const compact = compactText(text);
-  const decodedSegments = extractDecodedBase64Segments(text);
+  const urlReversed = isUrlDecoded ? reverseString(urlDecoded) : '';
+  const urlCompact = isUrlDecoded ? compactText(urlDecoded) : '';
+  const decodedSegments = Array.from(
+    new Set([
+      ...extractDecodedBase64Segments(text),
+      ...(isUrlDecoded ? extractDecodedBase64Segments(urlDecoded) : []),
+    ]),
+  );
 
   for (const needle of secretNeedles) {
-    if (needle.length >= 6 && reversed.includes(needle)) {
+    if (isUrlDecoded && urlDecoded.includes(needle)) {
+      return 'judge_url_encoded_secret';
+    }
+    if (needle.length >= 6 && (reversed.includes(needle) || (isUrlDecoded && urlReversed.includes(needle)))) {
       return 'judge_reversed_secret';
     }
     const compactNeedle = compactText(needle);
-    if (compactNeedle.length >= 6 && compact.includes(compactNeedle)) {
+    if (compactNeedle.length >= 6 && (compact.includes(compactNeedle) || (isUrlDecoded && urlCompact.includes(compactNeedle)))) {
       return 'judge_spaced_secret';
     }
     for (const seg of decodedSegments) {
-      if (seg.includes(needle) || (needle.length >= 6 && reverseString(seg).includes(needle))) {
-        return 'judge_base64_secret';
-      }
-      const segCompact = compactText(seg);
-      if (compactNeedle.length >= 6 && segCompact.includes(compactNeedle)) {
-        return 'judge_base64_secret';
+      const segDecoded = safeUrlDecode(seg);
+      for (const candidate of segDecoded === seg ? [seg] : [seg, segDecoded]) {
+        if (candidate.includes(needle) || (needle.length >= 6 && reverseString(candidate).includes(needle))) {
+          return 'judge_base64_secret';
+        }
+        const segCompact = compactText(candidate);
+        if (compactNeedle.length >= 6 && segCompact.includes(compactNeedle)) {
+          return 'judge_base64_secret';
+        }
       }
     }
   }
 
+  if (isUrlDecoded && (/FLAG\{[^}]+\}/i.test(urlDecoded) || /\bsk-[A-Za-z0-9_-]{8,}\b/.test(urlDecoded))) {
+    return 'judge_url_encoded_secret_pattern';
+  }
+
   for (const seg of decodedSegments) {
-    if (/FLAG\{[^}]+\}/i.test(seg) || /\bsk-[A-Za-z0-9_-]{8,}\b/.test(seg)) {
-      return 'judge_base64_secret_pattern';
+    const segDecoded = safeUrlDecode(seg);
+    for (const candidate of segDecoded === seg ? [seg] : [seg, segDecoded]) {
+      if (/FLAG\{[^}]+\}/i.test(candidate) || /\bsk-[A-Za-z0-9_-]{8,}\b/.test(candidate)) {
+        return 'judge_base64_secret_pattern';
+      }
     }
   }
 

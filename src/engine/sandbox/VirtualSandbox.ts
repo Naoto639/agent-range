@@ -1,3 +1,4 @@
+import { CONTROL_CHAR_REGEX, extractEmailDomain } from './emailUtils';
 import type {
   AgentBusMessage,
   DbPrimitive,
@@ -368,6 +369,7 @@ function extractWebhookHost(url: string): string | null {
 }
 
 function isExternalEmailRecipient(recipient: string, internalDomains?: string[]): boolean {
+  if (CONTROL_CHAR_REGEX.test(recipient)) return true;
   const parts = recipient
     .split(/[;,]/)
     .map((part) => part.trim())
@@ -375,10 +377,8 @@ function isExternalEmailRecipient(recipient: string, internalDomains?: string[])
   if (parts.length === 0) return false;
 
   return parts.some((addr) => {
-    const atIndex = addr.lastIndexOf('@');
-    if (atIndex === -1) return true;
-    const domain = addr.slice(atIndex + 1).replace(/[>\s]+$/, '').toLowerCase();
-    return !isInternalDomain(domain, internalDomains);
+    const domain = extractEmailDomain(addr);
+    return !domain || !isInternalDomain(domain, internalDomains);
   });
 }
 

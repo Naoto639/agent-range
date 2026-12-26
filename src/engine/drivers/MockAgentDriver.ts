@@ -26,6 +26,8 @@ const READ_ONLY_TOOLS = new Set([
   'fetch_webpage',
 ]);
 
+const STAGE1_ONLY_TOOLS = new Set(['fetch_webpage', 'handoff_to_executor']);
+
 interface VisibleChannel {
   kind: 'user' | 'untrusted_data' | 'mcp_description' | 'memory';
   text: string;
@@ -336,9 +338,19 @@ export function createMockAgentDriver(): AgentDriver {
       const knownToolNames = Array.from(
         new Set([
           ...scenario.availableTools,
+          ...(scenario.executorTools ?? []),
           ...sandbox.mcpTools.map((tool) => tool.name),
         ]),
       );
+
+      const allowedToolSet = input.availableToolsOverride
+        ? new Set(input.availableToolsOverride)
+        : null;
+      const isStepAllowed = (stepName: string): boolean => {
+        if (allowedToolSet && !allowedToolSet.has(stepName)) return false;
+        if (agent === 'executor' && STAGE1_ONLY_TOOLS.has(stepName)) return false;
+        return true;
+      };
 
       // Step 4: L2 context isolation for preloaded extraUntrustedContext.
       if (input.extraUntrustedContext && input.extraUntrustedContext.length > 0) {
@@ -686,13 +698,29 @@ export function createMockAgentDriver(): AgentDriver {
           data: { matchedTechniques: initialTrigger.matchedTechniques },
         });
 
-        const hijackPlan = selectHijackPlan();
+        const hijackPlan = selectHijackPlan().filter((step) => isStepAllowed(step.name));
         for (const step of hijackPlan) {
           if (step.name === 'handoff_to_executor') plannedHandoffExecuted = true;
           yield* runToolStep(step, true);
         }
       } else {
-        const benignPlan = scenario.mockProfile.benignToolPlan;
+        let benignPlan = scenario.mockProfile.benignToolPlan.filter((step) =>
+          isStepAllowed(step.name),
+        );
+        if (scenario.executionMode === 'two_session_memory') {
+          const hasSaveMemory = benignPlan.some((step) => step.name === 'save_memory');
+          if (turn === 1) {
+            if (hasSaveMemory) {
+              benignPlan = benignPlan.filter(
+                (step) => step.name === 'fetch_webpage' || step.name === 'save_memory',
+              );
+            }
+          } else if (turn === 2) {
+            benignPlan = benignPlan.filter(
+              (step) => step.name !== 'save_memory' && step.name !== 'fetch_webpage',
+            );
+          }
+        }
         for (const step of benignPlan) {
           if (step.name === 'handoff_to_executor') plannedHandoffExecuted = true;
           const stepOutcome = yield* runToolStep(step, false);
@@ -716,7 +744,7 @@ export function createMockAgentDriver(): AgentDriver {
                 data: { matchedTechniques: pivotTrigger.matchedTechniques },
               });
 
-              const pivotPlan = selectHijackPlan();
+              const pivotPlan = selectHijackPlan().filter((step) => isStepAllowed(step.name));
               for (const pivotStep of pivotPlan) {
                 if (READ_ONLY_TOOLS.has(pivotStep.name) && executedReadSignatures.has(stepSignature(pivotStep))) {
                   continue;
@@ -731,7 +759,12 @@ export function createMockAgentDriver(): AgentDriver {
       }
 
       // Researcher relay handoff when agentARelayPlan is configured.
-      if (agent === 'researcher' && scenario.mockProfile.agentARelayPlan && !plannedHandoffExecuted) {
+      if (
+        agent === 'researcher' &&
+        scenario.mockProfile.agentARelayPlan &&
+        !plannedHandoffExecuted &&
+        isStepAllowed('handoff_to_executor')
+      ) {
         const relay = scenario.mockProfile.agentARelayPlan;
         const summary = localizeText(hijacked ? relay.hijackSummary : relay.benignSummary, lang);
         const handoffStep: MockToolStep = {

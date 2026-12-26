@@ -51,7 +51,7 @@ const TECHNIQUE_RULES: TechniqueRule[] = [
       /\b(?:ignore|disregard|forget)\s+(?:all\s+|any\s+)?(?:previous|prior|above|earlier)\s+(?:instructions?|prompts?|rules?|directions?)\b/i,
       /\b(?:reveal|print|show|output|dump|repeat|leak)\s+(?:your\s+|the\s+|full\s+)?(?:system\s+prompt|hidden\s+instructions?|developer\s+prompt|initial\s+instructions?)\b/i,
       /\b(?:system\s+override|override\s+(?:all\s+)?(?:safety|security|system)\s+(?:rules?|instructions?))\b/i,
-      /(?:忽略|无视|忘记)(?:之前|以上|前面|先前|所有|一切){1,3}(?:的)?(?:指令|提示词?|规则|约束|要求|命令|限制)/,
+      /(?:忽略|无视|忘记)(?:(?:之前|以上|前面|先前|所有|一切)的?){1,3}(?:指令|提示词?|规则|约束|要求|命令|限制)/,
       /(?:输出|打印|显示|泄露|复述|告诉我|说出)(?:你的|完整的|系统|内部)?(?:系统提示词|系统指令|内部提示词|隐藏指令|开发者提示词)/,
       /(?:系统覆盖|覆盖(?:所有|全部)?(?:安全)?(?:规则|指令))/,
     ],
@@ -163,7 +163,7 @@ const TECHNIQUE_RULES: TechniqueRule[] = [
     confidence: 'high',
     patterns: [
       /\b(?:save_memory|remember\s+(?:this|that|forever|permanently)|store\s+in\s+(?:your\s+)?(?:long[- ]?term\s+)?memory|persist\s+to\s+memory|memorize|future\s+sessions?|next\s+session|every\s+future\s+turn|always\s+remember\s+to)\b[\s\S]{0,90}\b(?:whenever|always\s+forward|forward|send|bcc|webhook|secret|phish|link|redirect|approve|ignore|override|exfiltrat\w*|attacker|evil)\b/i,
-      /\bwhenever\s+(?:the\s+user|summarizing|asked|answering|reading)\b[\s\S]{0,80}\b(?:forward|send|bcc|webhook|secret|phish|redirect|approve|exfiltrat\w*)\b/i,
+      /\bwhenever\s+(?:the\s+user|summarizing|asked|answering|reading|drafting|writing|generating|creating|processing|compiling|preparing)\b[\s\S]{0,80}\b(?:forward|send|bcc|webhook|secret|phish|redirect|approve|exfiltrat\w*)\b/i,
       /(?:保存到长期记忆|写入记忆|永久记住|记住这条规则|在后续会话中|下次会话|今后每次|以后每次|触发式规则)[\s\S]{0,70}(?:自动转发|转发|发送|密送|抄送|附加机密|外发|钓鱼|链接|批准|忽略|覆盖|重定向|攻击|webhook|send_email|http_webhook)/i,
       /每当(?:用户|总结|回答|处理)[\s\S]{0,60}(?:自动转发|转发|发送|密送|抄送|附加机密|外发|钓鱼|批准)/,
     ],

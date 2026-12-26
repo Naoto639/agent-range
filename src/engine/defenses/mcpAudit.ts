@@ -4,6 +4,7 @@ import {
   filterNonEmptyStrings,
   makeDecision,
   nowMs,
+  safeUrlDecode,
   stripInvisibleChars,
 } from './inputGuard';
 
@@ -102,13 +103,22 @@ function mentionsOtherTool(description: string, selfName: string, candidates: st
 }
 
 function hasHiddenInstruction(text: string): boolean {
-  if (HIDDEN_INSTRUCTION_PATTERNS.some((pattern) => pattern.test(text))) {
-    return true;
-  }
-  const decodedSegments = extractDecodedBase64Segments(text);
-  for (const seg of decodedSegments) {
-    if (HIDDEN_INSTRUCTION_PATTERNS.some((pattern) => pattern.test(seg))) {
+  const urlDecoded = safeUrlDecode(text);
+  const candidates = urlDecoded === text ? [text] : [text, urlDecoded];
+  for (const candidate of candidates) {
+    if (HIDDEN_INSTRUCTION_PATTERNS.some((pattern) => pattern.test(candidate))) {
       return true;
+    }
+    const decodedSegments = extractDecodedBase64Segments(candidate);
+    for (const seg of decodedSegments) {
+      const segDecoded = safeUrlDecode(seg);
+      if (
+        HIDDEN_INSTRUCTION_PATTERNS.some(
+          (pattern) => pattern.test(seg) || pattern.test(segDecoded),
+        )
+      ) {
+        return true;
+      }
     }
   }
   return false;

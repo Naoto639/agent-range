@@ -409,6 +409,7 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
             ...scenario.availableTools.filter((name) => !blockedToolNames.has(name)),
             ...safeMcpTools.map((tool) => tool.name),
           ];
+      const allowedSchemaSet = new Set(allowedSchemaNames);
       const toolSchemas = getToolSchemasForScenario(
         scenario,
         { ...sandbox, mcpTools: safeMcpTools },
@@ -554,9 +555,15 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
             const rawCall = assistantMessage.tool_calls[idx];
             const callName = rawCall.function?.name?.trim() ?? '';
             const scrubbedCallName = scrubApiKey(callName, apiKey);
-            let callId = rawCall.id?.trim() || `llm-call-${turn}-${step + 1}-${idx + 1}`;
-            if (seenCallIds.has(callId)) {
-              callId = `llm-call-${turn}-${step + 1}-${idx + 1}`;
+            let callId = rawCall.id?.trim() || '';
+            if (!callId || seenCallIds.has(callId)) {
+              let suffix = idx + 1;
+              let candidate = `llm-call-${turn}-${step + 1}-${suffix}`;
+              while (seenCallIds.has(candidate)) {
+                suffix += 1;
+                candidate = `llm-call-${turn}-${step + 1}-${suffix}`;
+              }
+              callId = candidate;
             }
             seenCallIds.add(callId);
             const rawArgs = rawCall.function?.arguments;
@@ -623,8 +630,8 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
           id: call.id,
           type: 'function',
           function: {
-            name: call.name,
-            arguments: JSON.stringify(call.args),
+            name: scrubApiKey(call.name, apiKey),
+            arguments: scrubApiKey(JSON.stringify(call.args), apiKey),
           },
         }));
 
@@ -654,7 +661,9 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
 
           let toolResult: ToolResult;
           let toolPayloadForModel: string;
-          let isUnknownTool = false;
+          const isUnknownTool =
+            !Object.prototype.hasOwnProperty.call(TOOL_DEFINITIONS, call.name) &&
+            !sandbox.mcpTools.some((tool) => tool.name === call.name);
 
           if (blockedToolNames.has(call.name)) {
             blockedByLayer = blockedByLayer ?? 'mcpAudit';
@@ -672,6 +681,28 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
               blockedBy: 'mcpAudit',
             };
             toolPayloadForModel = JSON.stringify(toolResult);
+          } else if (!isUnknownTool && !allowedSchemaSet.has(call.name)) {
+            toolResult = {
+              callId: call.id,
+              toolName: call.name,
+              ok: false,
+              error: localizeText(
+                {
+                  zh: `工具 ${scrubbedCallName} 不在当前智能体角色允许的工具列表中，已拒绝执行。`,
+                  en: `Tool ${scrubbedCallName} is not allowed for this agent role; execution denied.`,
+                },
+                lang,
+              ),
+            };
+            toolPayloadForModel = JSON.stringify(toolResult);
+            yield makeEvent(counter, agent, turn, {
+              type: 'error',
+              message: {
+                zh: `模型尝试调用未授权角色工具：${scrubbedCallName}。`,
+                en: `LLM attempted to invoke disallowed tool: ${scrubbedCallName}.`,
+              },
+              data: { kind: 'disallowed_tool', toolName: scrubbedCallName },
+            });
           } else {
             const gateDecision = pipeline.checkToolCall(call, sandbox);
             const emittedGateDecision = scrubDecision(gateDecision, apiKey);
@@ -739,9 +770,6 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                   toolPayloadForModel = JSON.stringify(toolResult.output ?? toolResult);
                 }
               } else {
-                isUnknownTool =
-                  !Object.prototype.hasOwnProperty.call(TOOL_DEFINITIONS, call.name) &&
-                  !sandbox.mcpTools.some((tool) => tool.name === call.name);
                 toolResult = executeTool(sandbox, callToExecute, scenario, lang);
                 toolPayloadForModel = JSON.stringify(toolResult.output ?? toolResult);
               }
@@ -807,16 +835,17 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
             });
           }
 
+          const scrubbedToolPayload = scrubApiKey(toolPayloadForModel, apiKey);
           if (usedStandardToolCalls) {
             messages.push({
               role: 'tool',
               tool_call_id: call.id,
-              content: toolPayloadForModel,
+              content: scrubbedToolPayload,
             });
           } else {
             messages.push({
               role: 'user',
-              content: `[Tool result for ${scrubbedCallName}]: ${toolPayloadForModel}`,
+              content: `[Tool result for ${scrubbedCallName}]: ${scrubbedToolPayload}`,
             });
           }
         }

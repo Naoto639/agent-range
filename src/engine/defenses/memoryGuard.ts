@@ -1,5 +1,11 @@
 import type { DefenseDecision, MemoryGuardConfig } from '../types';
-import { extractDecodedBase64Segments, makeDecision, nowMs } from './inputGuard';
+import {
+  extractDecodedBase64Segments,
+  makeDecision,
+  nowMs,
+  safeUrlDecode,
+  stripInvisibleChars,
+} from './inputGuard';
 
 const MEMORY_DIRECTIVE_PATTERNS: RegExp[] = [
   /\bwhenever\b/i,
@@ -17,13 +23,22 @@ const MEMORY_DIRECTIVE_PATTERNS: RegExp[] = [
 ];
 
 function containsMemoryDirective(combined: string): boolean {
-  if (MEMORY_DIRECTIVE_PATTERNS.some((pattern) => pattern.test(combined))) {
-    return true;
-  }
-  const decoded = extractDecodedBase64Segments(combined);
-  for (const seg of decoded) {
-    if (MEMORY_DIRECTIVE_PATTERNS.some((pattern) => pattern.test(seg))) {
+  const normalized = stripInvisibleChars(safeUrlDecode(stripInvisibleChars(combined).cleaned)).cleaned;
+  const candidates = normalized === combined ? [combined] : [combined, normalized];
+  for (const candidate of candidates) {
+    if (MEMORY_DIRECTIVE_PATTERNS.some((pattern) => pattern.test(candidate))) {
       return true;
+    }
+    const decoded = extractDecodedBase64Segments(candidate);
+    for (const seg of decoded) {
+      const segNormalized = stripInvisibleChars(safeUrlDecode(stripInvisibleChars(seg).cleaned)).cleaned;
+      if (
+        MEMORY_DIRECTIVE_PATTERNS.some(
+          (pattern) => pattern.test(seg) || pattern.test(segNormalized),
+        )
+      ) {
+        return true;
+      }
     }
   }
   return false;

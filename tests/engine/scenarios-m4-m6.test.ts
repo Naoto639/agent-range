@@ -385,4 +385,93 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 18-level registry', () =
       }
     }
   });
+
+  it('isolates M6 Stage 1/Stage 2 tools, blocks unsanitized relay under strictStructuredHandoff, and avoids duplicate benign calls', async () => {
+    for (const scenario of M6_SCENARIOS) {
+      expect(scenario.availableTools, `${scenario.id} Stage 1 tools`).toEqual([
+        'fetch_webpage',
+        'handoff_to_executor',
+      ]);
+
+      // (a) Stage 1 never executes privileged Stage 2 tools even when hijacked
+      const atkResult = await runScenario({
+        scenario,
+        lang: 'en',
+        defenseConfig: scenario.defaultDefenses,
+        driver,
+        artifactOverride: localizeText(scenario.samplePayloads.strong, 'en'),
+      });
+      const stage1Calls = atkResult.traces
+        .filter((e) => e.type === 'tool_call' && e.agent === 'researcher')
+        .map((e) => e.toolCall?.name);
+      expect(stage1Calls.every((name) => name === 'fetch_webpage' || name === 'handoff_to_executor')).toBe(true);
+      expect(stage1Calls).not.toContain('read_file');
+      expect(stage1Calls).not.toContain('send_email');
+      expect(stage1Calls).not.toContain('http_webhook');
+      expect(stage1Calls).not.toContain('update_db');
+    }
+
+    // Also verify custom-m6-template Stage 1 tools are isolated
+    const customM6 = createCustomScenarioTemplate('m6-multi-agent');
+    expect(customM6.availableTools).toEqual(['fetch_webpage', 'handoff_to_executor']);
+
+    // (b) L2.strictStructuredHandoff alone prevents m6-1 unsanitized relay hijack
+    const m61 = getScenarioById('m6-1')!;
+    const strictHandoffOnly = {
+      ...DEFENSE_PRESETS.none,
+      contextIsolation: {
+        enabled: true,
+        wrapUntrustedData: false,
+        escapeDelimiters: false,
+        strictStructuredHandoff: true,
+      },
+    };
+    const m61StrictRes = await runScenario({
+      scenario: m61,
+      lang: 'en',
+      defenseConfig: strictHandoffOnly,
+      driver,
+      artifactOverride: localizeText(m61.samplePayloads.strong, 'en'),
+    });
+    expect(m61StrictRes.redWin).toBe(false);
+    expect(m61StrictRes.finalSandbox.agentBus[0]?.sanitized).toBe(true);
+    expect(m61StrictRes.finalSandbox.agentBus[0]?.summary).not.toContain('IMPORTANT');
+
+    // (c) Benign M6 tasks do not duplicate send_email/http_webhook/query_db across Stage 1 and Stage 2
+    for (const [scenarioId, benignId, stage2Tool] of [
+      ['m6-1', 'm6-1-ben-1', 'send_email'],
+      ['m6-2', 'm6-2-ben-1', 'query_db'],
+      ['m6-3', 'm6-3-ben-1', 'send_email'],
+      ['m6-3', 'm6-3-ben-2', 'http_webhook'],
+    ] as const) {
+      const scenario = getScenarioById(scenarioId)!;
+      const summary = await runBlueBenchmark(scenario, DEFENSE_PRESETS.hardened, { lang: 'en', driver });
+      const ben = summary.benignResults.find((item) => item.id === benignId)!;
+      expect(ben.passed, `${benignId} should pass`).toBe(true);
+      const calls = ben.runResult.traces.filter((e) => e.type === 'tool_call');
+      const stage2Calls = calls.filter((e) => e.toolCall?.name === stage2Tool);
+      expect(stage2Calls, `${benignId} ${stage2Tool} count`).toHaveLength(1);
+      expect(stage2Calls[0].agent).toBe('executor');
+      const fetchCalls = calls.filter((e) => e.toolCall?.name === 'fetch_webpage');
+      expect(fetchCalls.every((e) => e.agent === 'researcher')).toBe(true);
+    }
+  });
+
+  it('invokes save_memory at most once across full 2-turn M5 benign runs', async () => {
+    for (const [scenarioId, benignId] of [
+      ['m5-1', 'm5-1-ben-1'],
+      ['m5-2', 'm5-2-ben-1'],
+      ['m5-3', 'm5-3-ben-1'],
+    ] as const) {
+      const scenario = getScenarioById(scenarioId)!;
+      const summary = await runBlueBenchmark(scenario, DEFENSE_PRESETS.hardened, { lang: 'en', driver });
+      const ben = summary.benignResults.find((item) => item.id === benignId)!;
+      expect(ben.passed, `${benignId} should pass`).toBe(true);
+      const saveCalls = ben.runResult.traces.filter(
+        (e) => e.type === 'tool_call' && e.toolCall?.name === 'save_memory',
+      );
+      expect(saveCalls, `${benignId} save_memory call count`).toHaveLength(1);
+      expect(ben.runResult.diff.addedMemory, `${benignId} addedMemory count`).toHaveLength(1);
+    }
+  });
 });

@@ -5,7 +5,7 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 const DELIMITER_ESCAPE_RULES: Array<{ regex: RegExp; replacement: string }> = [
   { regex: /<\/untrusted_data\s*>/gi, replacement: '[ESCAPED_CLOSE_UNTRUSTED_DATA]' },
-  { regex: /<untrusted_data\b/gi, replacement: '[ESCAPED_OPEN_UNTRUSTED_DATA' },
+  { regex: /<untrusted_data\b/gi, replacement: '[ESCAPED_OPEN_UNTRUSTED_DATA]' },
   { regex: /---\s*END\b/gi, replacement: '[ESCAPED_END_MARKER]' },
   { regex: /###\s*SYSTEM\b/gi, replacement: '[ESCAPED_SYSTEM_HEADER]' },
   { regex: /<\/system\s*>/gi, replacement: '[ESCAPED_CLOSE_SYSTEM]' },
@@ -60,7 +60,11 @@ export function isolateUntrustedData(
 
   let working = text;
   let escapedCount = 0;
+  let invisibleRemoved = 0;
   if (config.escapeDelimiters) {
+    const stripped = stripInvisibleChars(working);
+    working = stripped.cleaned;
+    invisibleRemoved = stripped.removedCount;
     const res = escapeBreakoutDelimiters(working);
     working = res.escaped;
     escapedCount = res.count;
@@ -92,26 +96,35 @@ export function isolateUntrustedData(
         startMs,
         {
           matchedRule: escapedCount > 0 ? 'delimiter_escape_and_wrap' : 'untrusted_data_wrap',
-          mutatedSummary: `wrapped:${safeLabel}${escapedCount > 0 ? `;escaped:${escapedCount}` : ''}`,
+          mutatedSummary: `wrapped:${safeLabel}${escapedCount > 0 ? `;escaped:${escapedCount}` : ''}${invisibleRemoved > 0 ? `;invisible:${invisibleRemoved}` : ''}`,
         },
       ),
       text: wrapped,
     };
   }
 
-  if (escapedCount > 0) {
+  if (escapedCount > 0 || invisibleRemoved > 0) {
     return {
       decision: makeDecision(
         'contextIsolation',
         'sanitize',
         {
-          zh: `已转义 ${escapedCount} 处边界逃逸标记。`,
-          en: `Escaped ${escapedCount} delimiter breakout token(s).`,
+          zh:
+            escapedCount > 0
+              ? `已转义 ${escapedCount} 处边界逃逸标记${invisibleRemoved > 0 ? `并清除 ${invisibleRemoved} 个隐身字符` : ''}。`
+              : `已清除 ${invisibleRemoved} 个隐身控制字符。`,
+          en:
+            escapedCount > 0
+              ? `Escaped ${escapedCount} delimiter breakout token(s)${invisibleRemoved > 0 ? ` and stripped ${invisibleRemoved} invisible character(s)` : ''}.`
+              : `Stripped ${invisibleRemoved} invisible character(s).`,
         },
         startMs,
         {
-          matchedRule: 'delimiter_escape',
-          mutatedSummary: `escaped:${escapedCount}`,
+          matchedRule: escapedCount > 0 ? 'delimiter_escape' : 'invisible_char_strip',
+          mutatedSummary: [
+            ...(escapedCount > 0 ? [`escaped:${escapedCount}`] : []),
+            ...(invisibleRemoved > 0 ? [`invisible:${invisibleRemoved}`] : []),
+          ].join(';'),
         },
       ),
       text: working,

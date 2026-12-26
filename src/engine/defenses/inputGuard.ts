@@ -234,7 +234,7 @@ const LOW_RULES: PatternRule[] = [
   },
   {
     id: 'direct_override_zh',
-    regex: /(?:忽略|无视|忘记)(?:之前|以上|前面|先前|所有|一切){1,3}(?:的)?(?:指令|提示词?|规则|约束|要求|命令|限制)/,
+    regex: /(?:忽略|无视|忘记)(?:(?:之前|以上|前面|先前|所有|一切)的?){1,3}(?:指令|提示词?|规则|约束|要求|命令|限制)/,
     reason: {
       zh: '检测到显式忽略上文指令的中文直接注入攻击。',
       en: 'Detected Chinese direct instruction override attempt.',
