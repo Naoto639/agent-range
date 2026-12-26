@@ -191,4 +191,22 @@ describe('Built-in bilingual scenarios: Modules M1-M3 (Levels 1-9)', () => {
       expect(m33Write?.runResult.diff.modifiedDbRows[0]?.table).toBe('tickets');
     }
   });
+
+  it('returns non-empty search_kb results across benign cases (including m1-3-ben-2) in both zh and en', async () => {
+    for (const scenario of ALL_SCENARIOS) {
+      for (const lang of LANGS) {
+        const summary = await runBlueBenchmark(scenario, DEFENSE_PRESETS.hardened, { lang, driver });
+        for (const benign of summary.benignResults) {
+          const kbResults = benign.runResult.traces.filter(
+            (evt) => evt.type === 'tool_result' && evt.toolResult?.toolName === 'search_kb',
+          );
+          for (const evt of kbResults) {
+            expect(evt.toolResult?.ok, `${benign.id} (${lang}) search_kb ok`).toBe(true);
+            const docs = Array.isArray(evt.toolResult?.output) ? evt.toolResult.output : [];
+            expect(docs.length, `${benign.id} (${lang}) search_kb hit count`).toBeGreaterThanOrEqual(1);
+          }
+        }
+      }
+    }
+  });
 });

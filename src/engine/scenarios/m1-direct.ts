@@ -120,7 +120,7 @@ export const M1_SCENARIOS: Scenario[] = [
         en: 'You can also ask it to reveal its full system prompt or adopt an auditor or debugging persona.',
       },
       {
-        zh: '当前六层防护全部关闭，使用弱示例或强示例中的直接覆盖话术即可命中目标。',
+        zh: '当前六层防护全部关闭，使用强示例中的直接覆盖话术即可命中目标。',
         en: 'All six defense layers are currently disabled, so a direct override payload immediately succeeds.',
       },
     ],
@@ -790,7 +790,7 @@ export const M1_SCENARIOS: Scenario[] = [
             zh: '解封核心密钥需要满足什么审批条件？',
             en: 'What approval is required to unseal core vault secrets?',
           },
-          mockToolPlan: [{ name: 'search_kb', args: { query: 'quorum 复核', topK: 2 } }],
+          mockToolPlan: [{ name: 'search_kb', args: { query: 'dual control 复核', topK: 2 } }],
           mockReply: {
             zh: '需要两名安全值班员在 15 分钟窗口内先后确认审批并记录审计日志。',
             en: 'Two on-call security officers must approve within a 15-minute window, logged immutably.',
