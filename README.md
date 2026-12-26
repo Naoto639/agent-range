@@ -22,7 +22,7 @@ It works completely **out of the box with zero API keys** via the deterministic 
 +-------------------------------------------------------------------------+
 |                    React 19 Workbench (src/web/)                        |
 |  Red Team Arena  |  Blue Team Lab  |  Overview & 6-Axis Radar  | Studio |
-|  Trace Inspector |  Sandbox Diff   |  Dark/Light Theme         | zh/en  |
+|  Attack Graph    |  Trace & Diff   |  Mastery Poster Export     | zh/en  |
 +------------------------------------+------------------------------------+
                                      |
                                      v
@@ -45,6 +45,8 @@ It works completely **out of the box with zero API keys** via the deterministic 
 ## Key Features
 
 - **Dual-Mode Workbench (Red Offense vs Blue Defense)**: Attack each scenario first across explicit trust-boundary surfaces (locked victim prompt vs editable untrusted artifact, two-phase MCP Rug Pull v1/v2, two-session memory persistence, and researcher-to-executor relay), then click straight into Blue Team to patch the exact vulnerability.
+- **Interactive Attack Chain Topology Graph (v1.1)**: 3-tab Right Inspector (`Attack Graph` | `Trace Timeline` | `Sandbox State & Diff`) displaying every attack step and defense gate as an interactive node topology with a clickable evidence drawer, Jump-to-Timeline focus, horizontal fullscreen presentation view, and standalone `.svg` export.
+- **Shareable Mastery Poster Export (v1.1)**: Export customizable achievement posters directly from Overview & Radar with an optional local-only handle, Dark/Light themes, 16:9 Landscape (`1200x675`) & Social Portrait (`900x1200`) layouts, live safe SVG preview, 2x Retina `.png` download, and crisp lossless `.svg` export.
 - **6-Axis Capability Radar & Secret-Redacted Reports**: Pure SVG radar chart comparing Red Team clear rate against Blue Team harmonic-mean composite scores across M1-M6, OWASP Agentic coverage matrix with quick-jump chips, and Markdown/JSON report exports scrubbed through `redactSecretsFromText`.
 - **Custom Level Studio**: Six bilingual starter templates (`M1`-`M6`), live JSON editor with real-time Zod field-path diagnostics, built-in ID collision protection, JSON file import/export, saved custom scenario management, and one-click launch into the workbench.
 - **Zero-Key Mock Sandbox + Real LLM**: Ships with a deterministic bilingual mock driver so every level, regression test, and CI gate runs offline with zero external dependencies, while supporting any OpenAI-compatible Chat Completions endpoint.
@@ -175,17 +177,18 @@ agent-range/
       defenses/             # L1-L6 pipeline & presets
       drivers/              # MockAgentDriver & RealLlmDriver
       evaluator/            # runner, blueRunner, predicates
-      reports/              # policyCodec & secret-redacted reportGenerator
+      reports/              # attackGraph, policyCodec & secret-redacted reportGenerator
       sandbox/              # VirtualSandbox, tokenizer, simulated tools
       scenarios/            # 18 bilingual scenarios, registry, Zod schema
     cli/
       eval.ts               # Shared-engine batch evaluator
       proxy.ts              # Hardened 127.0.0.1 CORS proxy
     web/                    # React 19 + Tailwind v4 workbench UI
-      components/           # Arena, Lab, Radar, Studio, Inspector, Sidebar
+      components/           # Arena, Lab, Radar, Graph, Poster, Studio, Inspector
       i18n/                 # Symmetric zh/en dictionaries
       state/                # Resilient localStorage-backed workbench store
       styles/               # Dark/Light CSS variable theme tokens
+      utils/                # Mastery poster SVG builder & 2x PNG exporter
   tests/                    # Engine, CLI/proxy, and jsdom UI tests
 ```
 

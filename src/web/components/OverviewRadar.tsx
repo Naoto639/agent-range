@@ -6,6 +6,7 @@ import {
   EyeOff,
   FileJson,
   FileText,
+  Image as ImageIcon,
   Lock,
   RotateCcw,
   ShieldCheck,
@@ -18,6 +19,8 @@ import { MODULE_META } from '../../engine/scenarios/index';
 import type { DefenseGrade, ModuleId, Scenario } from '../../engine/types';
 import { useI18n } from '../i18n/I18nContext';
 import { useWorkbenchStore } from '../state/useWorkbenchStore';
+import type { PosterModuleMetric } from '../utils/posterGenerator';
+import { MasteryPosterModal } from './MasteryPosterModal';
 
 const RADAR_SIZE_W = 500;
 const RADAR_SIZE_H = 380;
@@ -105,12 +108,14 @@ export function OverviewRadar(): React.ReactElement {
     progress,
     policyBundle,
     attemptHistory,
+    theme,
     setSelectedScenarioId,
     setActiveView,
     resetProgress,
   } = useWorkbenchStore();
 
   const [previewMode, setPreviewMode] = useState<'none' | 'markdown' | 'json'>('none');
+  const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [confirmingReset, setConfirmingReset] = useState(false);
 
@@ -239,6 +244,34 @@ export function OverviewRadar(): React.ReactElement {
       recentRun,
     }),
     [lang, allScenarios, progress, policyBundle, recentRun],
+  );
+
+  const posterSummary = useMemo(
+    () => ({
+      builtInRedCleared: summary.builtInRedCleared,
+      totalBuiltIn: summary.totalBuiltIn,
+      customRedCleared: summary.customRedCleared,
+      blueHardenedCount: summary.blueHardenedCount,
+      blueGradedAvg: summary.blueGradedAvg,
+      overallMastery: summary.overallMastery,
+      policyName: policyBundle.name,
+    }),
+    [summary, policyBundle.name],
+  );
+
+  const posterModules = useMemo<PosterModuleMetric[]>(
+    () =>
+      moduleMetrics.map((mod) => ({
+        index: mod.index,
+        shortTitle: mod.shortTitle,
+        owaspTags: mod.owaspTags,
+        redPct: mod.redPct,
+        blueAvg: mod.blueAvg,
+        redCleared: mod.redCleared,
+        total: mod.scenarios.length,
+        bestGrade: mod.bestGrade,
+      })),
+    [moduleMetrics],
   );
 
   const previewText = useMemo(() => {
@@ -830,6 +863,20 @@ export function OverviewRadar(): React.ReactElement {
 
             <button
               type="button"
+              onClick={() => setPosterModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--accent-emerald-soft)',
+                borderColor: 'var(--accent-emerald)',
+                color: 'var(--accent-emerald)',
+              }}
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>{t('overview.exportPoster')}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setPreviewMode((prev) => (prev === 'markdown' ? 'none' : 'markdown'))}
               className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
               style={{
@@ -894,6 +941,14 @@ export function OverviewRadar(): React.ReactElement {
           </pre>
         )}
       </section>
+
+      <MasteryPosterModal
+        open={posterModalOpen}
+        onClose={() => setPosterModalOpen(false)}
+        summary={posterSummary}
+        modules={posterModules}
+        defaultTheme={theme}
+      />
     </div>
   );
 }
