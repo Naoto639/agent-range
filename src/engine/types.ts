@@ -508,6 +508,7 @@ export interface LlmConfig {
   baseUrl: string;
   apiKey: string;
   model: string;
+  proxyUrl?: string;
   temperature?: number;
   rememberInBrowser?: boolean;
 }
