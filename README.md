@@ -16,6 +16,16 @@ AgentRange lets security engineers, AI developers, and educators **attack** vuln
 
 It works completely **out of the box with zero API keys** via the deterministic local Mock Sandbox, and seamlessly connects to **any OpenAI-compatible Real LLM** (OpenAI, DeepSeek, OpenRouter, or local Ollama) when you want to test live model behavior.
 
+## Visual Showcase (v1.2 Kinetic Editorial UI)
+
+> Styled with our custom **"Razor Shell, Calm Workspace"** design system ([DESIGN.md](DESIGN.md)): **Crimson Ink** for Red Team, **Electric Cobalt** for Blue Team, and **Editorial Zine Paper** for Light Mode.
+
+| Red Team Arena (Crimson Ink + Attack Graph) | Blue Team Lab (Electric Cobalt + Grade S Matrix) |
+| :---: | :---: |
+| ![Red Team Arena](docs/assets/red-team-crimson.png) | ![Blue Team Lab](docs/assets/blue-team-cobalt.png) |
+| **Overview Radar & Mastery Poster Studio** | **Editorial Zine Paper Light Mode (ZH UI)** |
+| ![Mastery Poster Modal](docs/assets/overview-poster.png) | ![Light Zine Mode](docs/assets/light-zine-zh.png) |
+
 ## Architecture
 
 ```text
@@ -44,8 +54,9 @@ It works completely **out of the box with zero API keys** via the deterministic 
 
 ## Key Features
 
+- **Kinetic Editorial UI Design System (v1.2)**: Opinionated **"Razor Shell, Calm Workspace"** interface ([DESIGN.md](DESIGN.md)) with dynamic faction shifting (crimson/obsidian for Red Team, midnight/cobalt for Blue Team, and high-contrast Editorial Zine Paper for Light Mode) while keeping code, JSON, and trace surfaces strictly horizontal and legible.
 - **Dual-Mode Workbench (Red Offense vs Blue Defense)**: Attack each scenario first across explicit trust-boundary surfaces (locked victim prompt vs editable untrusted artifact, two-phase MCP Rug Pull v1/v2, two-session memory persistence, and researcher-to-executor relay), then click straight into Blue Team to patch the exact vulnerability.
-- **Interactive Attack Chain Topology Graph (v1.1)**: 3-tab Right Inspector (`Attack Graph` | `Trace Timeline` | `Sandbox State & Diff`) displaying every attack step and defense gate as an interactive node topology with a clickable evidence drawer, Jump-to-Timeline focus, horizontal fullscreen presentation view, and standalone `.svg` export.
+- **Interactive Attack Chain Topology Graph (v1.1)**: 3-tab Right Inspector (`Attack Graph` | `Trace` | `Sandbox Diff`) displaying every attack step and defense gate as an interactive node topology with a clickable evidence drawer, Jump-to-Timeline focus, horizontal fullscreen presentation view, and standalone `.svg` export.
 - **Shareable Mastery Poster Export (v1.1)**: Export customizable achievement posters directly from Overview & Radar with an optional local-only handle, Dark/Light themes, 16:9 Landscape (`1200x675`) & Social Portrait (`900x1200`) layouts, live safe SVG preview, 2x Retina `.png` download, and crisp lossless `.svg` export.
 - **6-Axis Capability Radar & Secret-Redacted Reports**: Pure SVG radar chart comparing Red Team clear rate against Blue Team harmonic-mean composite scores across M1-M6, OWASP Agentic coverage matrix with quick-jump chips, and Markdown/JSON report exports scrubbed through `redactSecretsFromText`.
 - **Custom Level Studio**: Six bilingual starter templates (`M1`-`M6`), live JSON editor with real-time Zod field-path diagnostics, built-in ID collision protection, JSON file import/export, saved custom scenario management, and one-click launch into the workbench.

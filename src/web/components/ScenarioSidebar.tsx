@@ -22,20 +22,20 @@ function gradeBadgeStyle(grade: DefenseGrade): React.CSSProperties {
   if (grade === 'S' || grade === 'A') {
     return {
       backgroundColor: 'var(--accent-emerald-soft)',
-      borderColor: 'var(--accent-emerald-border)',
+      borderColor: 'var(--accent-emerald)',
       color: 'var(--accent-emerald)',
     };
   }
   if (grade === 'B' || grade === 'C') {
     return {
       backgroundColor: 'var(--accent-amber-soft)',
-      borderColor: 'var(--accent-amber-border)',
+      borderColor: 'var(--accent-amber)',
       color: 'var(--accent-amber)',
     };
   }
   return {
     backgroundColor: 'var(--accent-red-soft)',
-    borderColor: 'var(--accent-red-border)',
+    borderColor: 'var(--accent-red)',
     color: 'var(--accent-red)',
   };
 }
@@ -145,16 +145,19 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
     return (
       <div
         key={scenario.id}
-        className="group flex items-center gap-1 rounded-lg border transition-colors"
+        className="group flex items-center gap-1 border-b border-l-[3px] transition-colors last:border-b-0"
         style={
           isSelected
             ? {
-                backgroundColor: 'var(--accent-blue-soft)',
-                borderColor: 'var(--accent-blue-border)',
+                backgroundColor: 'var(--pk-faction-soft)',
+                borderBottomColor: 'var(--border-subtle)',
+                borderLeftColor: 'var(--pk-faction)',
+                boxShadow: 'inset -3px 0 0 var(--pk-faction)',
               }
             : {
                 backgroundColor: 'transparent',
-                borderColor: 'transparent',
+                borderBottomColor: 'var(--border-subtle)',
+                borderLeftColor: 'transparent',
               }
         }
       >
@@ -162,41 +165,56 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
           type="button"
           onClick={() => handleSelectScenario(scenario.id)}
           aria-current={isSelected ? 'true' : undefined}
-          className="flex min-w-0 flex-1 items-start gap-2 px-2 py-1.5 text-left"
+          className="flex min-w-0 flex-1 items-start gap-2 px-2.5 py-2 text-left"
         >
           <span
-            className="font-mono-code mt-0.5 shrink-0 rounded px-1 py-0.5 text-[10px] font-semibold"
-            style={{
-              backgroundColor: 'var(--bg-elevated)',
-              color: isSelected ? 'var(--accent-blue)' : 'var(--text-muted)',
-            }}
+            className="font-mono-code mt-0.5 shrink-0 rounded-[2px] border px-1.5 py-0 text-[10px] font-bold leading-4"
+            style={
+              isSelected
+                ? {
+                    backgroundColor: 'var(--pk-faction-strong)',
+                    borderColor: 'var(--pk-faction-strong)',
+                    color: '#ffffff',
+                  }
+                : {
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }
+            }
           >
             {formatLevelCode(scenario)}
           </span>
           <span className="min-w-0 flex-1">
             <span
-              className="block truncate text-xs font-medium leading-snug"
-              style={{ color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)' }}
+              className="block truncate text-[12px] leading-snug"
+              style={{
+                color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
+                fontWeight: isSelected ? 700 : 500,
+              }}
             >
               {title}
             </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
-              <span style={{ color: 'var(--text-muted)' }}>
+            <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span className="uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
                 {t(`sidebar.difficulty.${scenario.difficulty}`)}
               </span>
               {itemProgress?.redCleared ? (
                 <span
-                  className="inline-flex items-center gap-0.5 font-semibold"
-                  style={{ color: 'var(--accent-red)' }}
+                  className="inline-flex items-center gap-0.5 rounded-[1px] px-1.5 py-0 text-[10px] font-bold leading-4"
+                  style={{
+                    backgroundColor: '#c40010',
+                    color: '#ffffff',
+                  }}
                   title={t('sidebar.redCleared')}
                 >
-                  <CheckCircle2 className="h-3 w-3" />
+                  <CheckCircle2 className="h-2.5 w-2.5" />
                   <span>{t('sidebar.redBadge')}</span>
                 </span>
               ) : null}
               {itemProgress?.bestBlueGrade ? (
                 <span
-                  className="font-mono-code inline-flex items-center rounded border px-1 py-0 text-[10px] font-bold leading-4"
+                  className="font-mono-code inline-flex items-center rounded-[1px] border-[1.5px] px-1.5 py-0 text-[10px] font-bold leading-[14px]"
                   style={gradeBadgeStyle(itemProgress.bestBlueGrade)}
                   title={t('sidebar.blueGrade', { grade: itemProgress.bestBlueGrade })}
                 >
@@ -215,7 +233,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
               deleteCustomScenario(scenario.id);
             }}
             aria-label={t('sidebar.deleteCustom', { title })}
-            className="mr-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded opacity-70 transition-opacity hover:opacity-100"
+            className="mr-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] opacity-75 transition-opacity hover:opacity-100"
             style={{ color: 'var(--accent-red)' }}
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -228,133 +246,171 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
   const sidebarBody = (
     <aside
       aria-label={t('sidebar.title')}
-      className="flex h-full w-72 shrink-0 flex-col border-r"
+      className="flex h-full w-72 shrink-0 flex-col border-r-[1.5px]"
       style={{
         backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
+        borderColor: 'var(--border-strong)',
       }}
     >
       <div
-        className="flex items-center justify-between border-b px-3 py-2.5 lg:hidden"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="flex items-center justify-between border-b-[2px] px-3 py-2.5 lg:hidden"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--pk-faction)',
+        }}
       >
-        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-primary)' }}>
+        <span
+          className="pk-display text-sm uppercase italic tracking-[0.06em]"
+          style={{ color: 'var(--text-primary)' }}
+        >
           {t('sidebar.title')}
         </span>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
           aria-label={t('nav.closeMenu')}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md border"
+          className="pk-btn inline-flex h-7 w-7 items-center justify-center rounded-[2px] border-[1.5px]"
           style={{
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--text-secondary)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-primary)',
           }}
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="border-b p-3" style={{ borderColor: 'var(--border-subtle)' }}>
-        <div className="mb-1.5 flex items-center justify-between">
+      <div
+        className="border-b-[1.5px] px-3.5 py-3"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
+        }}
+      >
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
           <span
-            className="text-[11px] font-semibold uppercase tracking-wider"
+            className="pk-display text-[12px] uppercase tracking-[0.08em]"
             style={{ color: 'var(--text-muted)' }}
           >
             {t('sidebar.progress')}
           </span>
-          <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+          <span
+            className="pk-display font-mono-code italic text-[24px] leading-none"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {redPct}%
           </span>
         </div>
         <div
-          className="h-2 w-full overflow-hidden rounded-full"
-          style={{ backgroundColor: 'var(--bg-elevated)' }}
+          className="h-2.5 w-full overflow-hidden rounded-none border-[1.5px]"
+          style={{
+            backgroundColor: 'var(--bg-canvas)',
+            borderColor: 'var(--border-strong)',
+          }}
           role="progressbar"
           aria-valuenow={redPct}
           aria-valuemin={0}
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-full transition-all duration-300"
+            className="h-full rounded-none transition-all duration-300"
             style={{
               width: `${redPct}%`,
-              background: 'linear-gradient(90deg, var(--accent-red-strong), var(--accent-blue))',
+              background: 'linear-gradient(90deg, var(--accent-red-strong), var(--accent-blue-strong))',
             }}
           />
         </div>
         <div
-          className="mt-1.5 flex items-center justify-between text-[11px]"
-          style={{ color: 'var(--text-muted)' }}
+          className="mt-2 flex items-center justify-between text-[11px] font-semibold"
+          style={{ color: 'var(--text-secondary)' }}
         >
           <span>{t('sidebar.levelsCleared', { cleared: stats.redCleared, total: stats.total })}</span>
         </div>
-        <div className="mt-0.5 text-[11px]" style={{ color: 'var(--accent-blue)' }}>
+        <div
+          className="mt-0.5 text-[11px] font-semibold"
+          style={{ color: 'var(--accent-blue)' }}
+        >
           {t('sidebar.blueGraded', { graded: stats.blueGraded, total: stats.total })}
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2.5">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {MODULE_META.map((mod) => {
           const levels = builtInScenarios.filter((s) => s.moduleId === mod.id);
           const clearedCount = levels.filter((s) => progress[s.id]?.redCleared).length;
           const expanded = expandedModules[mod.id];
+          const allCleared = clearedCount === levels.length && levels.length > 0;
+          const modNumber = String(mod.index).padStart(2, '0');
 
           return (
             <section
               key={mod.id}
-              className="overflow-hidden rounded-xl border"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
-              }}
+              className="border-b-[1.5px]"
+              style={{ borderColor: 'var(--border-subtle)' }}
             >
               <button
                 type="button"
                 onClick={() => handleToggleModule(mod.id)}
                 aria-expanded={expanded}
-                className="flex w-full items-center justify-between gap-2 px-2.5 py-2 text-left transition-colors"
+                className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors"
+                style={{
+                  backgroundColor: expanded ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                }}
               >
-                <div className="flex min-w-0 items-center gap-1.5">
-                  {expanded ? (
-                    <ChevronDown className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
-                  )}
+                <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="font-mono-code shrink-0 text-[10px] font-bold"
-                    style={{ color: 'var(--accent-blue)' }}
+                    className="pk-display pk-cut-sm shrink-0 px-1.5 py-0.5 text-[11px] leading-none"
+                    style={
+                      expanded
+                        ? {
+                            backgroundColor: 'var(--pk-faction-strong)',
+                            color: '#ffffff',
+                          }
+                        : {
+                            backgroundColor: 'var(--pk-cutout-bg)',
+                            color: 'var(--pk-cutout-ink)',
+                          }
+                    }
                   >
-                    M{mod.index}
+                    <span className="sr-only">M{mod.index}</span>
+                    <span aria-hidden="true">{modNumber}</span>
                   </span>
                   <span
-                    className="truncate text-xs font-semibold"
+                    className="truncate text-[12px] font-bold"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {localize(mod.shortTitle)}
                   </span>
                 </div>
-                <span
-                  className="font-mono-code shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold"
-                  style={
-                    clearedCount === levels.length && levels.length > 0
-                      ? {
-                          backgroundColor: 'var(--accent-red-soft)',
-                          color: 'var(--accent-red)',
-                        }
-                      : {
-                          backgroundColor: 'var(--bg-surface)',
-                          color: 'var(--text-muted)',
-                        }
-                  }
-                >
-                  {t('sidebar.moduleProgress', { cleared: clearedCount, total: levels.length })}
-                </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="font-mono-code rounded-[1px] border px-1.5 py-0 text-[10px] font-bold leading-4"
+                    style={
+                      allCleared
+                        ? {
+                            backgroundColor: '#c40010',
+                            borderColor: '#c40010',
+                            color: '#ffffff',
+                          }
+                        : {
+                            backgroundColor: 'var(--bg-canvas)',
+                            borderColor: 'var(--border-subtle)',
+                            color: 'var(--text-muted)',
+                          }
+                    }
+                  >
+                    {t('sidebar.moduleProgress', { cleared: clearedCount, total: levels.length })}
+                  </span>
+                  {expanded ? (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                  ) : (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                  )}
+                </div>
               </button>
 
               {expanded ? (
                 <div
-                  className="space-y-1 border-t p-1.5"
+                  className="border-t"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
@@ -369,21 +425,28 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
 
         {customScenarios.length > 0 ? (
           <section
-            className="overflow-hidden rounded-xl border"
+            className="border-b-[1.5px] border-l-[3px]"
             style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--accent-amber-border)',
+              borderBottomColor: 'var(--border-subtle)',
+              borderLeftColor: 'var(--accent-amber)',
             }}
           >
-            <div className="flex items-center gap-1.5 px-2.5 py-2">
+            <div
+              className="flex items-center gap-2 px-3 py-2.5"
+              style={{ backgroundColor: 'var(--bg-elevated)' }}
+            >
               <Wrench className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-amber)' }} />
-              <span className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <span
+                className="pk-display text-[12px] uppercase tracking-[0.05em]"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 {t('sidebar.customSection')}
               </span>
               <span
-                className="font-mono-code ml-auto rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                className="font-mono-code ml-auto rounded-[1px] border px-1.5 py-0 text-[10px] font-bold leading-4"
                 style={{
                   backgroundColor: 'var(--accent-amber-soft)',
+                  borderColor: 'var(--accent-amber)',
                   color: 'var(--accent-amber)',
                 }}
               >
@@ -391,7 +454,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
               </span>
             </div>
             <div
-              className="space-y-1 border-t p-1.5"
+              className="border-t"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
@@ -404,17 +467,19 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
       </div>
 
       <div
-        className="space-y-1.5 border-t p-2.5"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="space-y-2 border-t-[1.5px] p-3"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
+        }}
       >
         <button
           type="button"
           onClick={handleExport}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+          className="pk-btn pk-hard-shadow-sm pk-cut-sm flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[12px] font-bold uppercase tracking-[0.04em]"
           style={{
-            backgroundColor: 'var(--accent-blue-soft)',
-            borderColor: 'var(--accent-blue-border)',
-            color: 'var(--accent-blue)',
+            backgroundColor: 'var(--pk-cutout-bg)',
+            color: 'var(--pk-cutout-ink)',
           }}
         >
           <Download className="h-3.5 w-3.5" />
@@ -424,17 +489,17 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
         <button
           type="button"
           onClick={handleResetClick}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
+          className="pk-btn flex w-full items-center justify-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.03em]"
           style={
             confirmingReset
               ? {
-                  backgroundColor: 'var(--accent-red-soft)',
-                  borderColor: 'var(--accent-red-border)',
-                  color: 'var(--accent-red)',
+                  backgroundColor: '#c40010',
+                  borderColor: '#c40010',
+                  color: '#ffffff',
                 }
               : {
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-secondary)',
                 }
           }

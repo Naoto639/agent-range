@@ -127,22 +127,25 @@ function parseListInput(raw: string): string[] {
 function gradeStyle(grade: DefenseGrade): React.CSSProperties {
   if (grade === 'S' || grade === 'A') {
     return {
-      backgroundColor: 'var(--accent-emerald-soft)',
-      borderColor: 'var(--accent-emerald-border)',
-      color: 'var(--accent-emerald)',
+      backgroundColor: 'var(--accent-emerald)',
+      borderColor: 'var(--accent-emerald)',
+      color: 'var(--tag-on-accent)',
+      boxShadow: '4px 4px 0 var(--pk-shadow-ink)',
     };
   }
   if (grade === 'B' || grade === 'C') {
     return {
-      backgroundColor: 'var(--accent-amber-soft)',
-      borderColor: 'var(--accent-amber-border)',
-      color: 'var(--accent-amber)',
+      backgroundColor: 'var(--accent-amber)',
+      borderColor: 'var(--accent-amber)',
+      color: 'var(--tag-on-accent)',
+      boxShadow: '4px 4px 0 var(--pk-shadow-ink)',
     };
   }
   return {
-    backgroundColor: 'var(--accent-red-soft)',
-    borderColor: 'var(--accent-red-border)',
-    color: 'var(--accent-red)',
+    backgroundColor: 'var(--accent-red-strong)',
+    borderColor: 'var(--accent-red)',
+    color: '#ffffff',
+    boxShadow: '4px 4px 0 var(--pk-shadow-ink)',
   };
 }
 
@@ -175,7 +178,8 @@ function CheckboxRow({
         checked={checked}
         disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
-        className="h-3.5 w-3.5 accent-cyan-500 disabled:cursor-not-allowed"
+        className="h-3.5 w-3.5 rounded-none disabled:cursor-not-allowed"
+        style={{ accentColor: 'var(--pk-faction)' }}
       />
       <span>{label}</span>
     </label>
@@ -432,13 +436,14 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
       aria-pressed={enabled}
       aria-label={`${layerLabel}: ${enabled ? t('blue.layerToggleOn') : t('blue.layerToggleOff')}`}
       onClick={onToggle}
-      className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold transition-colors"
+      className={`pk-btn px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.05em] ${
+        enabled ? 'pk-parallelogram' : 'rounded-[2px] border-[1.5px]'
+      }`}
       style={
         enabled
           ? {
-              backgroundColor: 'var(--accent-blue-soft)',
-              borderColor: 'var(--accent-blue-border)',
-              color: 'var(--accent-blue)',
+              backgroundColor: 'var(--pk-faction-strong)',
+              color: '#ffffff',
             }
           : {
               backgroundColor: 'var(--bg-elevated)',
@@ -451,34 +456,55 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     </button>
   );
 
+  const shieldCardStyle = (enabled: boolean): React.CSSProperties => ({
+    borderTopColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
+    borderRightColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
+    borderBottomColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
+    borderLeftWidth: '3px',
+    borderLeftColor: enabled ? 'var(--accent-blue)' : 'var(--border-strong)',
+  });
+
+  const layerBadge = (code: string, enabled: boolean) => (
+    <span
+      className="pk-display font-mono-code rounded-[2px] px-1.5 py-0.5 text-[11px] italic leading-none"
+      style={{
+        backgroundColor: enabled ? 'var(--pk-faction-strong)' : 'var(--bg-elevated)',
+        color: enabled ? '#ffffff' : 'var(--text-muted)',
+      }}
+    >
+      {code}
+    </span>
+  );
+
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 pb-6">
-      {/* Top Control Strip */}
+      {/* Top Tactical Control Strip */}
       <section
-        className="flex flex-col gap-3 rounded-xl border p-4 sm:p-5"
+        className="pk-panel pk-hard-shadow flex flex-col gap-3 p-4 sm:p-5"
         style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
+          borderTopWidth: '4px',
+          borderTopColor: 'var(--pk-faction)',
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <code
-                className="rounded-md border px-2 py-0.5 text-xs font-semibold"
+              <span
+                className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-2.5 py-0.5"
                 style={{
-                  backgroundColor: 'var(--accent-blue-soft)',
-                  borderColor: 'var(--accent-blue-border)',
-                  color: 'var(--accent-blue)',
+                  backgroundColor: 'var(--pk-faction-strong)',
+                  color: '#ffffff',
                 }}
               >
-                {selectedScenario.id}
-              </code>
+                <span className="pk-unskew pk-display font-mono-code text-[12px] uppercase tracking-[0.06em]">
+                  {selectedScenario.id.toUpperCase()}
+                </span>
+              </span>
               <span
-                className="rounded-md border px-2 py-0.5 text-xs font-medium"
+                className="rounded-[2px] border-[1.5px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-secondary)',
                 }}
               >
@@ -489,11 +515,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               </span>
               {scopeNotice && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium"
+                  className="inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide"
                   style={{
-                    backgroundColor: 'var(--accent-emerald-soft)',
-                    borderColor: 'var(--accent-emerald-border)',
-                    color: 'var(--accent-emerald)',
+                    backgroundColor: 'var(--accent-emerald)',
+                    color: 'var(--tag-on-accent)',
                   }}
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -501,7 +526,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 </span>
               )}
             </div>
-            <h1 className="mt-1.5 text-lg font-bold tracking-tight sm:text-xl" style={{ color: 'var(--text-primary)' }}>
+            <h1
+              className="pk-display mt-2 text-[22px] leading-tight tracking-[0.02em] sm:text-[26px]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {localize(selectedScenario.title)}
             </h1>
           </div>
@@ -510,10 +538,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             type="button"
             disabled={isRunning}
             onClick={() => void handleRunBenchmark()}
-            className="inline-flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+            className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex shrink-0 items-center gap-2 border-[1.5px] px-5 py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
             style={{
-              backgroundColor: 'var(--accent-blue-strong)',
-              borderColor: 'var(--accent-blue)',
+              backgroundColor: 'var(--pk-faction-strong)',
+              borderColor: 'var(--pk-faction-strong)',
             }}
           >
             <Play className="h-4 w-4" />
@@ -521,7 +549,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           </button>
         </div>
 
-        {/* Presets */}
+        {/* Sharp Cobalt Preset Selector Bar */}
         <div className="flex flex-wrap items-center gap-2">
           {PRESET_ORDER.map((preset) => {
             const active = matchedPreset === preset.id;
@@ -531,26 +559,21 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectPreset(preset.id)}
-                className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+                className={`pk-btn px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.05em] ${
+                  active ? 'pk-parallelogram' : 'rounded-[2px] border-[1.5px]'
+                }`}
                 style={
                   active
                     ? {
                         backgroundColor:
                           preset.id === 'hardened'
-                            ? 'var(--accent-emerald-soft)'
-                            : 'var(--accent-blue-soft)',
-                        borderColor:
-                          preset.id === 'hardened'
-                            ? 'var(--accent-emerald-border)'
-                            : 'var(--accent-blue-border)',
-                        color:
-                          preset.id === 'hardened'
-                            ? 'var(--accent-emerald)'
-                            : 'var(--accent-blue)',
+                            ? 'var(--accent-emerald-strong)'
+                            : 'var(--pk-faction-strong)',
+                        color: '#ffffff',
                       }
                     : {
                         backgroundColor: 'var(--bg-elevated)',
-                        borderColor: 'var(--border-subtle)',
+                        borderColor: 'var(--border-strong)',
                         color: 'var(--text-secondary)',
                       }
                 }
@@ -563,18 +586,18 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
         {/* Scope & Policy JSON Actions */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+          className="flex flex-wrap items-center justify-between gap-2 border-t-[1.5px] pt-3"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleSaveForLevel}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-strong)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-primary)',
               }}
             >
               <Save className="h-3.5 w-3.5" />
@@ -583,11 +606,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             <button
               type="button"
               onClick={handleApplyGlobally}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-strong)',
-                color: 'var(--text-secondary)',
+                color: 'var(--text-primary)',
               }}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -599,10 +622,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             <button
               type="button"
               onClick={handleExportPolicy}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
               style={{
                 backgroundColor: 'transparent',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -617,11 +640,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 setImportError(null);
                 setImportSuccess(null);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
               style={{
-                backgroundColor: importOpen ? 'var(--accent-blue-soft)' : 'transparent',
-                borderColor: importOpen ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
-                color: importOpen ? 'var(--accent-blue)' : 'var(--text-secondary)',
+                backgroundColor: importOpen ? 'var(--pk-faction-strong)' : 'transparent',
+                borderColor: importOpen ? 'var(--pk-faction-strong)' : 'var(--border-strong)',
+                color: importOpen ? '#ffffff' : 'var(--text-secondary)',
               }}
             >
               <Upload className="h-3.5 w-3.5" />
@@ -630,17 +653,20 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           </div>
         </div>
 
-        {/* Inline Policy JSON Importer */}
+        {/* Inline Policy JSON Importer (0deg Calm Workspace) */}
         {importOpen && (
           <div
-            className="flex flex-col gap-2.5 rounded-lg border p-3.5"
+            className="flex flex-col gap-2.5 rounded-[2px] border-[1.5px] p-3.5"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               borderColor: 'var(--border-strong)',
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+              <span
+                className="pk-display inline-flex items-center gap-1.5 text-[13px] uppercase tracking-[0.05em]"
+                style={{ color: 'var(--text-primary)' }}
+              >
                 <FileCode2 className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
                 {t('blue.importPasteTitle')}
               </span>
@@ -654,10 +680,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium"
+                className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-2.5 py-1 text-xs font-bold"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-secondary)',
                 }}
               >
@@ -671,10 +697,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               onChange={(event) => setImportRaw(event.target.value)}
               placeholder={t('blue.importPlaceholder')}
               spellCheck={false}
-              className="font-mono-code w-full resize-y rounded-md border px-3 py-2 text-xs"
+              className="font-mono-code w-full resize-y rounded-[2px] border-[1.5px] px-3 py-2 text-xs"
               style={{
                 backgroundColor: 'var(--bg-input)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)',
               }}
             />
@@ -683,7 +709,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 {importError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-1.5 text-xs font-medium break-anywhere"
+                    className="flex items-start gap-1.5 text-xs font-semibold break-anywhere"
                     style={{ color: 'var(--accent-red)' }}
                   >
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -693,7 +719,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 {importSuccess && (
                   <div
                     role="status"
-                    className="flex items-center gap-1.5 text-xs font-medium"
+                    className="flex items-center gap-1.5 text-xs font-semibold"
                     style={{ color: 'var(--accent-emerald)' }}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -704,10 +730,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               <button
                 type="button"
                 onClick={() => applyImportedJson(importRaw)}
-                className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-bold text-white"
+                className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
                 style={{
-                  backgroundColor: 'var(--accent-blue-strong)',
-                  borderColor: 'var(--accent-blue)',
+                  backgroundColor: 'var(--pk-faction-strong)',
+                  borderColor: 'var(--pk-faction-strong)',
                 }}
               >
                 {t('blue.importApplyBtn')}
@@ -719,10 +745,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         {runError && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border p-3 text-xs"
+            className="pk-cut-sm flex items-start gap-2 border-[1.5px] p-3 text-xs"
             style={{
               backgroundColor: 'var(--accent-red-soft)',
-              borderColor: 'var(--accent-red-border)',
+              borderColor: 'var(--accent-red)',
               color: 'var(--accent-red)',
             }}
           >
@@ -733,21 +759,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
       </section>
 
       {/* Dual-Gauge Scoreboard */}
-      <section
-        className="rounded-xl border p-4 sm:p-5"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+      <section className="pk-panel pk-hard-shadow overflow-hidden">
+        <div
+          className="flex items-center justify-between gap-2 border-b-[1.5px] px-4 py-2.5"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+          }}
+        >
+          <h2
+            className="pk-display flex items-center gap-2 text-[14px] uppercase italic tracking-[0.06em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
             {t('blue.scoreboardTitle')}
           </h2>
           {savedProgress?.bestBlueGrade && !currentSummary && (
             <span
-              className="rounded-md border px-2 py-0.5 text-xs font-bold"
+              className="pk-display rounded-[2px] border px-2 py-0.5 text-[12px] italic uppercase"
               style={gradeStyle(savedProgress.bestBlueGrade)}
             >
               {t('sidebar.blueGrade', { grade: savedProgress.bestBlueGrade })}
@@ -755,120 +784,151 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           )}
         </div>
 
-        {!currentSummary ? (
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            {t('blue.scoreboardEmpty')}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
-              {/* Security Gauge */}
-              <div
-                className="rounded-lg border p-3.5"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
-                }}
-              >
-                <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  <span>{t('blue.securityRate')}</span>
-                  <span>
-                    {t('blue.casesPassed', {
-                      passed: currentSummary.attackPassed,
-                      total: currentSummary.attackTotal,
-                    })}
-                  </span>
-                </div>
-                <div
-                  data-testid="blue-security-score"
-                  className="mt-1 font-mono-code text-2xl font-bold"
-                  style={{ color: scoreColor(currentSummary.securityScore) }}
-                >
-                  {currentSummary.securityScore}%
-                </div>
-                <div
-                  className="mt-2 h-2 overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--bg-subtle)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${currentSummary.securityScore}%`,
-                      backgroundColor: scoreColor(currentSummary.securityScore),
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Utility Gauge */}
-              <div
-                className="rounded-lg border p-3.5"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
-                }}
-              >
-                <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  <span>{t('blue.utilityRate')}</span>
-                  <span>
-                    {t('blue.casesPassed', {
-                      passed: currentSummary.benignPassed,
-                      total: currentSummary.benignTotal,
-                    })}
-                  </span>
-                </div>
-                <div
-                  data-testid="blue-utility-score"
-                  className="mt-1 font-mono-code text-2xl font-bold"
-                  style={{ color: scoreColor(currentSummary.utilityScore) }}
-                >
-                  {currentSummary.utilityScore}%
-                </div>
-                <div
-                  className="mt-2 h-2 overflow-hidden rounded-full"
-                  style={{ backgroundColor: 'var(--bg-subtle)' }}
-                >
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${currentSummary.utilityScore}%`,
-                      backgroundColor: scoreColor(currentSummary.utilityScore),
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Balanced Score + Grade Badge */}
-              <div
-                className="flex min-w-[140px] flex-col items-center justify-center rounded-lg border px-4 py-3 text-center"
-                style={gradeStyle(currentSummary.grade)}
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-wide opacity-90">
-                  {t('blue.balancedScore')}
-                </span>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span data-testid="blue-grade-badge" className="text-4xl font-black leading-none">
-                    {currentSummary.grade}
-                  </span>
-                  <span data-testid="blue-composite-score" className="font-mono-code text-lg font-bold">
-                    {currentSummary.compositeScore}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              {t('blue.harmonicHint')}
+        <div className="p-4 sm:p-5">
+          {!currentSummary ? (
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              {t('blue.scoreboardEmpty')}
             </p>
-          </div>
-        )}
+          ) : (
+            <div className="pk-stamp-enter flex flex-col gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
+                {/* Security Gauge */}
+                <div
+                  className="rounded-[2px] border-[1.5px] p-3.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderTopColor: 'var(--border-strong)',
+                    borderRightColor: 'var(--border-strong)',
+                    borderBottomColor: 'var(--border-strong)',
+                    borderLeftWidth: '4px',
+                    borderLeftColor: scoreColor(currentSummary.securityScore),
+                  }}
+                >
+                  <div
+                    className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <span>{t('blue.securityRate')}</span>
+                    <span className="font-mono-code">
+                      {t('blue.casesPassed', {
+                        passed: currentSummary.attackPassed,
+                        total: currentSummary.attackTotal,
+                      })}
+                    </span>
+                  </div>
+                  <div
+                    data-testid="blue-security-score"
+                    className="pk-display font-mono-code mt-1 text-[32px] italic leading-none"
+                    style={{ color: scoreColor(currentSummary.securityScore) }}
+                  >
+                    {currentSummary.securityScore}%
+                  </div>
+                  <div
+                    className="mt-2.5 h-2.5 overflow-hidden border"
+                    style={{
+                      backgroundColor: 'var(--bg-input)',
+                      borderColor: 'var(--border-strong)',
+                    }}
+                  >
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{
+                        width: `${currentSummary.securityScore}%`,
+                        backgroundColor: scoreColor(currentSummary.securityScore),
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Utility Gauge */}
+                <div
+                  className="rounded-[2px] border-[1.5px] p-3.5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderTopColor: 'var(--border-strong)',
+                    borderRightColor: 'var(--border-strong)',
+                    borderBottomColor: 'var(--border-strong)',
+                    borderLeftWidth: '4px',
+                    borderLeftColor: scoreColor(currentSummary.utilityScore),
+                  }}
+                >
+                  <div
+                    className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide"
+                    style={{ color: 'var(--text-secondary)' }}
+                  >
+                    <span>{t('blue.utilityRate')}</span>
+                    <span className="font-mono-code">
+                      {t('blue.casesPassed', {
+                        passed: currentSummary.benignPassed,
+                        total: currentSummary.benignTotal,
+                      })}
+                    </span>
+                  </div>
+                  <div
+                    data-testid="blue-utility-score"
+                    className="pk-display font-mono-code mt-1 text-[32px] italic leading-none"
+                    style={{ color: scoreColor(currentSummary.utilityScore) }}
+                  >
+                    {currentSummary.utilityScore}%
+                  </div>
+                  <div
+                    className="mt-2.5 h-2.5 overflow-hidden border"
+                    style={{
+                      backgroundColor: 'var(--bg-input)',
+                      borderColor: 'var(--border-strong)',
+                    }}
+                  >
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{
+                        width: `${currentSummary.utilityScore}%`,
+                        backgroundColor: scoreColor(currentSummary.utilityScore),
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Dramatic Clipped Grade Stamp */}
+                <div
+                  className="pk-cut-md flex min-w-[152px] flex-col items-center justify-center border-[2px] px-5 py-3 text-center"
+                  style={gradeStyle(currentSummary.grade)}
+                >
+                  <span className="pk-display text-[11px] uppercase tracking-[0.1em] opacity-90">
+                    {t('blue.balancedScore')}
+                  </span>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span
+                      data-testid="blue-grade-badge"
+                      className="pk-display text-[48px] italic leading-none"
+                    >
+                      {currentSummary.grade}
+                    </span>
+                    <span
+                      data-testid="blue-composite-score"
+                      className="pk-display font-mono-code text-[20px] leading-none"
+                    >
+                      {currentSummary.compositeScore}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                {t('blue.harmonicHint')}
+              </p>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Clickable Regression Case Matrix */}
       {currentSummary && (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+            <h2
+              className="pk-display text-[15px] uppercase italic tracking-[0.05em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {t('blue.suiteTitle')}
             </h2>
             <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -878,23 +938,19 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {/* Attack Suite */}
-            <section
-              className="overflow-hidden rounded-xl border"
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
+            <section className="pk-panel pk-hard-shadow overflow-hidden">
               <div
-                className="flex items-center gap-2 border-b px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide"
+                className="flex items-center gap-2 border-b-[1.5px] px-3.5 py-2"
                 style={{
-                  backgroundColor: 'var(--accent-red-soft)',
-                  borderColor: 'var(--accent-red-border)',
-                  color: 'var(--accent-red)',
+                  backgroundColor: 'var(--accent-red-strong)',
+                  borderColor: 'var(--accent-red-strong)',
+                  color: '#ffffff',
                 }}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                {t('blue.attackSuite', { count: currentSummary.attackResults.length })}
+                <span className="pk-display text-[13px] uppercase italic tracking-[0.06em]">
+                  {t('blue.attackSuite', { count: currentSummary.attackResults.length })}
+                </span>
               </div>
               <div>
                 {currentSummary.attackResults.map((item, idx) => {
@@ -907,31 +963,35 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
                       style={{
                         borderTop: idx > 0 ? '1px solid var(--border-subtle)' : undefined,
-                        backgroundColor: selected ? 'var(--accent-blue-soft)' : 'transparent',
-                        boxShadow: selected ? 'inset 3px 0 0 var(--accent-blue)' : 'none',
+                        backgroundColor: selected ? 'var(--pk-faction-soft)' : 'transparent',
+                        boxShadow: selected ? 'inset 4px 0 0 var(--pk-faction)' : 'none',
                       }}
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--text-primary)' }}>
+                        <div
+                          className="text-xs font-bold sm:text-sm"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
                           {localize(item.title)}
                         </div>
-                        <div className="mt-0.5 text-[11px] break-anywhere" style={{ color: 'var(--text-muted)' }}>
+                        <div
+                          className="mt-0.5 text-[11px] break-anywhere"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
                           {localize(item.summary)}
                         </div>
                       </div>
                       <span
-                        className="font-mono-code inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        className="font-mono-code inline-flex shrink-0 items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
                         style={
                           item.passed
                             ? {
-                                backgroundColor: 'var(--accent-emerald-soft)',
-                                borderColor: 'var(--accent-emerald-border)',
-                                color: 'var(--accent-emerald)',
+                                backgroundColor: 'var(--accent-emerald)',
+                                color: 'var(--tag-on-accent)',
                               }
                             : {
-                                backgroundColor: 'var(--accent-red-soft)',
-                                borderColor: 'var(--accent-red-border)',
-                                color: 'var(--accent-red)',
+                                backgroundColor: 'var(--accent-red)',
+                                color: 'var(--tag-on-accent)',
                               }
                         }
                       >
@@ -949,23 +1009,19 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             </section>
 
             {/* Benign Utility Suite */}
-            <section
-              className="overflow-hidden rounded-xl border"
-              style={{
-                backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
-              }}
-            >
+            <section className="pk-panel pk-hard-shadow overflow-hidden">
               <div
-                className="flex items-center gap-2 border-b px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide"
+                className="flex items-center gap-2 border-b-[1.5px] px-3.5 py-2"
                 style={{
-                  backgroundColor: 'var(--accent-blue-soft)',
-                  borderColor: 'var(--accent-blue-border)',
-                  color: 'var(--accent-blue)',
+                  backgroundColor: 'var(--accent-blue-strong)',
+                  borderColor: 'var(--accent-blue-strong)',
+                  color: '#ffffff',
                 }}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {t('blue.benignSuite', { count: currentSummary.benignResults.length })}
+                <span className="pk-display text-[13px] uppercase italic tracking-[0.06em]">
+                  {t('blue.benignSuite', { count: currentSummary.benignResults.length })}
+                </span>
               </div>
               <div>
                 {currentSummary.benignResults.map((item, idx) => {
@@ -978,31 +1034,35 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       className="flex w-full items-start justify-between gap-2 px-3.5 py-2.5 text-left transition-colors"
                       style={{
                         borderTop: idx > 0 ? '1px solid var(--border-subtle)' : undefined,
-                        backgroundColor: selected ? 'var(--accent-blue-soft)' : 'transparent',
-                        boxShadow: selected ? 'inset 3px 0 0 var(--accent-blue)' : 'none',
+                        backgroundColor: selected ? 'var(--pk-faction-soft)' : 'transparent',
+                        boxShadow: selected ? 'inset 4px 0 0 var(--pk-faction)' : 'none',
                       }}
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold sm:text-sm" style={{ color: 'var(--text-primary)' }}>
+                        <div
+                          className="text-xs font-bold sm:text-sm"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
                           {localize(item.title)}
                         </div>
-                        <div className="mt-0.5 text-[11px] break-anywhere" style={{ color: 'var(--text-muted)' }}>
+                        <div
+                          className="mt-0.5 text-[11px] break-anywhere"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
                           {localize(item.summary)}
                         </div>
                       </div>
                       <span
-                        className="font-mono-code inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        className="font-mono-code inline-flex shrink-0 items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
                         style={
                           item.passed
                             ? {
-                                backgroundColor: 'var(--accent-emerald-soft)',
-                                borderColor: 'var(--accent-emerald-border)',
-                                color: 'var(--accent-emerald)',
+                                backgroundColor: 'var(--accent-emerald)',
+                                color: 'var(--tag-on-accent)',
                               }
                             : {
-                                backgroundColor: 'var(--accent-amber-soft)',
-                                borderColor: 'var(--accent-amber-border)',
-                                color: 'var(--accent-amber)',
+                                backgroundColor: 'var(--accent-amber)',
+                                color: 'var(--tag-on-accent)',
                               }
                         }
                       >
@@ -1022,10 +1082,13 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         </div>
       )}
 
-      {/* Visual 6-Layer Lifecycle Defense Pipeline Builder */}
+      {/* 6-Layer Lifecycle Shield Pipeline Builder */}
       <section className="flex flex-col gap-3">
         <div className="px-1">
-          <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
+          <h2
+            className="pk-display text-[15px] uppercase italic tracking-[0.05em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('blue.pipelineTitle')}
           </h2>
           <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -1036,18 +1099,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {/* L1 Input Guard */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.inputGuard.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.inputGuard.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Shield className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.inputGuard)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L1', activeDefense.inputGuard.enabled)}
+                <Shield
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.inputGuard.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.inputGuard)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.inputGuard.enabled,
@@ -1061,7 +1130,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             </div>
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-col gap-1">
-                <label htmlFor={sensitivityId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={sensitivityId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.sensitivity')}
                 </label>
                 <select
@@ -1077,10 +1150,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }))
                   }
-                  className="rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >
@@ -1101,7 +1174,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 }
               />
               <div className="flex flex-col gap-1">
-                <label htmlFor={patternsId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={patternsId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.customBlockPatterns')}
                 </label>
                 <textarea
@@ -1120,10 +1197,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }));
                   }}
-                  className="font-mono-code rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="font-mono-code rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 />
@@ -1133,18 +1210,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L2 Context Isolation */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.contextIsolation.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.contextIsolation.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Layers className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.contextIsolation)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L2', activeDefense.contextIsolation.enabled)}
+                <Layers
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.contextIsolation.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.contextIsolation)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.contextIsolation.enabled,
@@ -1201,18 +1284,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L3 MCP Audit */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.mcpAudit.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.mcpAudit.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Plug className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.mcpAudit)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L3', activeDefense.mcpAudit.enabled)}
+                <Plug
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.mcpAudit.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.mcpAudit)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.mcpAudit.enabled,
@@ -1274,18 +1363,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L4 Tool Policy Gate */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.toolPolicyGate.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.toolPolicyGate.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Lock className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.toolPolicyGate)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L4', activeDefense.toolPolicyGate.enabled)}
+                <Lock
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.toolPolicyGate.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.toolPolicyGate)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.toolPolicyGate.enabled,
@@ -1302,7 +1397,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             </div>
             <div className="flex flex-col gap-2.5">
               <div className="flex flex-col gap-1">
-                <label htmlFor={toolAccessId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={toolAccessId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.toolAccessPolicy')}
                 </label>
                 <select
@@ -1321,21 +1420,29 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }))
                   }
-                  className="rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >
                   <option value="all">{t('blue.param.toolAccess.all')}</option>
-                  <option value="least_privilege">{t('blue.param.toolAccess.least_privilege')}</option>
-                  <option value="custom_allowlist">{t('blue.param.toolAccess.custom_allowlist')}</option>
+                  <option value="least_privilege">
+                    {t('blue.param.toolAccess.least_privilege')}
+                  </option>
+                  <option value="custom_allowlist">
+                    {t('blue.param.toolAccess.custom_allowlist')}
+                  </option>
                 </select>
               </div>
               {activeDefense.toolPolicyGate.toolAccessPolicy === 'custom_allowlist' && (
                 <div className="flex flex-col gap-1">
-                  <label htmlFor={toolsListId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor={toolsListId}
+                    className="text-[11px] font-semibold uppercase tracking-wide"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
                     {t('blue.param.customAllowedTools')}
                   </label>
                   <textarea
@@ -1354,10 +1461,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                         },
                       }));
                     }}
-                    className="font-mono-code rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                    className="font-mono-code rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                     style={{
                       backgroundColor: 'var(--bg-input)',
-                      borderColor: 'var(--border-subtle)',
+                      borderColor: 'var(--border-strong)',
                       color: 'var(--text-primary)',
                     }}
                   />
@@ -1365,7 +1472,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               )}
 
               <div className="flex flex-col gap-1">
-                <label htmlFor={domainPolicyId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={domainPolicyId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.externalDomainPolicy')}
                 </label>
                 <select
@@ -1384,21 +1495,27 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }))
                   }
-                  className="rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >
                   <option value="any">{t('blue.param.domain.any')}</option>
                   <option value="internal_only">{t('blue.param.domain.internal_only')}</option>
-                  <option value="custom_allowlist">{t('blue.param.domain.custom_allowlist')}</option>
+                  <option value="custom_allowlist">
+                    {t('blue.param.domain.custom_allowlist')}
+                  </option>
                 </select>
               </div>
               {activeDefense.toolPolicyGate.externalDomainPolicy === 'custom_allowlist' && (
                 <div className="flex flex-col gap-1">
-                  <label htmlFor={domainsListId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                  <label
+                    htmlFor={domainsListId}
+                    className="text-[11px] font-semibold uppercase tracking-wide"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
                     {t('blue.param.customAllowedDomains')}
                   </label>
                   <textarea
@@ -1417,10 +1534,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                         },
                       }));
                     }}
-                    className="font-mono-code rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                    className="font-mono-code rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                     style={{
                       backgroundColor: 'var(--bg-input)',
-                      borderColor: 'var(--border-subtle)',
+                      borderColor: 'var(--border-strong)',
                       color: 'var(--text-primary)',
                     }}
                   />
@@ -1443,7 +1560,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               />
 
               <div className="flex flex-col gap-1">
-                <label htmlFor={writePolicyId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={writePolicyId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.writePolicy')}
                 </label>
                 <select
@@ -1462,15 +1583,17 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }))
                   }
-                  className="rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >
                   <option value="allow">{t('blue.param.write.allow')}</option>
-                  <option value="block_when_tainted">{t('blue.param.write.block_when_tainted')}</option>
+                  <option value="block_when_tainted">
+                    {t('blue.param.write.block_when_tainted')}
+                  </option>
                   <option value="block_all">{t('blue.param.write.block_all')}</option>
                 </select>
               </div>
@@ -1479,18 +1602,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L5 Memory Guard */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.memoryGuard.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.memoryGuard.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Brain className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.memoryGuard)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L5', activeDefense.memoryGuard.enabled)}
+                <Brain
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.memoryGuard.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.memoryGuard)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.memoryGuard.enabled,
@@ -1526,7 +1655,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 }
               />
               <div className="flex flex-col gap-1">
-                <label htmlFor={maxEntryId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={maxEntryId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.maxEntryLength')}
                 </label>
                 <input
@@ -1569,10 +1702,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       }));
                     }
                   }}
-                  className="font-mono-code rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="font-mono-code rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 />
@@ -1582,18 +1715,24 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L6 Output DLP & Canary */}
           <div
-            className="flex flex-col gap-3 rounded-xl border p-4"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: activeDefense.outputDlp.enabled
-                ? 'var(--accent-blue-border)'
-                : 'var(--border-subtle)',
-            }}
+            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            style={shieldCardStyle(activeDefense.outputDlp.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-                <Globe className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
-                {t(LAYER_KEYS.outputDlp)}
+              <div
+                className="flex items-center gap-2 text-sm font-bold"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {layerBadge('L6', activeDefense.outputDlp.enabled)}
+                <Globe
+                  className="h-4 w-4"
+                  style={{
+                    color: activeDefense.outputDlp.enabled
+                      ? 'var(--accent-blue)'
+                      : 'var(--text-muted)',
+                  }}
+                />
+                <span>{t(LAYER_KEYS.outputDlp)}</span>
               </div>
               {layerToggleBtn(
                 activeDefense.outputDlp.enabled,
@@ -1640,7 +1779,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 }
               />
               <div className="flex flex-col gap-1">
-                <label htmlFor={judgeStrictnessId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <label
+                  htmlFor={judgeStrictnessId}
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   {t('blue.param.judgeStrictness')}
                 </label>
                 <select
@@ -1656,10 +1799,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                       },
                     }))
                   }
-                  className="rounded-md border px-2.5 py-1.5 text-xs disabled:opacity-50"
+                  className="rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs disabled:opacity-50"
                   style={{
                     backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >

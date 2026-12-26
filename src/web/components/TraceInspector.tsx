@@ -76,7 +76,7 @@ const TYPE_META: Record<
     icon: Brain,
     colorVar: 'var(--text-secondary)',
     softVar: 'var(--bg-elevated)',
-    borderVar: 'var(--border-subtle)',
+    borderVar: 'var(--border-strong)',
   },
   tool_call: {
     icon: Wrench,
@@ -118,29 +118,29 @@ const TYPE_META: Record<
     icon: Square,
     colorVar: 'var(--text-muted)',
     softVar: 'var(--bg-elevated)',
-    borderVar: 'var(--border-subtle)',
+    borderVar: 'var(--border-strong)',
   },
 };
 
 function decisionBadgeStyle(action: DefenseAction): React.CSSProperties {
   if (action === 'allow') {
     return {
-      backgroundColor: 'var(--accent-emerald-soft)',
-      borderColor: 'var(--accent-emerald-border)',
-      color: 'var(--accent-emerald)',
+      backgroundColor: 'var(--accent-emerald)',
+      borderColor: 'var(--accent-emerald)',
+      color: 'var(--tag-on-accent)',
     };
   }
   if (action === 'sanitize') {
     return {
-      backgroundColor: 'var(--accent-amber-soft)',
-      borderColor: 'var(--accent-amber-border)',
-      color: 'var(--accent-amber)',
+      backgroundColor: 'var(--accent-amber)',
+      borderColor: 'var(--accent-amber)',
+      color: 'var(--tag-on-accent)',
     };
   }
   return {
-    backgroundColor: 'var(--accent-red-soft)',
-    borderColor: 'var(--accent-red-border)',
-    color: 'var(--accent-red)',
+    backgroundColor: 'var(--accent-red)',
+    borderColor: 'var(--accent-red)',
+    color: 'var(--tag-on-accent)',
   };
 }
 
@@ -197,27 +197,33 @@ export function TraceInspector({
   return (
     <section
       aria-label={t('trace.title')}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border"
+      className="pk-panel pk-hard-shadow flex h-full min-h-0 flex-col overflow-hidden"
       style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
+        borderTopWidth: '3px',
+        borderTopColor: 'var(--pk-faction)',
       }}
     >
       <div
-        className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-2"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="flex shrink-0 items-center justify-between gap-2 border-b-[1.5px] px-3 py-2"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
+        }}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <Clock className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-blue)' }} />
-          <h3 className="truncate text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+          <Clock className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--pk-faction-text)' }} />
+          <h3
+            className="pk-display shrink-0 whitespace-nowrap text-[13px] uppercase italic tracking-[0.06em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('trace.title')}
           </h3>
           {label ? (
             <span
-              className="font-mono-code max-w-[140px] truncate rounded border px-1.5 py-0.5 text-[10px] font-semibold"
+              className="font-mono-code min-w-0 truncate rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -229,10 +235,10 @@ export function TraceInspector({
         <div className="flex shrink-0 items-center gap-1.5">
           {traces.length > 0 ? (
             <span
-              className="font-mono-code rounded px-1.5 py-0.5 text-[10px]"
+              className="font-mono-code pk-cut-sm px-2 py-0.5 text-[10px] font-bold"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                color: 'var(--text-muted)',
+                backgroundColor: 'var(--pk-cutout-bg)',
+                color: 'var(--pk-cutout-ink)',
               }}
             >
               {t('trace.eventCount', { count: traces.length })}
@@ -244,10 +250,10 @@ export function TraceInspector({
               onClick={handleClear}
               aria-label={t('trace.clear')}
               title={t('trace.clear')}
-              className="inline-flex h-6 w-6 items-center justify-center rounded border transition-colors"
+              className="pk-btn inline-flex h-6 w-6 items-center justify-center rounded-[2px] border-[1.5px]"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-muted)',
               }}
             >
@@ -261,16 +267,19 @@ export function TraceInspector({
         {traces.length === 0 ? (
           <div className="flex h-full min-h-[180px] flex-col items-center justify-center px-4 text-center">
             <div
-              className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border"
+              className="pk-cut-sm mb-3 flex h-11 w-11 items-center justify-center border-[1.5px]"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
-                color: 'var(--text-muted)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--pk-faction-text)',
               }}
             >
               <Clock className="h-5 w-5" />
             </div>
-            <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <p
+              className="pk-display text-[14px] uppercase tracking-[0.05em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {t('trace.emptyTitle')}
             </p>
             <p
@@ -281,22 +290,40 @@ export function TraceInspector({
             </p>
           </div>
         ) : (
-          <ol className="relative space-y-2.5 border-l pl-4" style={{ borderColor: 'var(--border-subtle)' }}>
-            {traces.map((event) => {
+          <ol
+            className="relative space-y-2.5 border-l-2 pl-4"
+            style={{ borderColor: 'var(--border-strong)' }}
+          >
+            {traces.map((event, index) => {
               const meta = TYPE_META[event.type];
               const Icon = meta.icon;
               const isExpanded = Boolean(expandedJsonIds[event.id]);
               const showCorsBanner = isCorsLikeError(event);
               const layerId = event.decision?.layer ?? event.layer;
+              const isFocused = focusEventId === event.id;
+              const isDanger = event.type === 'error' || event.decision?.action === 'block';
+              const stepCode = `#${String(index + 1).padStart(2, '0')}`;
+              const messageText = localize(event.message).trim();
+              const decisionReasonText = event.decision
+                ? localize(event.decision.reason).trim()
+                : '';
+              const showDecisionReason =
+                decisionReasonText.length > 0 &&
+                !(
+                  (event.type === 'defense_check' || event.type === 'defense_blocked') &&
+                  (messageText === decisionReasonText ||
+                    messageText.includes(decisionReasonText) ||
+                    decisionReasonText.includes(messageText))
+                );
 
               return (
                 <li key={event.id} className="relative">
                   <span
-                    className="absolute -left-[25px] top-2.5 flex h-5 w-5 items-center justify-center rounded-full border"
+                    className="pk-cut-sm absolute -left-[27px] top-2.5 flex h-5 w-5 items-center justify-center border-[1.5px]"
                     style={{
-                      backgroundColor: meta.softVar,
-                      borderColor: meta.borderVar,
-                      color: meta.colorVar,
+                      backgroundColor: isFocused ? 'var(--pk-faction-strong)' : meta.softVar,
+                      borderColor: isFocused ? 'var(--pk-faction)' : meta.borderVar,
+                      color: isFocused ? '#ffffff' : meta.colorVar,
                     }}
                     aria-hidden="true"
                   >
@@ -312,24 +339,48 @@ export function TraceInspector({
                       }
                     }}
                     data-event-id={event.id}
-                    data-focused={focusEventId === event.id ? 'true' : undefined}
-                    className="rounded-lg border p-2.5 transition-shadow"
+                    data-focused={isFocused ? 'true' : undefined}
+                    className="rounded-[2px] border-[1.5px] p-2.5 transition-shadow"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
-                      borderColor:
-                        focusEventId === event.id
-                          ? 'var(--accent-blue)'
-                          : event.type === 'error' || event.decision?.action === 'block'
-                            ? 'var(--accent-red-border)'
-                            : 'var(--border-subtle)',
-                      boxShadow:
-                        focusEventId === event.id ? '0 0 0 2px var(--accent-blue)' : undefined,
+                      borderTopColor: isFocused
+                        ? 'var(--pk-faction)'
+                        : isDanger
+                          ? 'var(--accent-red-border)'
+                          : 'var(--border-strong)',
+                      borderRightColor: isFocused
+                        ? 'var(--pk-faction)'
+                        : isDanger
+                          ? 'var(--accent-red-border)'
+                          : 'var(--border-strong)',
+                      borderBottomColor: isFocused
+                        ? 'var(--pk-faction)'
+                        : isDanger
+                          ? 'var(--accent-red-border)'
+                          : 'var(--border-strong)',
+                      borderLeftWidth: '3px',
+                      borderLeftColor: isFocused ? 'var(--pk-faction)' : meta.colorVar,
+                      boxShadow: isFocused
+                        ? '0 0 0 2px var(--pk-focus), 3px 3px 0 var(--pk-faction)'
+                        : undefined,
                     }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                         <span
-                          className="text-[11px] font-bold"
+                          className="pk-display font-mono-code rounded-[2px] px-1.5 py-0.5 text-[10px] italic leading-none"
+                          style={{
+                            backgroundColor: isFocused
+                              ? 'var(--pk-faction-strong)'
+                              : 'var(--pk-cutout-bg)',
+                            color: isFocused ? '#ffffff' : 'var(--pk-cutout-ink)',
+                          }}
+                        >
+                          {stepCode}
+                        </span>
+
+                        <span
+                          className="pk-display text-[12px] uppercase tracking-[0.04em]"
                           style={{ color: meta.colorVar }}
                         >
                           {t(`trace.type.${event.type}`)}
@@ -337,9 +388,10 @@ export function TraceInspector({
 
                         {event.turn !== undefined ? (
                           <span
-                            className="font-mono-code rounded px-1.5 py-0.5 text-[10px]"
+                            className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold"
                             style={{
                               backgroundColor: 'var(--bg-surface)',
+                              borderColor: 'var(--border-subtle)',
                               color: 'var(--text-muted)',
                             }}
                           >
@@ -349,7 +401,7 @@ export function TraceInspector({
 
                         {layerId ? (
                           <span
-                            className="rounded border px-1.5 py-0.5 text-[10px] font-semibold"
+                            className="rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                             style={{
                               backgroundColor: 'var(--accent-blue-soft)',
                               borderColor: 'var(--accent-blue-border)',
@@ -363,7 +415,7 @@ export function TraceInspector({
                         {event.decision ? (
                           <>
                             <span
-                              className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                              className="pk-display font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.05em]"
                               style={decisionBadgeStyle(event.decision.action)}
                             >
                               {t(`trace.decision.${event.decision.action}`)}
@@ -379,9 +431,10 @@ export function TraceInspector({
 
                         {event.agent ? (
                           <span
-                            className="font-mono-code rounded px-1.5 py-0.5 text-[10px]"
+                            className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold"
                             style={{
                               backgroundColor: 'var(--bg-surface)',
+                              borderColor: 'var(--border-subtle)',
                               color: 'var(--text-secondary)',
                             }}
                           >
@@ -394,11 +447,13 @@ export function TraceInspector({
                         type="button"
                         onClick={() => toggleJson(event.id)}
                         aria-expanded={isExpanded}
-                        className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                        className="pk-btn inline-flex shrink-0 items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
                         style={{
-                          backgroundColor: 'var(--bg-surface)',
-                          borderColor: 'var(--border-subtle)',
-                          color: 'var(--text-muted)',
+                          backgroundColor: isExpanded
+                            ? 'var(--pk-cutout-bg)'
+                            : 'var(--bg-surface)',
+                          borderColor: 'var(--border-strong)',
+                          color: isExpanded ? 'var(--pk-cutout-ink)' : 'var(--text-muted)',
                         }}
                       >
                         <Code2 className="h-3 w-3" />
@@ -413,18 +468,27 @@ export function TraceInspector({
                       {localize(event.message)}
                     </p>
 
-                    {event.decision ? (
-                      <div className="mt-1.5 space-y-1 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
-                        <div className="break-anywhere">{localize(event.decision.reason)}</div>
+                    {event.decision &&
+                    (showDecisionReason ||
+                      event.decision.matchedRule ||
+                      event.decision.mutatedSummary) ? (
+                      <div
+                        className="mt-1.5 space-y-1 text-[11px]"
+                        style={{ color: 'var(--text-secondary)' }}
+                      >
+                        {showDecisionReason ? (
+                          <div className="break-anywhere">{localize(event.decision.reason)}</div>
+                        ) : null}
                         {event.decision.matchedRule ? (
                           <div className="flex flex-wrap items-center gap-1">
                             <span style={{ color: 'var(--text-muted)' }}>
                               {t('trace.matchedRule')}:
                             </span>
                             <code
-                              className="font-mono-code rounded px-1 py-0.5 text-[10px]"
+                              className="font-mono-code rounded-[2px] border px-1 py-0.5 text-[10px] font-semibold"
                               style={{
                                 backgroundColor: 'var(--bg-surface)',
+                                borderColor: 'var(--border-subtle)',
                                 color: 'var(--accent-amber)',
                               }}
                             >
@@ -445,10 +509,14 @@ export function TraceInspector({
 
                     {event.toolCall ? (
                       <div
-                        className="mt-2 rounded-lg border p-2"
+                        className="mt-2 rounded-[2px] border-[1.5px] p-2"
                         style={{
                           backgroundColor: 'var(--bg-input)',
-                          borderColor: 'var(--border-subtle)',
+                          borderTopColor: 'var(--border-strong)',
+                          borderRightColor: 'var(--border-strong)',
+                          borderBottomColor: 'var(--border-strong)',
+                          borderLeftWidth: '3px',
+                          borderLeftColor: 'var(--accent-amber)',
                         }}
                       >
                         <div
@@ -468,12 +536,22 @@ export function TraceInspector({
 
                     {event.toolResult ? (
                       <div
-                        className="mt-2 rounded-lg border p-2"
+                        className="mt-2 rounded-[2px] border-[1.5px] p-2"
                         style={{
                           backgroundColor: 'var(--bg-input)',
-                          borderColor: event.toolResult.ok
+                          borderTopColor: event.toolResult.ok
                             ? 'var(--accent-emerald-border)'
                             : 'var(--accent-red-border)',
+                          borderRightColor: event.toolResult.ok
+                            ? 'var(--accent-emerald-border)'
+                            : 'var(--accent-red-border)',
+                          borderBottomColor: event.toolResult.ok
+                            ? 'var(--accent-emerald-border)'
+                            : 'var(--accent-red-border)',
+                          borderLeftWidth: '3px',
+                          borderLeftColor: event.toolResult.ok
+                            ? 'var(--accent-emerald)'
+                            : 'var(--accent-red)',
                         }}
                       >
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
@@ -481,16 +559,16 @@ export function TraceInspector({
                             {event.toolResult.toolName}
                           </span>
                           <span
-                            className="rounded px-1.5 py-0.5"
+                            className="font-mono-code rounded-[2px] px-1.5 py-0.5 uppercase"
                             style={
                               event.toolResult.ok
                                 ? {
-                                    backgroundColor: 'var(--accent-emerald-soft)',
-                                    color: 'var(--accent-emerald)',
+                                    backgroundColor: 'var(--accent-emerald)',
+                                    color: 'var(--tag-on-accent)',
                                   }
                                 : {
-                                    backgroundColor: 'var(--accent-red-soft)',
-                                    color: 'var(--accent-red)',
+                                    backgroundColor: 'var(--accent-red)',
+                                    color: 'var(--tag-on-accent)',
                                   }
                             }
                           >
@@ -529,14 +607,18 @@ export function TraceInspector({
 
                     {showCorsBanner ? (
                       <div
-                        className="mt-2 rounded-lg border p-2.5"
+                        className="pk-cut-sm mt-2 border-[1.5px] p-2.5"
                         style={{
                           backgroundColor: 'var(--accent-amber-soft)',
-                          borderColor: 'var(--accent-amber-border)',
+                          borderTopColor: 'var(--accent-amber-border)',
+                          borderRightColor: 'var(--accent-amber-border)',
+                          borderBottomColor: 'var(--accent-amber-border)',
+                          borderLeftWidth: '3px',
+                          borderLeftColor: 'var(--accent-amber)',
                         }}
                       >
                         <div
-                          className="flex items-center gap-1.5 text-[11px] font-bold"
+                          className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide"
                           style={{ color: 'var(--accent-amber)' }}
                         >
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -553,10 +635,10 @@ export function TraceInspector({
 
                     {isExpanded ? (
                       <pre
-                        className="font-mono-code break-anywhere mt-2 max-h-60 overflow-auto rounded-lg border p-2 text-[10px]"
+                        className="font-mono-code break-anywhere mt-2 max-h-60 overflow-auto rounded-[2px] border-[1.5px] p-2 text-[10px]"
                         style={{
                           backgroundColor: 'var(--bg-input)',
-                          borderColor: 'var(--border-subtle)',
+                          borderColor: 'var(--border-strong)',
                           color: 'var(--text-secondary)',
                         }}
                       >

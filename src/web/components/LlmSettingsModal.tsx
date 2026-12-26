@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -12,6 +12,7 @@ import {
 import { useI18n } from '../i18n/I18nContext';
 import type { I18nKey } from '../i18n/zh';
 import { useWorkbenchStore } from '../state/useWorkbenchStore';
+import { useDialogFocusTrap } from '../utils/useDialogFocusTrap';
 
 interface LlmPreset {
   id: string;
@@ -63,6 +64,9 @@ export function LlmSettingsModal(): React.ReactElement | null {
   const apiKeyId = useId();
   const proxyUrlId = useId();
   const rememberId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useDialogFocusTrap(llmModalOpen, dialogRef);
 
   const [baseUrl, setBaseUrl] = useState(llmConfig.baseUrl);
   const [model, setModel] = useState(llmConfig.model);
@@ -141,10 +145,12 @@ export function LlmSettingsModal(): React.ReactElement | null {
       }}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border"
+        className="pk-cut-md pk-stamp-enter flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden border-[2px]"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-strong)',
@@ -152,24 +158,29 @@ export function LlmSettingsModal(): React.ReactElement | null {
         }}
       >
         <div
-          className="flex items-start justify-between gap-3 border-b px-5 py-4"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex items-start justify-between gap-3 border-b-[3px] px-5 py-4"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderBottomColor: 'var(--pk-faction)',
+          }}
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <div
-              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+              className="pk-ribbon pk-hard-shadow-sm mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border-[1.5px]"
               style={{
-                backgroundColor: 'var(--accent-amber-soft)',
-                borderColor: 'var(--accent-amber-border)',
-                color: 'var(--accent-amber)',
+                backgroundColor: 'var(--pk-faction-strong)',
+                borderColor: 'var(--border-strong)',
+                color: '#ffffff',
               }}
             >
-              <KeyRound className="h-4 w-4" />
+              <span className="pk-unskew inline-flex items-center justify-center">
+                <KeyRound className="h-4 w-4 stroke-[2.25]" />
+              </span>
             </div>
             <div>
               <h2
                 id={titleId}
-                className="text-base font-bold"
+                className="pk-display text-[20px] uppercase italic leading-tight tracking-[0.04em]"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {t('llm.title')}
@@ -183,11 +194,11 @@ export function LlmSettingsModal(): React.ReactElement | null {
             type="button"
             onClick={() => setLlmModalOpen(false)}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+            className="pk-btn pk-hard-shadow-sm inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border-[1.5px]"
             style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)',
             }}
           >
             <X className="h-4 w-4" />
@@ -197,7 +208,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <div>
             <div
-              className="mb-2 text-[11px] font-semibold uppercase tracking-wider"
+              className="pk-display mb-2 text-[12px] uppercase tracking-[0.08em]"
               style={{ color: 'var(--text-muted)' }}
             >
               {t('llm.presets')}
@@ -210,13 +221,15 @@ export function LlmSettingsModal(): React.ReactElement | null {
                     key={preset.id}
                     type="button"
                     onClick={() => applyPreset(preset)}
-                    className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                    className={`pk-btn rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs font-bold ${
+                      active ? 'pk-hard-shadow-sm' : ''
+                    }`}
                     style={
                       active
                         ? {
-                            backgroundColor: 'var(--accent-blue-soft)',
-                            borderColor: 'var(--accent-blue-border)',
-                            color: 'var(--accent-blue)',
+                            backgroundColor: 'var(--pk-faction-strong)',
+                            borderColor: 'var(--pk-faction-strong)',
+                            color: '#ffffff',
                           }
                         : {
                             backgroundColor: 'var(--bg-elevated)',
@@ -236,7 +249,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
             <div>
               <label
                 htmlFor={baseUrlId}
-                className="mb-1 block text-xs font-semibold"
+                className="mb-1 block text-xs font-bold"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {t('llm.baseUrl')}
@@ -247,10 +260,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 value={baseUrl}
                 onChange={(e) => setBaseUrl(e.target.value)}
                 placeholder={t('llm.baseUrlPlaceholder')}
-                className="font-mono-code w-full rounded-lg border px-3 py-2 text-xs"
+                className="font-mono-code w-full rounded-[2px] border-[1.5px] px-3 py-2 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-input)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -259,7 +272,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
             <div>
               <label
                 htmlFor={modelId}
-                className="mb-1 block text-xs font-semibold"
+                className="mb-1 block text-xs font-bold"
                 style={{ color: 'var(--text-secondary)' }}
               >
                 {t('llm.model')}
@@ -270,10 +283,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder={t('llm.modelPlaceholder')}
-                className="font-mono-code w-full rounded-lg border px-3 py-2 text-xs"
+                className="font-mono-code w-full rounded-[2px] border-[1.5px] px-3 py-2 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-input)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -283,7 +296,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
           <div>
             <label
               htmlFor={apiKeyId}
-              className="mb-1 block text-xs font-semibold"
+              className="mb-1 block text-xs font-bold"
               style={{ color: 'var(--text-secondary)' }}
             >
               {t('llm.apiKey')}
@@ -296,10 +309,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={t('llm.apiKeyPlaceholder')}
                 autoComplete="off"
-                className="font-mono-code w-full rounded-lg border py-2 pl-3 pr-10 text-xs"
+                className="font-mono-code w-full rounded-[2px] border-[1.5px] py-2 pl-3 pr-10 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-input)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                   color: 'var(--text-primary)',
                 }}
               />
@@ -307,7 +320,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 type="button"
                 onClick={() => setShowKey((prev) => !prev)}
                 aria-label={showKey ? t('llm.apiKeyHide') : t('llm.apiKeyShow')}
-                className="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded"
+                className="absolute right-2 inline-flex h-6 w-6 items-center justify-center rounded-[2px]"
                 style={{ color: 'var(--text-muted)' }}
               >
                 {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -316,7 +329,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
           </div>
 
           <div
-            className="rounded-xl border p-3"
+            className="rounded-[2px] border-[1.5px] border-l-[4px] p-3"
             style={{
               backgroundColor: rememberInBrowser
                 ? 'var(--accent-amber-soft)'
@@ -324,6 +337,9 @@ export function LlmSettingsModal(): React.ReactElement | null {
               borderColor: rememberInBrowser
                 ? 'var(--accent-amber-border)'
                 : 'var(--accent-emerald-border)',
+              borderLeftColor: rememberInBrowser
+                ? 'var(--accent-amber)'
+                : 'var(--accent-emerald)',
             }}
           >
             <label
@@ -335,10 +351,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 type="checkbox"
                 checked={rememberInBrowser}
                 onChange={(e) => setRememberInBrowser(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 rounded"
+                className="mt-0.5 h-4 w-4 shrink-0 rounded-[2px]"
               />
               <span className="leading-relaxed">
-                <span className="block font-semibold" style={{ color: 'var(--text-primary)' }}>
+                <span className="block font-bold" style={{ color: 'var(--text-primary)' }}>
                   {t('llm.rememberInBrowser')}
                 </span>
                 <span className="mt-0.5 block text-[11px]" style={{ color: 'var(--text-secondary)' }}>
@@ -351,7 +367,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
           <div>
             <label
               htmlFor={proxyUrlId}
-              className="mb-1 block text-xs font-semibold"
+              className="mb-1 block text-xs font-bold"
               style={{ color: 'var(--text-secondary)' }}
             >
               {t('llm.proxyUrl')}
@@ -362,10 +378,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
               value={proxyUrl}
               onChange={(e) => setProxyUrl(e.target.value)}
               placeholder={t('llm.proxyUrlPlaceholder')}
-              className="font-mono-code w-full rounded-lg border px-3 py-2 text-xs"
+              className="font-mono-code w-full rounded-[2px] border-[1.5px] px-3 py-2 text-xs"
               style={{
                 backgroundColor: 'var(--bg-input)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)',
               }}
             />
@@ -375,14 +391,17 @@ export function LlmSettingsModal(): React.ReactElement | null {
           </div>
 
           <div
-            className="rounded-xl border p-3"
+            className="rounded-[2px] border-[1.5px] p-3"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               borderColor: 'var(--border-subtle)',
             }}
           >
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-              <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
+            <div
+              className="mb-1.5 flex items-center gap-1.5 text-xs font-bold"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              <Terminal className="h-3.5 w-3.5" style={{ color: 'var(--pk-faction-text)' }} />
               <span>{t('llm.corsHelpTitle')}</span>
             </div>
             <p className="mb-2 text-[11px] leading-relaxed" style={{ color: 'var(--text-muted)' }}>
@@ -392,7 +411,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
               {[proxyCmd, ollamaCmd].map((cmd) => (
                 <div
                   key={cmd}
-                  className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-[2px] border-[1.5px] px-2.5 py-1.5"
                   style={{
                     backgroundColor: 'var(--bg-input)',
                     borderColor: 'var(--border-subtle)',
@@ -405,9 +424,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
                     type="button"
                     onClick={() => void handleCopy(cmd)}
                     aria-label={copiedCmd === cmd ? t('common.copied') : `${t('common.copy')} ${cmd}`}
-                    className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10px] font-medium"
+                    className="pk-btn inline-flex h-6 items-center gap-1 rounded-[2px] border px-1.5 text-[10px] font-bold"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-subtle)',
                       color: 'var(--text-secondary)',
                     }}
                   >
@@ -425,19 +445,19 @@ export function LlmSettingsModal(): React.ReactElement | null {
         </div>
 
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t px-5 py-3"
+          className="flex flex-wrap items-center justify-between gap-2 border-t-[1.5px] px-5 py-3"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-subtle)',
+            borderColor: 'var(--border-strong)',
           }}
         >
           <button
             type="button"
             onClick={handleUseMock}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+            className="pk-btn pk-hard-shadow-sm rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
             style={{
               backgroundColor: 'var(--accent-emerald-soft)',
-              borderColor: 'var(--accent-emerald-border)',
+              borderColor: 'var(--accent-emerald)',
               color: 'var(--accent-emerald)',
             }}
           >
@@ -448,10 +468,10 @@ export function LlmSettingsModal(): React.ReactElement | null {
             <button
               type="button"
               onClick={() => saveSettings(false)}
-              className="rounded-lg border px-3 py-1.5 text-xs font-medium"
+              className="pk-btn rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -460,11 +480,11 @@ export function LlmSettingsModal(): React.ReactElement | null {
             <button
               type="button"
               onClick={() => saveSettings(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-xs font-bold"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wide"
               style={{
-                backgroundColor: 'var(--accent-amber-soft)',
-                borderColor: 'var(--accent-amber-border)',
-                color: 'var(--accent-amber)',
+                backgroundColor: '#ffe600',
+                borderColor: '#08080a',
+                color: '#08080a',
               }}
             >
               <Sparkles className="h-3.5 w-3.5" />

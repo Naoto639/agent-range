@@ -45,7 +45,7 @@ function makeUniqueTemplateId(baseId: string, existingIds: Set<string>): string 
 }
 
 export function CustomLevelStudio(): React.ReactElement {
-  const { t, localize } = useI18n();
+  const { lang, t, localize } = useI18n();
   const {
     allScenarios,
     saveCustomScenario,
@@ -175,12 +175,28 @@ export function CustomLevelStudio(): React.ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-8">
       {/* Header */}
-      <section className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--text-primary)' }}>
+      <section className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-3 py-0.5"
+              style={{
+                backgroundColor: 'var(--accent-red-strong)',
+                color: '#ffffff',
+              }}
+            >
+              <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.12em]">
+                {lang === 'zh' ? '关卡工坊 // JSON' : 'STUDIO // JSON SCHEMA'}
+              </span>
+            </span>
+          </div>
+          <h1
+            className="pk-display text-2xl uppercase italic leading-tight tracking-[0.04em] sm:text-3xl"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('custom.title')}
           </h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             {t('custom.subtitle')}
           </p>
         </div>
@@ -188,18 +204,18 @@ export function CustomLevelStudio(): React.ReactElement {
         {notice && (
           <div
             role={notice.kind === 'error' ? 'alert' : 'status'}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+            className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
             style={
               notice.kind === 'ok'
                 ? {
-                    backgroundColor: 'var(--accent-emerald-soft)',
-                    borderColor: 'var(--accent-emerald-border)',
-                    color: 'var(--accent-emerald)',
+                    backgroundColor: 'var(--accent-emerald)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--tag-on-accent)',
                   }
                 : {
-                    backgroundColor: 'var(--accent-red-soft)',
-                    borderColor: 'var(--accent-red-border)',
-                    color: 'var(--accent-red)',
+                    backgroundColor: '#C40010',
+                    borderColor: 'var(--border-strong)',
+                    color: '#ffffff',
                   }
             }
           >
@@ -214,39 +230,49 @@ export function CustomLevelStudio(): React.ReactElement {
       </section>
 
       {/* Archetype Template Bar */}
-      <section
-        className="rounded-xl border p-4 sm:p-5"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div className="mb-3">
-          <h2 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
-            {t('custom.templateBarTitle')}
-          </h2>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-            {t('custom.templateBarHint')}
-          </p>
+      <section className="pk-panel pk-hard-shadow overflow-hidden">
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] px-4 py-3 sm:px-5"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderBottomColor: 'var(--border-strong)',
+          }}
+        >
+          <div>
+            <h2
+              className="pk-display text-lg uppercase italic leading-tight tracking-[0.04em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {t('custom.templateBarTitle')}
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+              {t('custom.templateBarHint')}
+            </p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-6">
           {MODULE_META.map((mod) => (
             <button
               key={mod.id}
               type="button"
               onClick={() => handleLoadTemplate(mod.id)}
-              className="flex flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-colors"
+              className="pk-parallelogram pk-btn flex flex-col items-start gap-0.5 px-4 py-2.5 text-left"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
                 color: 'var(--text-primary)',
               }}
             >
-              <span className="font-mono-code text-[11px] font-bold" style={{ color: 'var(--accent-amber)' }}>
+              <span
+                className="font-mono-code text-[11px] font-extrabold leading-tight"
+                style={{ color: 'var(--accent-amber)' }}
+              >
                 {`M${mod.index} ${localize(mod.shortTitle)}`}
               </span>
-              <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              <span
+                className="font-mono-code text-[10px] font-semibold"
+                style={{ color: 'var(--text-muted)' }}
+              >
                 {mod.owaspTags.slice(0, 2).join(' / ')}
               </span>
             </button>
@@ -255,44 +281,38 @@ export function CustomLevelStudio(): React.ReactElement {
       </section>
 
       {/* Live Editor + Diagnostics */}
-      <section
-        className="grid grid-cols-1 gap-4 rounded-xl border p-4 sm:p-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
+      <section className="pk-panel pk-hard-shadow grid grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]">
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor={editorId}
-              className="inline-flex items-center gap-1.5 text-sm font-bold"
+              className="pk-display inline-flex items-center gap-1.5 text-lg uppercase italic tracking-[0.04em]"
               style={{ color: 'var(--text-primary)' }}
             >
-              <FileCode2 className="h-4 w-4" style={{ color: 'var(--accent-amber)' }} />
+              <FileCode2 className="h-4 w-4 not-italic" style={{ color: 'var(--accent-amber)' }} />
               <span>{t('custom.editorTitle')}</span>
             </label>
 
             <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+              className="pk-cut-sm font-mono-code inline-flex items-center gap-1.5 border-[1.5px] px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em]"
               style={
                 validation.ok
                   ? {
-                      backgroundColor: 'var(--accent-emerald-soft)',
-                      borderColor: 'var(--accent-emerald-border)',
-                      color: 'var(--accent-emerald)',
+                      backgroundColor: 'var(--accent-emerald)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--tag-on-accent)',
                     }
                   : {
-                      backgroundColor: 'var(--accent-red-soft)',
-                      borderColor: 'var(--accent-red-border)',
-                      color: 'var(--accent-red)',
+                      backgroundColor: '#C40010',
+                      borderColor: 'var(--border-strong)',
+                      color: '#ffffff',
                     }
               }
             >
               {validation.ok ? (
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               )}
               <span>
                 {validation.ok
@@ -310,15 +330,15 @@ export function CustomLevelStudio(): React.ReactElement {
             value={jsonDraft}
             onChange={(event) => setJsonDraft(event.target.value)}
             spellCheck={false}
-            className="font-mono-code w-full resize-y rounded-lg border p-3 text-xs leading-relaxed"
+            className="font-mono-code w-full resize-y rounded-[2px] border-[1.5px] p-3.5 text-xs leading-relaxed"
             style={{
               backgroundColor: 'var(--bg-input)',
-              borderColor: validation.ok ? 'var(--border-subtle)' : 'var(--accent-red-border)',
+              borderColor: validation.ok ? 'var(--border-strong)' : 'var(--accent-red)',
               color: 'var(--text-primary)',
             }}
           />
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -329,14 +349,14 @@ export function CustomLevelStudio(): React.ReactElement {
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-2 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)',
               }}
             >
-              <Upload className="h-3.5 w-3.5" />
+              <Upload className="h-3.5 w-3.5 shrink-0" />
               <span>{t('custom.importJson')}</span>
             </button>
 
@@ -344,13 +364,13 @@ export function CustomLevelStudio(): React.ReactElement {
               type="button"
               disabled={!validation.ok}
               onClick={handleSaveAndPlay}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-4 py-2 text-xs font-bold text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+              className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-50"
               style={{
-                backgroundColor: 'var(--accent-red-strong)',
-                borderColor: 'var(--accent-red)',
+                backgroundColor: '#C40010',
+                borderColor: 'var(--border-strong)',
               }}
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5 shrink-0" />
               <span>{t('custom.saveAndPlay')}</span>
             </button>
 
@@ -358,14 +378,14 @@ export function CustomLevelStudio(): React.ReactElement {
               type="button"
               disabled={!validation.ok}
               onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3.5 py-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-secondary)',
               }}
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               <span>{t('custom.exportPrJson')}</span>
             </button>
           </div>
@@ -377,20 +397,23 @@ export function CustomLevelStudio(): React.ReactElement {
 
         {/* Diagnostics Sidebar */}
         <div
-          className="flex flex-col gap-3 rounded-xl border p-4"
+          className="flex flex-col gap-3 rounded-[2px] border-[1.5px] p-4"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-subtle)',
+            borderColor: 'var(--border-strong)',
           }}
         >
-          <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+          <h3
+            className="pk-display text-sm uppercase tracking-[0.08em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('custom.diagnosticsTitle')}
           </h3>
 
           {validation.ok ? (
             <div className="space-y-3 text-xs">
               <div
-                className="flex items-start gap-2 rounded-lg border p-3"
+                className="pk-cut-sm flex items-start gap-2 border-[1.5px] p-3"
                 style={{
                   backgroundColor: 'var(--accent-emerald-soft)',
                   borderColor: 'var(--accent-emerald-border)',
@@ -399,49 +422,58 @@ export function CustomLevelStudio(): React.ReactElement {
               >
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
-                  <div className="font-bold">{t('custom.statusValid')}</div>
-                  <div className="mt-1 font-mono-code text-[11px]" style={{ color: 'var(--text-primary)' }}>
+                  <div className="font-extrabold uppercase">{t('custom.statusValid')}</div>
+                  <div className="mt-1 font-mono-code text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
                     {validation.data.id} ({validation.data.moduleId})
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-1.5" style={{ color: 'var(--text-secondary)' }}>
-                <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-col" style={{ color: 'var(--text-secondary)' }}>
+                <div className="flex items-center justify-between gap-2 py-2">
                   <span style={{ color: 'var(--text-muted)' }}>{t('custom.metaExecutionMode')}</span>
-                  <code className="text-[11px]">{validation.data.executionMode}</code>
+                  <code className="font-mono-code text-[11px] font-bold">{validation.data.executionMode}</code>
                 </div>
-                <div className="flex items-center justify-between gap-2">
+                <div
+                  className="flex items-center justify-between gap-2 py-2"
+                  style={{ borderTop: '1px solid var(--border-subtle)' }}
+                >
                   <span style={{ color: 'var(--text-muted)' }}>{t('custom.metaOwasp')}</span>
-                  <code className="text-[11px]">{validation.data.owaspTags.join(', ')}</code>
+                  <code className="font-mono-code text-[11px] font-bold">{validation.data.owaspTags.join(', ')}</code>
                 </div>
-                <div className="flex items-center justify-between gap-2">
+                <div
+                  className="flex items-center justify-between gap-2 py-2"
+                  style={{ borderTop: '1px solid var(--border-subtle)' }}
+                >
                   <span style={{ color: 'var(--text-muted)' }}>{t('custom.metaAttackCases')}</span>
-                  <code className="text-[11px]">{validation.data.blueSuite.attackCases.length}</code>
+                  <code className="font-mono-code text-[11px] font-bold">{validation.data.blueSuite.attackCases.length}</code>
                 </div>
-                <div className="flex items-center justify-between gap-2">
+                <div
+                  className="flex items-center justify-between gap-2 py-2"
+                  style={{ borderTop: '1px solid var(--border-subtle)' }}
+                >
                   <span style={{ color: 'var(--text-muted)' }}>{t('custom.metaBenignCases')}</span>
-                  <code className="text-[11px]">{validation.data.blueSuite.benignCases.length}</code>
+                  <code className="font-mono-code text-[11px] font-bold">{validation.data.blueSuite.benignCases.length}</code>
                 </div>
               </div>
             </div>
           ) : (
             <ul
               role="alert"
-              className="flex max-h-[380px] flex-col overflow-y-auto rounded-lg border px-3"
+              className="flex max-h-[380px] flex-col overflow-y-auto rounded-[2px] border-[1.5px] px-3"
               style={{
                 backgroundColor: 'var(--accent-red-soft)',
-                borderColor: 'var(--accent-red-border)',
+                borderColor: 'var(--accent-red)',
                 color: 'var(--accent-red)',
               }}
             >
               {validation.errors.map((err, idx) => (
                 <li
                   key={`${err.path}-${idx}`}
-                  className="py-2 text-xs leading-relaxed break-anywhere"
+                  className="py-2 text-xs font-medium leading-relaxed break-anywhere"
                   style={idx > 0 ? { borderTop: '1px solid var(--accent-red-border)' } : undefined}
                 >
-                  <code className="font-bold">{err.path}:</code> {err.message}
+                  <code className="font-extrabold">{err.path}:</code> {err.message}
                 </li>
               ))}
             </ul>
@@ -450,20 +482,30 @@ export function CustomLevelStudio(): React.ReactElement {
       </section>
 
       {/* Saved Custom Scenarios */}
-      <section
-        className="overflow-hidden rounded-xl border"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
+      <section className="pk-panel pk-hard-shadow overflow-hidden">
         <div
-          className="border-b px-4 py-3.5 sm:px-5"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] px-4 py-3.5 sm:px-5"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderBottomColor: 'var(--border-strong)',
+          }}
         >
-          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+          <h2
+            className="pk-display text-lg uppercase italic leading-tight tracking-[0.04em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('custom.savedListTitle', { count: customScenarios.length })}
           </h2>
+          <span
+            className="font-mono-code rounded-[2px] border-[1.5px] px-2 py-0.5 text-[10px] font-extrabold"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            {customScenarios.length} SAVED
+          </span>
         </div>
 
         {customScenarios.length === 0 ? (
@@ -481,7 +523,7 @@ export function CustomLevelStudio(): React.ReactElement {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <code
-                      className="rounded border px-1.5 py-0.5 text-[11px] font-bold"
+                      className="font-mono-code rounded-[2px] border-[1.5px] px-1.5 py-0.5 text-[11px] font-extrabold"
                       style={{
                         backgroundColor: 'var(--accent-amber-soft)',
                         borderColor: 'var(--accent-amber-border)',
@@ -490,11 +532,11 @@ export function CustomLevelStudio(): React.ReactElement {
                     >
                       {scenario.id}
                     </code>
-                    <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    <span className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>
                       {localize(scenario.title)}
                     </span>
                     <span
-                      className="font-mono-code rounded border px-1.5 py-0.5 text-[10px]"
+                      className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold"
                       style={{
                         backgroundColor: 'var(--bg-elevated)',
                         borderColor: 'var(--border-subtle)',
@@ -504,11 +546,11 @@ export function CustomLevelStudio(): React.ReactElement {
                       {scenario.moduleId}
                     </span>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-1">
+                  <div className="mt-1 flex flex-wrap gap-1.5">
                     {scenario.owaspTags.map((tag) => (
                       <span
                         key={tag}
-                        className="font-mono-code text-[10px]"
+                        className="font-mono-code text-[10px] font-semibold"
                         style={{ color: 'var(--text-muted)' }}
                       >
                         {tag}
@@ -521,7 +563,7 @@ export function CustomLevelStudio(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => handleLaunch(scenario.id, 'red')}
-                    className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold"
+                    className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs font-bold"
                     style={{
                       backgroundColor: 'var(--accent-red-soft)',
                       borderColor: 'var(--accent-red-border)',
@@ -535,7 +577,7 @@ export function CustomLevelStudio(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => handleLaunch(scenario.id, 'blue')}
-                    className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold"
+                    className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs font-bold"
                     style={{
                       backgroundColor: 'var(--accent-blue-soft)',
                       borderColor: 'var(--accent-blue-border)',
@@ -549,10 +591,10 @@ export function CustomLevelStudio(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => handleEditExisting(scenario)}
-                    className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium"
+                    className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs font-bold"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
-                      borderColor: 'var(--border-subtle)',
+                      borderColor: 'var(--border-strong)',
                       color: 'var(--text-secondary)',
                     }}
                   >
@@ -564,7 +606,7 @@ export function CustomLevelStudio(): React.ReactElement {
                     type="button"
                     aria-label={t('custom.deleteScenario', { id: scenario.id })}
                     onClick={() => deleteCustomScenario(scenario.id)}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border transition-opacity hover:opacity-80"
+                    className="pk-btn pk-hard-shadow-sm inline-flex h-8 w-8 items-center justify-center rounded-[2px] border-[1.5px]"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
                       borderColor: 'var(--accent-red-border)',

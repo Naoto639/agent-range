@@ -185,7 +185,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     expect(previewImg.tagName.toLowerCase()).toBe('img');
     const svg = decodePreviewSvg(previewImg);
     expect(svg).toContain('viewBox="0 0 1200 675"');
-    expect(svg).toContain('#070b14');
+    expect(svg).toContain('#08080A');
     expect(within(dialog).getByText(/2400x1350 PNG \(2x\)/i)).toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     const svg = decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'));
     expect(svg).toContain('@Naoto639');
     expect(svg).toContain('viewBox="0 0 900 1200"');
-    expect(svg).toContain('#f8fafc');
+    expect(svg).toContain('#F6F2E9');
     expect(within(dialog).getByText(/1800x2400 PNG \(2x\)/i)).toBeInTheDocument();
   });
 
@@ -372,7 +372,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     );
 
     const dialog = screen.getByRole('dialog');
-    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#f8fafc');
+    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#F6F2E9');
 
     // User switches theme mid-dialog; updating defaultTheme should not clobber user choice
     fireEvent.click(within(dialog).getByRole('button', { name: /Dark Tactical/i }));
@@ -387,7 +387,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
         />
       </I18nProvider>,
     );
-    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#070b14');
+    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#08080A');
 
     // Switch back to Light Crisp while defaultTheme is dark, then reopen with defaultTheme light to confirm sync
     fireEvent.click(within(dialog).getByRole('button', { name: /Light Crisp/i }));
@@ -402,7 +402,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
         />
       </I18nProvider>,
     );
-    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#f8fafc');
+    expect(decodePreviewSvg(within(dialog).getByTestId('poster-preview-img'))).toContain('#F6F2E9');
 
     // Escape closes
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -439,7 +439,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
       </I18nProvider>,
     );
     expect(decodePreviewSvg(within(screen.getByRole('dialog')).getByTestId('poster-preview-img'))).toContain(
-      '#070b14',
+      '#08080A',
     );
   });
 
@@ -455,7 +455,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     expect(within(dialog).getByRole('button', { name: /下载无损 SVG/i })).toBeInTheDocument();
   });
 
-  it('uses WCAG AA #0e7490 background with #ffffff text on PNG button and clears stale alerts/toasts on edits or SVG export', async () => {
+  it('uses WCAG AA #004ED6 background with #ffffff text on PNG button and clears stale alerts/toasts on edits or SVG export', async () => {
     const urlMocks = installObjectUrlMocks();
 
     try {
@@ -466,7 +466,7 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
 
       const dialog = screen.getByRole('dialog');
       const pngBtn = within(dialog).getByRole('button', { name: /Download 2x Retina PNG/i });
-      expect(pngBtn).toHaveStyle({ backgroundColor: '#0e7490', color: '#ffffff' });
+      expect(pngBtn).toHaveStyle({ backgroundColor: '#004ED6', color: '#ffffff' });
 
       // Trigger PNG error in jsdom (no canvas 2D context)
       fireEvent.click(pngBtn);

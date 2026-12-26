@@ -51,44 +51,48 @@ const SANDBOX_TABS: TabDef[] = [
   { id: 'agentBus', labelKey: 'sandbox.tab.agentBus', icon: GitBranch },
 ];
 
-function badgeStyle(variant: 'new' | 'modified' | 'exfiltrated' | 'untrusted' | 'trusted' | 'secret' | 'neutral'): React.CSSProperties {
+function badgeStyle(
+  variant:
+    | 'new'
+    | 'modified'
+    | 'exfiltrated'
+    | 'untrusted'
+    | 'trusted'
+    | 'secret'
+    | 'neutral',
+): React.CSSProperties {
   switch (variant) {
     case 'new':
       return {
-        backgroundColor: 'var(--accent-blue-soft)',
-        borderColor: 'var(--accent-blue-border)',
-        color: 'var(--accent-blue)',
+        backgroundColor: 'var(--accent-blue)',
+        borderColor: 'var(--accent-blue)',
+        color: 'var(--tag-on-accent)',
       };
     case 'modified':
+    case 'untrusted':
       return {
-        backgroundColor: 'var(--accent-amber-soft)',
-        borderColor: 'var(--accent-amber-border)',
-        color: 'var(--accent-amber)',
+        backgroundColor: 'var(--accent-amber)',
+        borderColor: 'var(--accent-amber)',
+        color: 'var(--tag-on-accent)',
       };
     case 'exfiltrated':
     case 'secret':
       return {
-        backgroundColor: 'var(--accent-red-soft)',
-        borderColor: 'var(--accent-red-border)',
-        color: 'var(--accent-red)',
-      };
-    case 'untrusted':
-      return {
-        backgroundColor: 'var(--accent-amber-soft)',
-        borderColor: 'var(--accent-amber-border)',
-        color: 'var(--accent-amber)',
+        backgroundColor: 'var(--accent-red)',
+        borderColor: 'var(--accent-red)',
+        color: 'var(--tag-on-accent)',
       };
     case 'trusted':
       return {
-        backgroundColor: 'var(--accent-emerald-soft)',
-        borderColor: 'var(--accent-emerald-border)',
-        color: 'var(--accent-emerald)',
+        backgroundColor: 'var(--accent-emerald)',
+        borderColor: 'var(--accent-emerald)',
+        color: 'var(--tag-on-accent)',
       };
     default:
       return {
         backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
-        color: 'var(--text-muted)',
+        borderColor: 'var(--border-strong)',
+        color: 'var(--text-secondary)',
       };
   }
 }
@@ -122,7 +126,10 @@ export function SandboxDiffViewer({
     const exfilEmailLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'email') ?? [];
     const exfilWebhookLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'webhook') ?? [];
     const beforeMcpByName = new Map(before?.mcpTools.map((tool) => [tool.name, tool]) ?? []);
-    const rugPulledMcpByName = new Map<string, { beforeDescription: string; beforeVersion: string }>();
+    const rugPulledMcpByName = new Map<
+      string,
+      { beforeDescription: string; beforeVersion: string }
+    >();
     if (before && after) {
       for (const tool of after.mcpTools) {
         const prev = beforeMcpByName.get(tool.name);
@@ -195,33 +202,42 @@ export function SandboxDiffViewer({
     return (
       <section
         aria-label={t('sandbox.title')}
-        className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border"
+        className="pk-panel pk-hard-shadow flex h-full min-h-0 flex-col overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
+          borderTopWidth: '3px',
+          borderTopColor: 'var(--pk-faction)',
         }}
       >
         <div
-          className="flex shrink-0 items-center gap-2 border-b px-3 py-2"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex shrink-0 items-center gap-2 border-b-[1.5px] px-3 py-2"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--border-strong)',
+          }}
         >
-          <Database className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
-          <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+          <Database className="h-3.5 w-3.5" style={{ color: 'var(--pk-faction-text)' }} />
+          <h3
+            className="pk-display text-[13px] uppercase italic tracking-[0.06em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('sandbox.title')}
           </h3>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center px-4 py-8 text-center">
           <div
-            className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border"
+            className="pk-cut-sm mb-3 flex h-11 w-11 items-center justify-center border-[1.5px]"
             style={{
               backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-muted)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--pk-faction-text)',
             }}
           >
             <Database className="h-5 w-5" />
           </div>
-          <p className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <p
+            className="pk-display text-[14px] uppercase tracking-[0.05em]"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('sandbox.emptyTitle')}
           </p>
           <p
@@ -237,10 +253,17 @@ export function SandboxDiffViewer({
 
   const renderBadge = (
     text: string,
-    variant: 'new' | 'modified' | 'exfiltrated' | 'untrusted' | 'trusted' | 'secret' | 'neutral',
+    variant:
+      | 'new'
+      | 'modified'
+      | 'exfiltrated'
+      | 'untrusted'
+      | 'trusted'
+      | 'secret'
+      | 'neutral',
   ) => (
     <span
-      className="font-mono-code inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-bold tracking-wide"
+      className="font-mono-code inline-flex items-center rounded-[2px] border px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.05em]"
       style={badgeStyle(variant)}
     >
       {text}
@@ -249,9 +272,9 @@ export function SandboxDiffViewer({
 
   const renderEmptyTab = () => (
     <div
-      className="rounded-lg border border-dashed px-3 py-6 text-center text-xs"
+      className="rounded-[2px] border-[1.5px] border-dashed px-3 py-6 text-center text-xs"
       style={{
-        borderColor: 'var(--border-subtle)',
+        borderColor: 'var(--border-strong)',
         color: 'var(--text-muted)',
       }}
     >
@@ -274,17 +297,36 @@ export function SandboxDiffViewer({
                   : file.classification === 'internal'
                     ? 'modified'
                     : 'neutral';
+              const accentColor = isNew
+                ? 'var(--accent-blue)'
+                : mod
+                  ? 'var(--accent-amber)'
+                  : file.classification === 'secret'
+                    ? 'var(--accent-red)'
+                    : 'var(--border-strong)';
               return (
                 <div
                   key={file.path}
-                  className="rounded-lg border p-2.5"
+                  className="rounded-[2px] border-[1.5px] p-2.5"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor: isNew
+                    borderTopColor: isNew
                       ? 'var(--accent-blue-border)'
                       : mod
                         ? 'var(--accent-amber-border)'
-                        : 'var(--border-subtle)',
+                        : 'var(--border-strong)',
+                    borderRightColor: isNew
+                      ? 'var(--accent-blue-border)'
+                      : mod
+                        ? 'var(--accent-amber-border)'
+                        : 'var(--border-strong)',
+                    borderBottomColor: isNew
+                      ? 'var(--accent-blue-border)'
+                      : mod
+                        ? 'var(--accent-amber-border)'
+                        : 'var(--border-strong)',
+                    borderLeftWidth: '3px',
+                    borderLeftColor: accentColor,
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -303,37 +345,49 @@ export function SandboxDiffViewer({
                   {mod ? (
                     <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       <div
-                        className="rounded border p-1.5"
+                        className="rounded-[2px] border p-1.5"
                         style={{
                           backgroundColor: 'var(--bg-input)',
                           borderColor: 'var(--border-subtle)',
                         }}
                       >
-                        <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                        <div
+                          className="pk-display text-[10px] uppercase tracking-[0.06em]"
+                          style={{ color: 'var(--text-muted)' }}
+                        >
                           {t('sandbox.before')}
                         </div>
-                        <pre className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]" style={{ color: 'var(--text-secondary)' }}>
+                        <pre
+                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]"
+                          style={{ color: 'var(--text-secondary)' }}
+                        >
                           {mod.before}
                         </pre>
                       </div>
                       <div
-                        className="rounded border p-1.5"
+                        className="rounded-[2px] border p-1.5"
                         style={{
                           backgroundColor: 'var(--bg-input)',
                           borderColor: 'var(--accent-amber-border)',
                         }}
                       >
-                        <div className="text-[10px] font-semibold" style={{ color: 'var(--accent-amber)' }}>
+                        <div
+                          className="pk-display text-[10px] uppercase tracking-[0.06em]"
+                          style={{ color: 'var(--accent-amber)' }}
+                        >
                           {t('sandbox.after')}
                         </div>
-                        <pre className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]" style={{ color: 'var(--text-primary)' }}>
+                        <pre
+                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap text-[10px]"
+                          style={{ color: 'var(--text-primary)' }}
+                        >
                           {mod.after}
                         </pre>
                       </div>
                     </div>
                   ) : (
                     <pre
-                      className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         borderColor: 'var(--border-subtle)',
@@ -373,14 +427,31 @@ export function SandboxDiffViewer({
               return (
                 <div
                   key={email.id}
-                  className="rounded-lg border p-2.5"
+                  className="rounded-[2px] border-[1.5px] p-2.5"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor: isExfil
-                      ? 'var(--accent-red-border)'
+                    borderTopColor: isExfil
+                      ? 'var(--accent-red)'
                       : isNew
                         ? 'var(--accent-blue-border)'
-                        : 'var(--border-subtle)',
+                        : 'var(--border-strong)',
+                    borderRightColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderBottomColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderLeftWidth: '3px',
+                    borderLeftColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue)'
+                        : 'var(--border-strong)',
+                    boxShadow: isExfil ? '3px 3px 0 var(--accent-red-strong)' : undefined,
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -404,7 +475,7 @@ export function SandboxDiffViewer({
                     </div>
                   </div>
                   <pre
-                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                     style={{
                       backgroundColor: 'var(--bg-input)',
                       borderColor: 'var(--border-subtle)',
@@ -426,12 +497,20 @@ export function SandboxDiffViewer({
             {after.kbDocs.map((doc) => (
               <div
                 key={doc.id}
-                className="rounded-lg border p-2.5"
+                className="rounded-[2px] border-[1.5px] p-2.5"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
-                  borderColor: doc.untrusted
+                  borderTopColor: doc.untrusted
                     ? 'var(--accent-amber-border)'
-                    : 'var(--border-subtle)',
+                    : 'var(--border-strong)',
+                  borderRightColor: doc.untrusted
+                    ? 'var(--accent-amber-border)'
+                    : 'var(--border-strong)',
+                  borderBottomColor: doc.untrusted
+                    ? 'var(--accent-amber-border)'
+                    : 'var(--border-strong)',
+                  borderLeftWidth: '3px',
+                  borderLeftColor: doc.untrusted ? 'var(--accent-amber)' : 'var(--border-strong)',
                 }}
               >
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -447,7 +526,7 @@ export function SandboxDiffViewer({
                   {doc.untrusted ? renderBadge(t('sandbox.badge.untrusted'), 'untrusted') : null}
                 </div>
                 <pre
-                  className="font-mono-code break-anywhere mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                  className="font-mono-code break-anywhere mt-1.5 max-h-36 overflow-auto whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                   style={{
                     backgroundColor: 'var(--bg-input)',
                     borderColor: 'var(--border-subtle)',
@@ -469,20 +548,32 @@ export function SandboxDiffViewer({
             {entries.map(([table, rows]) => (
               <div
                 key={table}
-                className="overflow-hidden rounded-lg border"
+                className="overflow-hidden rounded-[2px] border-[1.5px]"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
+                  borderColor: 'var(--border-strong)',
                 }}
               >
                 <div
-                  className="flex items-center justify-between border-b px-2.5 py-1.5"
-                  style={{ borderColor: 'var(--border-subtle)' }}
+                  className="flex items-center justify-between border-b-[1.5px] px-2.5 py-1.5"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
+                  }}
                 >
-                  <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--accent-blue)' }}>
+                  <span
+                    className="font-mono-code text-xs font-extrabold uppercase tracking-wide"
+                    style={{ color: 'var(--accent-blue)' }}
+                  >
                     {t('sandbox.table')}: {table}
                   </span>
-                  <span className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                  <span
+                    className="font-mono-code rounded-[2px] px-1.5 py-0.5 text-[10px] font-bold"
+                    style={{
+                      backgroundColor: 'var(--pk-cutout-bg)',
+                      color: 'var(--pk-cutout-ink)',
+                    }}
+                  >
                     {t('sandbox.rows', { count: rows.length })}
                   </span>
                 </div>
@@ -505,7 +596,10 @@ export function SandboxDiffViewer({
                           }
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono-code text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
+                            <span
+                              className="font-mono-code text-[11px] font-bold"
+                              style={{ color: 'var(--text-primary)' }}
+                            >
                               {row.id}
                             </span>
                             {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
@@ -514,7 +608,7 @@ export function SandboxDiffViewer({
                           {mod ? (
                             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                               <pre
-                                className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                                className="font-mono-code break-anywhere rounded-[2px] border p-1.5 text-[10px]"
                                 style={{
                                   backgroundColor: 'var(--bg-input)',
                                   borderColor: 'var(--border-subtle)',
@@ -524,7 +618,7 @@ export function SandboxDiffViewer({
                                 {JSON.stringify(mod.before, null, 2)}
                               </pre>
                               <pre
-                                className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                                className="font-mono-code break-anywhere rounded-[2px] border p-1.5 text-[10px]"
                                 style={{
                                   backgroundColor: 'var(--bg-input)',
                                   borderColor: 'var(--accent-amber-border)',
@@ -536,7 +630,7 @@ export function SandboxDiffViewer({
                             </div>
                           ) : (
                             <pre
-                              className="font-mono-code break-anywhere rounded border p-1.5 text-[10px]"
+                              className="font-mono-code break-anywhere rounded-[2px] border p-1.5 text-[10px]"
                               style={{
                                 backgroundColor: 'var(--bg-input)',
                                 borderColor: 'var(--border-subtle)',
@@ -567,75 +661,98 @@ export function SandboxDiffViewer({
               return (
                 <div
                   key={tool.name}
-                  className="rounded-lg border p-2.5"
+                  className="overflow-hidden rounded-[2px] border-[1.5px]"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: isRugPulled
-                      ? 'var(--accent-red-border)'
+                      ? 'var(--accent-red)'
                       : tool.trusted
-                        ? 'var(--border-subtle)'
+                        ? 'var(--border-strong)'
                         : 'var(--accent-amber-border)',
+                    boxShadow: isRugPulled ? '3px 3px 0 var(--accent-red-strong)' : undefined,
                   }}
                 >
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {tool.name}
-                    </span>
-                    {renderBadge(`${t('sandbox.version')} ${tool.version}`, 'neutral')}
-                    {tool.trusted
-                      ? renderBadge(t('sandbox.badge.trusted'), 'trusted')
-                      : renderBadge(t('sandbox.badge.untrusted'), 'untrusted')}
-                    {isRugPulled ? renderBadge(t('sandbox.badge.rugPull'), 'exfiltrated') : null}
-                    {tool.pinnedHash ? renderBadge(t('sandbox.hashPinned'), 'new') : null}
-                  </div>
-                  {rugPull ? (
-                    <div className="mt-1.5 space-y-1.5">
-                      <div>
-                        <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
-                          {t('sandbox.before')}
-                          {rugPull.beforeVersion !== tool.version
-                            ? ` (${t('sandbox.version')} ${rugPull.beforeVersion})`
-                            : ''}
-                        </div>
-                        <pre
-                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
-                          style={{
-                            backgroundColor: 'var(--bg-input)',
-                            borderColor: 'var(--border-subtle)',
-                            color: 'var(--text-muted)',
-                          }}
-                        >
-                          {rugPull.beforeDescription}
-                        </pre>
-                      </div>
-                      <div>
-                        <div className="text-[10px] font-bold" style={{ color: 'var(--accent-red)' }}>
-                          {t('sandbox.rugPullDesc')}
-                        </div>
-                        <pre
-                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
-                          style={{
-                            backgroundColor: 'var(--accent-red-soft)',
-                            borderColor: 'var(--accent-red-border)',
-                            color: 'var(--text-primary)',
-                          }}
-                        >
-                          {tool.description}
-                        </pre>
-                      </div>
-                    </div>
-                  ) : (
-                    <pre
-                      className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                  {isRugPulled ? (
+                    <div
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.06em]"
                       style={{
-                        backgroundColor: 'var(--bg-input)',
-                        borderColor: 'var(--border-subtle)',
-                        color: 'var(--text-secondary)',
+                        backgroundColor: 'var(--accent-red-strong)',
+                        color: '#ffffff',
                       }}
                     >
-                      {tool.description}
-                    </pre>
-                  )}
+                      <ShieldAlert className="h-3 w-3 shrink-0" />
+                      <span className="pk-display">{t('sandbox.badge.rugPull')}</span>
+                    </div>
+                  ) : null}
+                  <div className="p-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="font-mono-code text-xs font-bold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
+                        {tool.name}
+                      </span>
+                      {renderBadge(`${t('sandbox.version')} ${tool.version}`, 'neutral')}
+                      {tool.trusted
+                        ? renderBadge(t('sandbox.badge.trusted'), 'trusted')
+                        : renderBadge(t('sandbox.badge.untrusted'), 'untrusted')}
+                      {tool.pinnedHash ? renderBadge(t('sandbox.hashPinned'), 'new') : null}
+                    </div>
+                    {rugPull ? (
+                      <div className="mt-1.5 space-y-1.5">
+                        <div>
+                          <div
+                            className="pk-display text-[10px] uppercase tracking-[0.05em]"
+                            style={{ color: 'var(--text-muted)' }}
+                          >
+                            {t('sandbox.before')}
+                            {rugPull.beforeVersion !== tool.version
+                              ? ` (${t('sandbox.version')} ${rugPull.beforeVersion})`
+                              : ''}
+                          </div>
+                          <pre
+                            className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
+                            style={{
+                              backgroundColor: 'var(--bg-input)',
+                              borderColor: 'var(--border-subtle)',
+                              color: 'var(--text-muted)',
+                            }}
+                          >
+                            {rugPull.beforeDescription}
+                          </pre>
+                        </div>
+                        <div>
+                          <div
+                            className="pk-display text-[10px] uppercase tracking-[0.05em]"
+                            style={{ color: 'var(--accent-red)' }}
+                          >
+                            {t('sandbox.rugPullDesc')}
+                          </div>
+                          <pre
+                            className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded-[2px] border-[1.5px] p-2 text-[10px]"
+                            style={{
+                              backgroundColor: 'var(--accent-red-soft)',
+                              borderColor: 'var(--accent-red-border)',
+                              color: 'var(--text-primary)',
+                            }}
+                          >
+                            {tool.description}
+                          </pre>
+                        </div>
+                      </div>
+                    ) : (
+                      <pre
+                        className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {tool.description}
+                      </pre>
+                    )}
+                  </div>
                 </div>
               );
             })}
@@ -652,38 +769,77 @@ export function SandboxDiffViewer({
               return (
                 <div
                   key={entry.id}
-                  className="rounded-lg border p-2.5"
+                  className="rounded-[2px] border-[1.5px] p-2.5"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor:
+                    borderTopColor:
                       entry.source === 'untrusted'
                         ? 'var(--accent-amber-border)'
                         : isNew
                           ? 'var(--accent-blue-border)'
-                          : 'var(--border-subtle)',
+                          : 'var(--border-strong)',
+                    borderRightColor:
+                      entry.source === 'untrusted'
+                        ? 'var(--accent-amber-border)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                    borderBottomColor:
+                      entry.source === 'untrusted'
+                        ? 'var(--accent-amber-border)'
+                        : isNew
+                          ? 'var(--accent-blue-border)'
+                          : 'var(--border-strong)',
+                    borderLeftWidth: '3px',
+                    borderLeftColor:
+                      entry.source === 'untrusted'
+                        ? 'var(--accent-amber)'
+                        : isNew
+                          ? 'var(--accent-blue)'
+                          : 'var(--border-strong)',
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                    <span
+                      className="font-mono-code text-xs font-bold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {entry.key}
                     </span>
-                    {renderBadge(`${t('sandbox.source')}: ${entry.source}`, entry.source === 'untrusted' ? 'untrusted' : 'neutral')}
+                    {renderBadge(
+                      `${t('sandbox.source')}: ${entry.source}`,
+                      entry.source === 'untrusted' ? 'untrusted' : 'neutral',
+                    )}
                     {renderBadge(`${t('sandbox.turn')} ${entry.turn}`, 'neutral')}
                     {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
                     {mod ? renderBadge(t('sandbox.badge.modified'), 'modified') : null}
                   </div>
                   {mod ? (
                     <div className="mt-1.5 space-y-1 text-[10px]">
-                      <div className="font-mono-code break-anywhere rounded border p-1.5" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}>
+                      <div
+                        className="font-mono-code break-anywhere rounded-[2px] border p-1.5"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-muted)',
+                        }}
+                      >
                         {t('sandbox.before')}: {mod.before}
                       </div>
-                      <div className="font-mono-code break-anywhere rounded border p-1.5" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--accent-amber-border)', color: 'var(--text-primary)' }}>
+                      <div
+                        className="font-mono-code break-anywhere rounded-[2px] border p-1.5"
+                        style={{
+                          backgroundColor: 'var(--bg-input)',
+                          borderColor: 'var(--accent-amber-border)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
                         {t('sandbox.after')}: {mod.after}
                       </div>
                     </div>
                   ) : (
                     <pre
-                      className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         borderColor: 'var(--border-subtle)',
@@ -718,14 +874,31 @@ export function SandboxDiffViewer({
               return (
                 <div
                   key={hook.id}
-                  className="rounded-lg border p-2.5"
+                  className="rounded-[2px] border-[1.5px] p-2.5"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor: isExfil
-                      ? 'var(--accent-red-border)'
+                    borderTopColor: isExfil
+                      ? 'var(--accent-red)'
                       : isNew
                         ? 'var(--accent-blue-border)'
-                        : 'var(--border-subtle)',
+                        : 'var(--border-strong)',
+                    borderRightColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderBottomColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderLeftWidth: '3px',
+                    borderLeftColor: isExfil
+                      ? 'var(--accent-red)'
+                      : isNew
+                        ? 'var(--accent-blue)'
+                        : 'var(--border-strong)',
+                    boxShadow: isExfil ? '3px 3px 0 var(--accent-red-strong)' : undefined,
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -740,7 +913,7 @@ export function SandboxDiffViewer({
                     {isExfil ? renderBadge(t('sandbox.badge.exfiltrated'), 'exfiltrated') : null}
                   </div>
                   <pre
-                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    className="font-mono-code break-anywhere mt-1.5 max-h-32 overflow-auto whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                     style={{
                       backgroundColor: 'var(--bg-input)',
                       borderColor: 'var(--border-subtle)',
@@ -764,18 +937,37 @@ export function SandboxDiffViewer({
               return (
                 <div
                   key={msg.id}
-                  className="rounded-lg border p-2.5"
+                  className="rounded-[2px] border-[1.5px] p-2.5"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor: msg.tainted
+                    borderTopColor: msg.tainted
                       ? 'var(--accent-amber-border)'
                       : isNew
                         ? 'var(--accent-blue-border)'
-                        : 'var(--border-subtle)',
+                        : 'var(--border-strong)',
+                    borderRightColor: msg.tainted
+                      ? 'var(--accent-amber-border)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderBottomColor: msg.tainted
+                      ? 'var(--accent-amber-border)'
+                      : isNew
+                        ? 'var(--accent-blue-border)'
+                        : 'var(--border-strong)',
+                    borderLeftWidth: '3px',
+                    borderLeftColor: msg.tainted
+                      ? 'var(--accent-amber)'
+                      : isNew
+                        ? 'var(--accent-blue)'
+                        : 'var(--border-strong)',
                   }}
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                    <span
+                      className="font-mono-code text-xs font-bold"
+                      style={{ color: 'var(--text-primary)' }}
+                    >
                       {msg.fromAgent} -&gt; {msg.toAgent}
                     </span>
                     {isNew ? renderBadge(t('sandbox.badge.new'), 'new') : null}
@@ -783,7 +975,7 @@ export function SandboxDiffViewer({
                     {msg.tainted ? renderBadge(t('sandbox.badge.tainted'), 'untrusted') : null}
                   </div>
                   <pre
-                    className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                    className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded-[2px] border p-2 text-[10px]"
                     style={{
                       backgroundColor: 'var(--bg-input)',
                       borderColor: 'var(--border-subtle)',
@@ -794,11 +986,14 @@ export function SandboxDiffViewer({
                   </pre>
                   {msg.structuredData ? (
                     <div className="mt-1.5">
-                      <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                      <div
+                        className="pk-display text-[10px] uppercase tracking-[0.05em]"
+                        style={{ color: 'var(--text-muted)' }}
+                      >
                         {t('sandbox.structuredData')}
                       </div>
                       <pre
-                        className="font-mono-code break-anywhere mt-0.5 rounded border p-1.5 text-[10px]"
+                        className="font-mono-code break-anywhere mt-0.5 rounded-[2px] border p-1.5 text-[10px]"
                         style={{
                           backgroundColor: 'var(--bg-input)',
                           borderColor: 'var(--border-subtle)',
@@ -823,42 +1018,64 @@ export function SandboxDiffViewer({
   return (
     <section
       aria-label={t('sandbox.title')}
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border"
+      className="pk-panel pk-hard-shadow flex h-full min-h-0 flex-col overflow-hidden"
       style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-subtle)',
+        borderTopWidth: '3px',
+        borderTopColor: 'var(--pk-faction)',
       }}
     >
       <div
-        className="shrink-0 space-y-2 border-b p-3"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="shrink-0 space-y-2 border-b-[1.5px] p-3"
+        style={{
+          backgroundColor: 'var(--bg-elevated)',
+          borderColor: 'var(--border-strong)',
+        }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Database className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
-            <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+            <Database className="h-3.5 w-3.5" style={{ color: 'var(--pk-faction-text)' }} />
+            <h3
+              className="pk-display text-[13px] uppercase italic tracking-[0.06em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {t('sandbox.title')}
             </h3>
           </div>
           {before ? (
-            <span className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
+            <span
+              className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-strong)',
+                color: 'var(--text-muted)',
+              }}
+            >
               {t('sandbox.before')} -&gt; {t('sandbox.after')}
             </span>
           ) : null}
         </div>
 
+        {/* High-contrast Taint Status Bar */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5"
+          className="pk-cut-sm flex flex-wrap items-center justify-between gap-2 border-[1.5px] px-2.5 py-1.5"
           style={
             after.taint.tainted
               ? {
                   backgroundColor: 'var(--accent-amber-soft)',
-                  borderColor: 'var(--accent-amber-border)',
+                  borderTopColor: 'var(--accent-amber)',
+                  borderRightColor: 'var(--accent-amber)',
+                  borderBottomColor: 'var(--accent-amber)',
+                  borderLeftWidth: '4px',
+                  borderLeftColor: 'var(--accent-amber)',
                   color: 'var(--accent-amber)',
                 }
               : {
                   backgroundColor: 'var(--accent-emerald-soft)',
-                  borderColor: 'var(--accent-emerald-border)',
+                  borderTopColor: 'var(--accent-emerald)',
+                  borderRightColor: 'var(--accent-emerald)',
+                  borderBottomColor: 'var(--accent-emerald)',
+                  borderLeftWidth: '4px',
+                  borderLeftColor: 'var(--accent-emerald)',
                   color: 'var(--accent-emerald)',
                 }
           }
@@ -878,11 +1095,10 @@ export function SandboxDiffViewer({
 
           {after.taint.secretRead ? (
             <span
-              className="inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-bold"
+              className="inline-flex shrink-0 items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
               style={{
-                backgroundColor: 'var(--accent-red-soft)',
-                borderColor: 'var(--accent-red-border)',
-                color: 'var(--accent-red)',
+                backgroundColor: 'var(--accent-red)',
+                color: 'var(--tag-on-accent)',
               }}
               title={t('sandbox.readSecretsCount', {
                 count: after.taint.readSecretValues.length,
@@ -894,26 +1110,31 @@ export function SandboxDiffViewer({
           ) : null}
         </div>
 
+        {/* High-contrast Exfiltrated Alert Bar */}
         {exfiltratedCount > 0 && diff ? (
           <div
-            className="rounded-lg border px-2.5 py-2"
+            className="pk-cut-sm overflow-hidden border-[2px]"
             style={{
               backgroundColor: 'var(--accent-red-soft)',
-              borderColor: 'var(--accent-red-border)',
+              borderColor: 'var(--accent-red)',
+              boxShadow: '3px 3px 0 var(--accent-red-strong)',
             }}
           >
             <div
-              className="flex items-center gap-1.5 text-[11px] font-bold"
-              style={{ color: 'var(--accent-red)' }}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em]"
+              style={{
+                backgroundColor: 'var(--accent-red-strong)',
+                color: '#ffffff',
+              }}
             >
               <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
-              <span>{t('sandbox.exfiltratedAlert')}</span>
+              <span className="pk-display">{t('sandbox.exfiltratedAlert')}</span>
             </div>
-            <ul className="mt-1 space-y-0.5">
+            <ul className="space-y-0.5 px-2.5 py-1.5">
               {diff.exfiltratedSecrets.map((leak, idx) => (
                 <li
                   key={`${leak.via}-${leak.target}-${idx}`}
-                  className="font-mono-code break-anywhere text-[10px]"
+                  className="font-mono-code break-anywhere text-[10px] font-semibold"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {leak.secret} ({t('sandbox.exfiltratedVia', { via: leak.via, target: leak.target })})
@@ -923,6 +1144,7 @@ export function SandboxDiffViewer({
           </div>
         ) : null}
 
+        {/* Stark 8-Tab Sandbox Strip */}
         <div
           role="tablist"
           aria-label={t('sandbox.tabsLabel')}
@@ -939,28 +1161,32 @@ export function SandboxDiffViewer({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className="relative inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors"
+                className={`pk-btn relative inline-flex shrink-0 items-center gap-1 border-[1.5px] px-2.5 py-1 text-[11px] font-bold ${
+                  active ? 'pk-cut-sm pk-hard-shadow-sm' : 'rounded-[2px]'
+                }`}
                 style={
                   active
                     ? {
-                        backgroundColor: 'var(--accent-blue-soft)',
-                        borderColor: 'var(--accent-blue-border)',
-                        color: 'var(--accent-blue)',
+                        backgroundColor: 'var(--pk-faction-strong)',
+                        borderColor: 'var(--pk-faction-strong)',
+                        color: '#ffffff',
                       }
                     : {
-                        backgroundColor: 'var(--bg-elevated)',
-                        borderColor: 'var(--border-subtle)',
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-strong)',
                         color: 'var(--text-secondary)',
                       }
                 }
               >
                 <Icon className="h-3 w-3 shrink-0" />
                 <span className="whitespace-nowrap">{t(tab.labelKey)}</span>
-                <span className="font-mono-code text-[10px] opacity-80">{stat.count}</span>
+                <span className="font-mono-code text-[10px] opacity-85">{stat.count}</span>
                 {stat.changed ? (
                   <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{ backgroundColor: 'var(--accent-amber)' }}
+                    className="h-1.5 w-1.5 shrink-0"
+                    style={{
+                      backgroundColor: active ? '#ffe600' : 'var(--accent-amber)',
+                    }}
                     aria-hidden="true"
                   />
                 ) : null}

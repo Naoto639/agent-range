@@ -189,8 +189,8 @@ export const EN_MESSAGES: Record<I18nKey, string> = {
 
   'inspector.tabsLabel': 'Inspector panel tabs',
   'inspector.tabGraph': 'Attack Graph',
-  'inspector.tabTrace': 'Trace Timeline',
-  'inspector.tabSandbox': 'Sandbox State & Diff',
+  'inspector.tabTrace': 'Trace',
+  'inspector.tabSandbox': 'Sandbox Diff',
   'inspector.liveStreaming': 'Streaming live',
 
   'graph.title': 'Attack Chain Graph',

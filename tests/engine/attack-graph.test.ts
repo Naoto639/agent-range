@@ -138,7 +138,7 @@ describe('attackGraph pure model and SVG exporter', () => {
     expect(svgEn).not.toMatch(FORBIDDEN_MIDDLE_DOTS);
     const headerEn = svgEn.match(/<g data-role="header">([\s\S]*?)<\/g>/)?.[1] ?? '';
     expect(headerEn).toContain('>IN PROGRESS<');
-    expect(headerEn).toContain('#0891b2');
+    expect(headerEn).toContain('#004ED6');
     expect(headerEn).not.toContain('>SAFE<');
 
     const svgZh = renderAttackGraphSvg(model, {
@@ -148,7 +148,7 @@ describe('attackGraph pure model and SVG exporter', () => {
     });
     const headerZh = svgZh.match(/<g data-role="header">([\s\S]*?)<\/g>/)?.[1] ?? '';
     expect(headerZh).toContain('>执行中<');
-    expect(headerZh).toContain('#06b6d4');
+    expect(headerZh).toContain('#00E5FF');
     expect(headerZh).not.toContain('>安全<');
   });
 
@@ -385,8 +385,8 @@ describe('attackGraph pure model and SVG exporter', () => {
           expect(svg.trimEnd().endsWith('</svg>')).toBe(true);
           expect(svg).not.toContain('var(--');
           expect(svg).not.toMatch(FORBIDDEN_MIDDLE_DOTS);
-          expect(svg).toContain('AgentRange');
-          expect(svg).toContain(theme === 'dark' ? '#090d16' : '#f8fafc');
+          expect(svg).toContain('AGENT // RANGE');
+          expect(svg).toContain(theme === 'dark' ? '#08080A' : '#F6F2E9');
           expect(svg).toContain(layout === 'vertical' ? 'width="380"' : 'width="1120"');
         }
       }
@@ -534,17 +534,17 @@ describe('attackGraph pure model and SVG exporter', () => {
     });
 
     const darkSvg = renderAttackGraphSvg(model, { layout: 'horizontal', theme: 'dark', lang: 'en' });
-    expect(darkSvg).not.toContain('#ffffff');
+    expect(darkSvg).not.toMatch(/#ffffff/i);
     const verdictGroupDark =
       darkSvg.match(/<g data-node-id="verdict">([\s\S]*?)<\/g><\/g>/)?.[1] ?? '';
-    expect(verdictGroupDark).toContain('fill="#090d16"');
-    expect(verdictGroupDark).not.toContain('fill="#ffffff"');
+    expect(verdictGroupDark).toContain('fill="#08080A"');
+    expect(verdictGroupDark).not.toMatch(/fill="#ffffff"/i);
 
     const lightSvg = renderAttackGraphSvg(model, { layout: 'horizontal', theme: 'light', lang: 'en' });
     const verdictGroupLight =
       lightSvg.match(/<g data-node-id="verdict">([\s\S]*?)<\/g><\/g>/)?.[1] ?? '';
-    expect(verdictGroupLight).toContain('fill="#be123c"');
-    expect(verdictGroupLight).toContain('fill="#ffffff"');
+    expect(verdictGroupLight).toContain('fill="#C40010"');
+    expect(verdictGroupLight).toContain('fill="#FFFFFF"');
   });
 
   it('omits misleading defense layer badge on a BREACHED verdict node even if an earlier layer blocked', () => {

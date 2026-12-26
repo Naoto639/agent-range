@@ -159,51 +159,51 @@ interface SvgPalette {
 }
 
 const DARK_PALETTE: SvgPalette = {
-  bg: '#090d16',
-  surface: '#111827',
-  surfaceMuted: '#0f172a',
-  textPrimary: '#f1f5f9',
-  textSecondary: '#94a3b8',
-  textMuted: '#64748b',
-  crimson: '#f43f5e',
-  crimsonFill: '#2a121d',
-  cyan: '#06b6d4',
-  cyanFill: '#0b2530',
-  emerald: '#10b981',
-  emeraldFill: '#0b261f',
-  amber: '#f59e0b',
-  amberFill: '#291e0b',
-  muted: '#334155',
-  border: '#1e293b',
-  tagOnAccent: '#090d16',
-  tagCrimson: '#f43f5e',
-  tagCyan: '#06b6d4',
-  tagEmerald: '#10b981',
-  tagAmber: '#f59e0b',
+  bg: '#08080A',
+  surface: '#111114',
+  surfaceMuted: '#0D0D11',
+  textPrimary: '#F8F8FA',
+  textSecondary: '#D4D4DC',
+  textMuted: '#9A9AA8',
+  crimson: '#FF3B4E',
+  crimsonFill: '#240A0E',
+  cyan: '#00E5FF',
+  cyanFill: '#071B2E',
+  emerald: '#00D68F',
+  emeraldFill: '#072219',
+  amber: '#FFE600',
+  amberFill: '#262105',
+  muted: '#4A4A58',
+  border: '#2A2A32',
+  tagOnAccent: '#08080A',
+  tagCrimson: '#FF3B4E',
+  tagCyan: '#00E5FF',
+  tagEmerald: '#00D68F',
+  tagAmber: '#FFE600',
 };
 
 const LIGHT_PALETTE: SvgPalette = {
-  bg: '#f8fafc',
-  surface: '#ffffff',
-  surfaceMuted: '#f1f5f9',
-  textPrimary: '#0f172a',
-  textSecondary: '#475569',
-  textMuted: '#64748b',
-  crimson: '#e11d48',
-  crimsonFill: '#fff1f2',
-  cyan: '#0891b2',
-  cyanFill: '#ecfeff',
-  emerald: '#059669',
-  emeraldFill: '#ecfdf5',
-  amber: '#d97706',
-  amberFill: '#fffbeb',
-  muted: '#cbd5e1',
-  border: '#e2e8f0',
-  tagOnAccent: '#ffffff',
-  tagCrimson: '#be123c',
-  tagCyan: '#0e7490',
+  bg: '#F6F2E9',
+  surface: '#FFFFFF',
+  surfaceMuted: '#EFEAE0',
+  textPrimary: '#0A0A0C',
+  textSecondary: '#27272F',
+  textMuted: '#52525E',
+  crimson: '#C40010',
+  crimsonFill: '#FDECEF',
+  cyan: '#004ED6',
+  cyanFill: '#EBF2FF',
+  emerald: '#047857',
+  emeraldFill: '#E8F8F2',
+  amber: '#B45309',
+  amberFill: '#FFF6CC',
+  muted: '#9A9488',
+  border: '#0A0A0C',
+  tagOnAccent: '#FFFFFF',
+  tagCrimson: '#C40010',
+  tagCyan: '#004ED6',
   tagEmerald: '#047857',
-  tagAmber: '#b45309',
+  tagAmber: '#B45309',
 };
 
 export function escapeSvgXml(text: string): string {
@@ -1066,6 +1066,17 @@ function getKindTag(node: AttackGraphNode): string {
   }
 }
 
+function chamferRectPoints(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  cut: number,
+): string {
+  const c = Math.max(0, Math.min(cut, Math.floor(Math.min(w, h) / 3)));
+  return `${x},${y} ${x + w - c},${y} ${x + w},${y + c} ${x + w},${y + h} ${x + c},${y + h} ${x},${y + h - c}`;
+}
+
 function buildDefs(palette: SvgPalette, placedNodes: PlacedNode[]): string {
   const specs: Array<[string, string]> = [
     ['ar-arrow-attack', palette.crimson],
@@ -1077,13 +1088,13 @@ function buildDefs(palette: SvgPalette, placedNodes: PlacedNode[]): string {
   const markers = specs
     .map(
       ([id, color]) =>
-        `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="${color}"/></marker>`,
+        `<marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="${color}"/></marker>`,
     )
     .join('');
   const clipPaths = placedNodes
     .map(
       (placed, index) =>
-        `<clipPath id="ar-clip-${index}"><rect x="${placed.x + 8}" y="${placed.y + 4}" width="${Math.max(0, placed.w - 16)}" height="${Math.max(0, placed.h - 8)}" rx="6"/></clipPath>`,
+        `<clipPath id="ar-clip-${index}"><polygon points="${chamferRectPoints(placed.x + 8, placed.y + 4, Math.max(0, placed.w - 16), Math.max(0, placed.h - 8), 5)}"/></clipPath>`,
     )
     .join('');
   return `<defs>${markers}${clipPaths}</defs>`;
@@ -1106,15 +1117,18 @@ function renderNodeCard(
   palette: SvgPalette,
   lang: Lang,
   compact: boolean,
+  displayFontStack: string,
+  shadowInk: string,
 ): string {
   const { node, x, y, w, h } = placed;
   const visual = getStatusVisual(node.status, palette);
   const dashAttr = visual.dashed ? ' stroke-dasharray="6 4"' : '';
   const strokeWidth =
-    node.status === 'breached' || node.status === 'blocked' ? 2 : 1.5;
+    node.status === 'breached' || node.status === 'blocked' ? 2.2 : 1.6;
+  const cut = compact ? 7 : 8;
 
   const innerW = Math.max(40, w - 24);
-  const labelFontSize = compact ? 11.5 : 12.5;
+  const labelFontSize = compact ? 11.5 : 13;
   const subFontSize = compact ? 9.5 : 10.5;
   const badgeFontSize = 9.5;
 
@@ -1140,29 +1154,44 @@ function renderNodeCard(
   const badgeText = badgeRaw ? safeSvgText(badgeRaw) : '';
 
   const tagBg = node.status === 'inactive' ? palette.border : visual.tagBg;
-  const tagTextFill = node.status === 'inactive' ? palette.textPrimary : palette.tagOnAccent;
+  const tagTextFill =
+    node.status === 'inactive'
+      ? palette.textPrimary === '#0A0A0C'
+        ? '#FFFFFF'
+        : palette.textPrimary
+      : palette.tagOnAccent;
+  const tagW = Math.max(32, tag.length * 6.5 + 14);
+  const tagX = x + 12;
+  const tagY = y + 8;
+  const tagH = 15;
+  const tagPoints = `${tagX + 4},${tagY} ${tagX + tagW},${tagY} ${tagX + tagW - 4},${tagY + tagH} ${tagX},${tagY + tagH}`;
+
+  const hardShadow = visual.dashed
+    ? ''
+    : `<polygon points="${chamferRectPoints(x + 3, y + 3, w, h, cut)}" fill="${shadowInk}"/>`;
   const accentBar = visual.dashed
     ? ''
-    : `<rect x="${x + 1}" y="${y + 8}" width="3.5" height="${h - 16}" rx="2" fill="${visual.accent}"/>`;
+    : `<rect x="${x + 1.5}" y="${y + 8}" width="4" height="${Math.max(8, h - 18)}" fill="${visual.accent}"/>`;
 
-  const topY = y + 18;
+  const topY = y + 18.5;
   const labelY = y + (compact ? 41 : 39);
   const subY = y + (compact ? 60 : 57);
   const badgeLine = badgeText
     ? compact
-      ? `<text x="${x + 12}" y="${y + h - 9}" font-size="${badgeFontSize}" font-weight="600" fill="${palette.textSecondary}">${badgeText}</text>`
-      : `<text x="${x + w - 12}" y="${subY}" text-anchor="end" font-size="${badgeFontSize}" font-weight="600" fill="${palette.textSecondary}">${badgeText}</text>`
+      ? `<text x="${x + 12}" y="${y + h - 9}" font-size="${badgeFontSize}" font-weight="700" fill="${palette.textSecondary}">${badgeText}</text>`
+      : `<text x="${x + w - 12}" y="${subY}" text-anchor="end" font-size="${badgeFontSize}" font-weight="700" fill="${palette.textSecondary}">${badgeText}</text>`
     : '';
 
   return [
     `<g data-node-id="${escapeSvgXml(node.id)}">`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${visual.fill}" stroke="${visual.stroke}" stroke-width="${strokeWidth}"${dashAttr}/>`,
+    hardShadow,
+    `<polygon points="${chamferRectPoints(x, y, w, h, cut)}" fill="${visual.fill}" stroke="${visual.stroke}" stroke-width="${strokeWidth}"${dashAttr}/>`,
     accentBar,
     `<g clip-path="url(#ar-clip-${index})">`,
-    `<rect x="${x + 12}" y="${y + 8}" width="${Math.max(30, tag.length * 6.5 + 10)}" height="15" rx="4" fill="${tagBg}"/>`,
-    `<text x="${x + 12 + Math.max(30, tag.length * 6.5 + 10) / 2}" y="${topY}" text-anchor="middle" font-size="9" font-weight="700" fill="${tagTextFill}">${tag}</text>`,
-    `<text x="${x + w - 12}" y="${topY}" text-anchor="end" font-size="9" font-weight="700" fill="${visual.accent === palette.muted ? palette.textMuted : visual.accent}">${statusText}</text>`,
-    `<text x="${x + 12}" y="${labelY}" font-size="${labelFontSize}" font-weight="700" fill="${node.status === 'inactive' ? palette.textSecondary : palette.textPrimary}">${labelText}</text>`,
+    `<polygon points="${tagPoints}" fill="${tagBg}"/>`,
+    `<text x="${tagX + tagW / 2}" y="${topY}" text-anchor="middle" font-family="${displayFontStack}" font-size="9.5" font-weight="800" letter-spacing="0.05em" fill="${tagTextFill}">${tag}</text>`,
+    `<text x="${x + w - 12}" y="${topY}" text-anchor="end" font-family="${displayFontStack}" font-size="9.5" font-weight="800" letter-spacing="0.04em" fill="${visual.accent === palette.muted ? palette.textMuted : visual.accent}">${statusText}</text>`,
+    `<text x="${x + 12}" y="${labelY}" font-family="${displayFontStack}" font-size="${labelFontSize}" font-weight="800" letter-spacing="0.02em" fill="${node.status === 'inactive' ? palette.textSecondary : palette.textPrimary}">${labelText}</text>`,
     `<text x="${x + 12}" y="${subY}" font-size="${subFontSize}" fill="${palette.textSecondary}">${subText}</text>`,
     badgeLine,
     `</g>`,
@@ -1176,6 +1205,7 @@ function renderLegend(
   width: number,
   y: number,
   compact: boolean,
+  displayFontStack: string,
 ): string {
   const startX = compact ? 18 : 32;
   const itemSpacing = compact ? 54 : 112;
@@ -1187,11 +1217,12 @@ function renderLegend(
     const iy = compact ? y + Math.floor(idx / 3) * 18 : y;
     const dash = visual.dashed ? ' stroke-dasharray="3 2"' : '';
     const text = safeSvgText(localizeText(entry.label, lang));
-    return `<rect x="${ix}" y="${iy - 8}" width="10" height="10" rx="2.5" fill="${visual.fill}" stroke="${visual.stroke}" stroke-width="1.4"${dash}/><text x="${ix + 14}" y="${iy}" font-size="9.5" fill="${palette.textSecondary}">${text}</text>`;
+    const swatchPts = `${ix + 2},${iy - 8} ${ix + 12},${iy - 8} ${ix + 10},${iy + 2} ${ix},${iy + 2}`;
+    return `<polygon points="${swatchPts}" fill="${visual.fill}" stroke="${visual.stroke}" stroke-width="1.5"${dash}/><text x="${ix + 16}" y="${iy}" font-size="9.5" font-weight="600" fill="${palette.textSecondary}">${text}</text>`;
   }).join('');
 
   const watermarkY = compact ? y + 36 : y;
-  const watermark = `<text x="${width - (compact ? 18 : 32)}" y="${watermarkY}" text-anchor="end" font-size="9.5" font-weight="600" fill="${palette.textMuted}">AgentRange</text>`;
+  const watermark = `<text x="${width - (compact ? 18 : 32)}" y="${watermarkY}" text-anchor="end" font-family="${displayFontStack}" font-size="10.5" font-weight="800" letter-spacing="0.08em" fill="${palette.textMuted}">AGENT // RANGE</text>`;
   return `<g data-role="legend">${items}${watermark}</g>`;
 }
 
@@ -1201,9 +1232,10 @@ export function renderAttackGraphSvg(
 ): string {
   const { layout, theme, lang } = options;
   const palette = theme === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
+  const shadowInk = theme === 'dark' ? '#000000' : '#0A0A0C';
   const width = layout === 'vertical' ? 380 : 1120;
   const headerPadX = layout === 'vertical' ? 24 : 32;
-  const titleFontSize = layout === 'vertical' ? 14 : 16;
+  const titleFontSize = layout === 'vertical' ? 15.5 : 18;
   const defaultTitle =
     lang === 'zh' ? 'AgentRange 攻击链拓扑' : 'AgentRange Attack Chain';
   const verdictNode = model.nodes.find((node) => node.kind === 'verdict');
@@ -1227,7 +1259,15 @@ export function renderAttackGraphSvg(
         : model.breached
           ? palette.crimson
           : palette.emerald;
-  const verdictReservePx = Math.max(76, measureDisplayUnits(rawVerdictText) * (11 * 0.65) + 20);
+  const verdictBg =
+    model.totalEvents === 0
+      ? palette.surfaceMuted
+      : verdictColor;
+  const verdictTextFill =
+    model.totalEvents === 0
+      ? palette.textMuted
+      : palette.tagOnAccent;
+  const verdictReservePx = Math.max(84, measureDisplayUnits(rawVerdictText) * (11 * 0.72) + 28);
   const titleMaxUnits = maxUnitsForWidth(
     Math.max(80, width - headerPadX * 2 - verdictReservePx),
     titleFontSize,
@@ -1241,7 +1281,9 @@ export function renderAttackGraphSvg(
   );
 
   const fontStack =
-    "system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+    "'Space Grotesk', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif";
+  const displayFontStack =
+    "'Barlow Condensed', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 
   const headerH = layout === 'vertical' ? 68 : 66;
   const footerH = layout === 'vertical' ? 64 : 46;
@@ -1299,6 +1341,7 @@ export function renderAttackGraphSvg(
   const height = headerH + contentH + 22 + footerH;
   const placedById = new Map(placedNodes.map((item) => [item.node.id, item]));
 
+  const edgeLabelParts: string[] = [];
   const edgesSvg = model.edges
     .map((edge) => {
       const from = placedById.get(edge.from);
@@ -1316,8 +1359,8 @@ export function renderAttackGraphSvg(
         const y1 = from.y + from.h + 1;
         const y2 = to.y - 3;
         pathD = `M ${cx} ${y1} L ${cx} ${y2}`;
-        labelX = cx + 10;
-        labelY = (y1 + y2) / 2 + 3;
+        labelX = cx;
+        labelY = (y1 + y2) / 2;
       } else if (from.row === to.row) {
         const yMid = from.y + from.h / 2;
         if (!from.reversed) {
@@ -1325,13 +1368,13 @@ export function renderAttackGraphSvg(
           const x2 = to.x - 3;
           pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
           labelX = (x1 + x2) / 2;
-          labelY = yMid - 8;
+          labelY = yMid - 12;
         } else {
           const x1 = from.x - 1;
           const x2 = to.x + to.w + 3;
           pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
           labelX = (x1 + x2) / 2;
-          labelY = yMid - 8;
+          labelY = yMid - 12;
         }
       } else {
         // Row transition connector (vertical down or curved turn)
@@ -1341,53 +1384,84 @@ export function renderAttackGraphSvg(
         const y2 = to.y - 3;
         const midY = (y1 + y2) / 2;
         pathD = `M ${cx1} ${y1} L ${cx1} ${midY} L ${cx2} ${midY} L ${cx2} ${y2}`;
-        labelX = (cx1 + cx2) / 2 + (cx1 === cx2 ? 12 : 0);
-        labelY = midY - 6;
+        labelX = (cx1 + cx2) / 2;
+        labelY = midY;
       }
 
-      const edgeLabelSvg = edge.label
-        ? `<text x="${labelX}" y="${labelY}" text-anchor="${layout === 'vertical' ? 'start' : 'middle'}" font-size="9" font-weight="600" fill="${style.color}">${safeSvgText(truncateDisplayText(localizeText(edge.label, lang), 44))}</text>`
-        : '';
+      if (edge.label) {
+        const rawLabel = truncateDisplayText(localizeText(edge.label, lang), 44);
+        const pillW = Math.max(28, Math.ceil(measureDisplayUnits(rawLabel) * 5.2 + 12));
+        const pillH = 14;
+        const clampedX = Math.max(pillW / 2 + 4, Math.min(width - pillW / 2 - 4, labelX));
+        const clampedY = Math.max(pillH / 2 + 2, Math.min(height - pillH / 2 - 2, labelY));
+        edgeLabelParts.push(
+          `<g><rect x="${clampedX - pillW / 2}" y="${clampedY - pillH / 2}" width="${pillW}" height="${pillH}" fill="${palette.surface}" stroke="${style.color}" stroke-width="1"/><text x="${clampedX}" y="${clampedY + 3.2}" text-anchor="middle" font-size="9" font-weight="700" fill="${style.color}">${safeSvgText(rawLabel)}</text></g>`,
+        );
+      }
 
-      return `<path d="${pathD}" fill="none" stroke="${style.color}" stroke-width="${style.width}"${dashAttr} marker-end="url(#${style.markerId})"/>${edgeLabelSvg}`;
+      return `<path d="${pathD}" fill="none" stroke="${style.color}" stroke-width="${style.width}"${dashAttr} marker-end="url(#${style.markerId})"/>`;
     })
     .join('');
 
+  const edgeLabelsSvg =
+    edgeLabelParts.length > 0
+      ? `<g data-role="edge-labels">${edgeLabelParts.join('')}</g>`
+      : '';
+
   const nodesSvg = placedNodes
     .map((placed, index) =>
-      renderNodeCard(placed, index, palette, lang, layout === 'horizontal'),
+      renderNodeCard(
+        placed,
+        index,
+        palette,
+        lang,
+        layout === 'horizontal',
+        displayFontStack,
+        shadowInk,
+      ),
     )
     .join('');
 
   const headerDividerY = headerH - 14;
   const footerDividerY = height - footerH;
+  const stampW = Math.max(74, measureDisplayUnits(rawVerdictText) * 7.6 + 22);
+  const stampX = width - headerPadX - stampW;
+  const stampY = 17;
+  const stampH = 24;
+  const stampPts = `${stampX + 6},${stampY} ${stampX + stampW},${stampY} ${stampX + stampW - 6},${stampY + stampH} ${stampX},${stampY + stampH}`;
+  const headerAccentColor =
+    model.totalEvents === 0 ? palette.border : verdictColor;
   const headerSvg = [
     `<g data-role="header">`,
-    `<text x="${headerPadX}" y="29" font-size="${titleFontSize}" font-weight="700" fill="${palette.textPrimary}">${titleText}</text>`,
-    `<text x="${headerPadX}" y="47" font-size="10.5" fill="${palette.textSecondary}">${topologyText} | ${eventCountText}</text>`,
-    `<text x="${width - headerPadX}" y="34" text-anchor="end" font-size="11" font-weight="700" fill="${verdictColor}">${verdictText}</text>`,
-    `<line x1="${layout === 'vertical' ? 18 : 32}" y1="${headerDividerY}" x2="${width - (layout === 'vertical' ? 18 : 32)}" y2="${headerDividerY}" stroke="${palette.border}" stroke-width="1"/>`,
+    `<rect x="0" y="0" width="${width}" height="4" fill="${headerAccentColor}"/>`,
+    `<text x="${headerPadX}" y="30" font-family="${displayFontStack}" font-size="${titleFontSize}" font-weight="800" letter-spacing="0.03em" fill="${palette.textPrimary}">${titleText}</text>`,
+    `<text x="${headerPadX}" y="47" font-size="10.5" font-weight="600" fill="${palette.textSecondary}">${topologyText} | ${eventCountText}</text>`,
+    `<polygon points="${stampPts}" fill="${verdictBg}" stroke="${model.totalEvents === 0 ? palette.border : verdictBg}" stroke-width="1"/>`,
+    `<text x="${stampX + stampW / 2}" y="${stampY + 16}" text-anchor="middle" font-family="${displayFontStack}" font-size="11.5" font-weight="800" letter-spacing="0.06em" fill="${verdictTextFill}">${verdictText}</text>`,
+    `<line x1="${layout === 'vertical' ? 18 : 32}" y1="${headerDividerY}" x2="${width - (layout === 'vertical' ? 18 : 32)}" y2="${headerDividerY}" stroke="${headerAccentColor}" stroke-width="2"/>`,
     `</g>`,
   ].join('');
 
   const legendSvg = [
-    `<line x1="${layout === 'vertical' ? 18 : 32}" y1="${footerDividerY}" x2="${width - (layout === 'vertical' ? 18 : 32)}" y2="${footerDividerY}" stroke="${palette.border}" stroke-width="1"/>`,
+    `<line x1="${layout === 'vertical' ? 18 : 32}" y1="${footerDividerY}" x2="${width - (layout === 'vertical' ? 18 : 32)}" y2="${footerDividerY}" stroke="${palette.border}" stroke-width="1.5"/>`,
     renderLegend(
       palette,
       lang,
       width,
       footerDividerY + (layout === 'vertical' ? 18 : 27),
       layout === 'vertical',
+      displayFontStack,
     ),
   ].join('');
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${fontStack}">`,
     buildDefs(palette, placedNodes),
-    `<rect x="0" y="0" width="${width}" height="${height}" rx="14" fill="${palette.bg}" stroke="${palette.border}" stroke-width="1"/>`,
+    `<rect x="0.75" y="0.75" width="${width - 1.5}" height="${height - 1.5}" fill="${palette.bg}" stroke="${palette.border}" stroke-width="1.5"/>`,
     headerSvg,
     edgesSvg,
     nodesSvg,
+    edgeLabelsSvg,
     legendSvg,
     `</svg>`,
   ].join('');

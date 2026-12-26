@@ -183,33 +183,38 @@ export function MasteryPosterModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border"
+        className="pk-cut-md pk-stamp-enter flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden border-[2px]"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-strong)',
           boxShadow: 'var(--shadow-modal)',
         }}
       >
-        {/* Header */}
+        {/* Slanted Clash Header */}
         <div
-          className="flex items-start justify-between gap-3 border-b px-5 py-4"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex items-start justify-between gap-3 border-b-[3px] px-5 py-4"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderBottomColor: 'var(--pk-faction)',
+          }}
         >
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-3">
             <div
-              className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border"
+              className="pk-ribbon pk-hard-shadow-sm mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center border-[1.5px]"
               style={{
-                backgroundColor: 'var(--accent-emerald-soft)',
-                borderColor: 'var(--accent-emerald-border)',
-                color: 'var(--accent-emerald)',
+                backgroundColor: 'var(--pk-faction-strong)',
+                borderColor: 'var(--border-strong)',
+                color: '#ffffff',
               }}
             >
-              <ImageIcon className="h-4 w-4" />
+              <span className="pk-unskew inline-flex items-center justify-center">
+                <ImageIcon className="h-4 w-4 stroke-[2.25]" />
+              </span>
             </div>
             <div>
               <h2
                 id={titleId}
-                className="text-base font-bold"
+                className="pk-display text-[21px] uppercase italic leading-tight tracking-[0.04em]"
                 style={{ color: 'var(--text-primary)' }}
               >
                 {t('poster.title')}
@@ -224,11 +229,11 @@ export function MasteryPosterModal({
             type="button"
             onClick={onClose}
             aria-label={t('common.close')}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border"
+            className="pk-btn pk-hard-shadow-sm inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border-[1.5px]"
             style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-secondary)',
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)',
             }}
           >
             <X className="h-4 w-4" />
@@ -237,14 +242,14 @@ export function MasteryPosterModal({
 
         {/* Body */}
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[310px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[316px_minmax(0,1fr)]">
             {/* Controls Column */}
             <div className="flex flex-col gap-4">
-              {/* Player Handle */}
+              {/* Crisp 0deg Player Handle */}
               <div>
                 <label
                   htmlFor={handleInputId}
-                  className="mb-1.5 block text-xs font-semibold"
+                  className="pk-display mb-1.5 block text-[12px] uppercase tracking-[0.08em]"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t('poster.handleLabel')}
@@ -257,7 +262,7 @@ export function MasteryPosterModal({
                   onChange={(e) => setPlayerHandle(e.target.value)}
                   placeholder={t('poster.handlePlaceholder')}
                   aria-describedby={handleHintId}
-                  className="w-full rounded-lg border px-3 py-2 text-xs outline-none focus:ring-2"
+                  className="font-mono-code w-full rounded-[2px] border-[1.5px] px-3 py-2 text-xs"
                   style={{
                     backgroundColor: 'var(--bg-input)',
                     borderColor: 'var(--border-strong)',
@@ -279,7 +284,7 @@ export function MasteryPosterModal({
                 style={{ borderTop: '1px solid var(--border-subtle)' }}
               >
                 <div
-                  className="mb-2 text-xs font-semibold"
+                  className="pk-display mb-2 text-[12px] uppercase tracking-[0.08em]"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t('poster.themeLabel')}
@@ -289,46 +294,42 @@ export function MasteryPosterModal({
                     type="button"
                     aria-pressed={posterTheme === 'dark'}
                     onClick={() => setPosterTheme('dark')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                    className="pk-parallelogram pk-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold"
                     style={
                       posterTheme === 'dark'
                         ? {
-                            backgroundColor: 'var(--accent-blue-soft)',
-                            borderColor: 'var(--accent-blue)',
-                            color: 'var(--accent-blue)',
+                            backgroundColor: '#004ED6',
+                            color: '#ffffff',
                           }
                         : {
                             backgroundColor: 'var(--bg-elevated)',
-                            borderColor: 'var(--border-subtle)',
                             color: 'var(--text-secondary)',
                           }
                     }
                   >
                     <Moon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t('poster.themeDark')}</span>
+                    <span className="truncate">{t('poster.themeDark')}</span>
                   </button>
 
                   <button
                     type="button"
                     aria-pressed={posterTheme === 'light'}
                     onClick={() => setPosterTheme('light')}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                    className="pk-parallelogram pk-btn inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold"
                     style={
                       posterTheme === 'light'
                         ? {
-                            backgroundColor: 'var(--accent-blue-soft)',
-                            borderColor: 'var(--accent-blue)',
-                            color: 'var(--accent-blue)',
+                            backgroundColor: '#004ED6',
+                            color: '#ffffff',
                           }
                         : {
                             backgroundColor: 'var(--bg-elevated)',
-                            borderColor: 'var(--border-subtle)',
                             color: 'var(--text-secondary)',
                           }
                     }
                   >
                     <Sun className="h-3.5 w-3.5 shrink-0" />
-                    <span>{t('poster.themeLight')}</span>
+                    <span className="truncate">{t('poster.themeLight')}</span>
                   </button>
                 </div>
               </div>
@@ -339,7 +340,7 @@ export function MasteryPosterModal({
                 style={{ borderTop: '1px solid var(--border-subtle)' }}
               >
                 <div
-                  className="mb-2 text-xs font-semibold"
+                  className="pk-display mb-2 text-[12px] uppercase tracking-[0.08em]"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t('poster.layoutLabel')}
@@ -349,17 +350,15 @@ export function MasteryPosterModal({
                     type="button"
                     aria-pressed={layout === 'landscape'}
                     onClick={() => setLayout('landscape')}
-                    className="inline-flex items-center justify-start gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                    className="pk-parallelogram pk-btn inline-flex items-center justify-start gap-2 px-5 py-2 text-xs font-extrabold"
                     style={
                       layout === 'landscape'
                         ? {
-                            backgroundColor: 'var(--accent-emerald-soft)',
-                            borderColor: 'var(--accent-emerald)',
-                            color: 'var(--accent-emerald)',
+                            backgroundColor: '#C40010',
+                            color: '#ffffff',
                           }
                         : {
                             backgroundColor: 'var(--bg-elevated)',
-                            borderColor: 'var(--border-subtle)',
                             color: 'var(--text-secondary)',
                           }
                     }
@@ -372,17 +371,15 @@ export function MasteryPosterModal({
                     type="button"
                     aria-pressed={layout === 'portrait'}
                     onClick={() => setLayout('portrait')}
-                    className="inline-flex items-center justify-start gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                    className="pk-parallelogram pk-btn inline-flex items-center justify-start gap-2 px-5 py-2 text-xs font-extrabold"
                     style={
                       layout === 'portrait'
                         ? {
-                            backgroundColor: 'var(--accent-emerald-soft)',
-                            borderColor: 'var(--accent-emerald)',
-                            color: 'var(--accent-emerald)',
+                            backgroundColor: '#C40010',
+                            color: '#ffffff',
                           }
                         : {
                             backgroundColor: 'var(--bg-elevated)',
-                            borderColor: 'var(--border-subtle)',
                             color: 'var(--text-secondary)',
                           }
                     }
@@ -402,10 +399,10 @@ export function MasteryPosterModal({
                   type="button"
                   disabled={exportingPng}
                   onClick={() => void handleDownloadPng()}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex w-full items-center justify-center gap-2 border-[1.5px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
-                    backgroundColor: '#0e7490',
-                    borderColor: 'var(--accent-blue)',
+                    backgroundColor: '#004ED6',
+                    borderColor: 'var(--border-strong)',
                     color: '#ffffff',
                   }}
                 >
@@ -420,7 +417,7 @@ export function MasteryPosterModal({
                 <button
                   type="button"
                   onClick={handleDownloadSvg}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors hover:opacity-90"
+                  className="pk-btn pk-hard-shadow-sm inline-flex w-full items-center justify-center gap-2 rounded-[2px] border-[1.5px] px-3.5 py-2 text-xs font-bold"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: 'var(--border-strong)',
@@ -432,7 +429,7 @@ export function MasteryPosterModal({
                 </button>
 
                 <div
-                  className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px]"
+                  className="flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-[11px] font-medium"
                   style={{
                     backgroundColor: 'var(--bg-elevated)',
                     borderColor: 'var(--border-subtle)',
@@ -446,7 +443,7 @@ export function MasteryPosterModal({
                 {pngError && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs leading-relaxed"
+                    className="pk-cut-sm flex items-start gap-2 border-[1.5px] px-3 py-2 text-xs font-semibold leading-relaxed"
                     style={{
                       backgroundColor: 'var(--accent-red-soft)',
                       borderColor: 'var(--accent-red-border)',
@@ -461,11 +458,11 @@ export function MasteryPosterModal({
                 {statusMessage && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold"
+                    className="pk-cut-sm flex items-center gap-2 border-[1.5px] px-3 py-2 text-xs font-extrabold"
                     style={{
-                      backgroundColor: 'var(--accent-emerald-soft)',
-                      borderColor: 'var(--accent-emerald-border)',
-                      color: 'var(--accent-emerald)',
+                      backgroundColor: 'var(--accent-emerald)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--tag-on-accent)',
                     }}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -477,25 +474,22 @@ export function MasteryPosterModal({
 
             {/* Preview Stage Column */}
             <div
-              className="flex flex-col gap-3 rounded-xl border p-4"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-subtle)',
-              }}
+              className="pk-panel flex flex-col gap-3 p-4"
+              style={{ backgroundColor: 'var(--bg-elevated)' }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span
-                  className="text-xs font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--text-muted)' }}
+                  className="pk-display text-[12px] uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--text-primary)' }}
                 >
                   {t('poster.previewLabel')}
                 </span>
                 <span
-                  className="font-mono-code rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  className="font-mono-code rounded-[2px] border-[1.5px] px-2.5 py-0.5 text-[11px] font-bold"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
                     borderColor: 'var(--border-strong)',
-                    color: 'var(--text-secondary)',
+                    color: 'var(--text-primary)',
                   }}
                 >
                   {t('poster.dimensionsBadge', {
@@ -506,10 +500,10 @@ export function MasteryPosterModal({
               </div>
 
               <div
-                className="flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-xl border p-3 sm:p-4"
+                className="flex min-h-[280px] flex-1 items-center justify-center overflow-hidden rounded-[2px] border-[1.5px] p-3 sm:p-4"
                 style={{
-                  backgroundColor: posterTheme === 'light' ? '#e2e8f0' : '#05080f',
-                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: posterTheme === 'light' ? '#E4DDD0' : '#050507',
+                  borderColor: 'var(--border-strong)',
                 }}
               >
                 <div
@@ -524,9 +518,9 @@ export function MasteryPosterModal({
                     data-testid="poster-preview-img"
                     src={svgDataUrl}
                     alt={t('poster.previewAlt')}
-                    className="h-full w-full rounded-xl object-contain"
+                    className="h-full w-full object-contain"
                     style={{
-                      boxShadow: '0 18px 42px rgba(2, 6, 23, 0.45)',
+                      boxShadow: posterTheme === 'light' ? '6px 6px 0 #0A0A0C' : '6px 6px 0 #000000',
                     }}
                   />
                 </div>

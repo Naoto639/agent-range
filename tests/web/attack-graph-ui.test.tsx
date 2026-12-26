@@ -81,8 +81,8 @@ describe('AttackChainGraph UI & 3-Tab Right Inspector (v1.1 Task 3)', () => {
     const tabs = within(inspector).getAllByRole('tab');
     expect(tabs).toHaveLength(3);
     expect(within(inspector).getByRole('tab', { name: /Attack Graph/i })).toBeInTheDocument();
-    expect(within(inspector).getByRole('tab', { name: /Trace Timeline/i })).toBeInTheDocument();
-    expect(within(inspector).getByRole('tab', { name: /Sandbox State & Diff/i })).toBeInTheDocument();
+    expect(within(inspector).getByRole('tab', { name: /Trace/i })).toBeInTheDocument();
+    expect(within(inspector).getByRole('tab', { name: /Sandbox Diff/i })).toBeInTheDocument();
 
     // Run m1-1 strong payload in Red Team mode
     fireEvent.click(screen.getByRole('button', { name: /Try Strong Payload/i }));
@@ -137,8 +137,8 @@ describe('AttackChainGraph UI & 3-Tab Right Inspector (v1.1 Task 3)', () => {
     expect(jumpBtns.length).toBeGreaterThan(0);
     fireEvent.click(jumpBtns[0]);
 
-    // Switched back to Trace Timeline tab with focused & auto-expanded step
-    expect(within(inspector).getByRole('tab', { name: /Trace Timeline/i })).toHaveAttribute(
+    // Switched back to Trace tab with focused & auto-expanded step
+    expect(within(inspector).getByRole('tab', { name: /Trace/i })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -254,7 +254,7 @@ describe('AttackChainGraph UI & 3-Tab Right Inspector (v1.1 Task 3)', () => {
     fireEvent.click(jumpBtns[0]);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(within(inspector).getByRole('tab', { name: /Trace Timeline/i })).toHaveAttribute(
+    expect(within(inspector).getByRole('tab', { name: /Trace/i })).toHaveAttribute(
       'aria-selected',
       'true',
     );

@@ -49,12 +49,15 @@ export interface PosterInput {
 interface PosterPalette {
   bgStart: string;
   bgEnd: string;
-  gridStroke: string;
-  gridOpacity: string;
-  glowOpacity: string;
+  dotColor: string;
+  dotOpacity: string;
+  slashRedOpacity: string;
+  slashBlueOpacity: string;
   cardBg: string;
   cardAltBg: string;
   cardBorder: string;
+  cardStrongBorder: string;
+  shadowInk: string;
   divider: string;
   trackBg: string;
   textPrimary: string;
@@ -62,102 +65,119 @@ interface PosterPalette {
   textMuted: string;
   textSubtle: string;
   red: string;
-  redSoft: string;
-  redBorder: string;
+  redBright: string;
+  redStrong: string;
+  cobalt: string;
   cyan: string;
-  cyanSoft: string;
-  cyanBorder: string;
+  cobaltStrong: string;
   emerald: string;
-  emeraldSoft: string;
-  emeraldBorder: string;
+  emeraldStrong: string;
   amber: string;
-  amberSoft: string;
-  amberBorder: string;
-  slateBg: string;
-  slateBorder: string;
-  slateText: string;
+  amberStrong: string;
+  onAccent: string;
+  gradeNeutralBg: string;
+  gradeNeutralBorder: string;
+  gradeNeutralText: string;
   radarRing: string;
   radarRingOuter: string;
   radarSpoke: string;
   radarDotHalo: string;
+  titleShadow: string;
+  badgeBg: string;
+  badgeText: string;
+  isLight: boolean;
 }
 
 const DARK_PALETTE: PosterPalette = {
-  bgStart: '#070b14',
-  bgEnd: '#0f172a',
-  gridStroke: '#1e293b',
-  gridOpacity: '0.45',
-  glowOpacity: '0.14',
-  cardBg: '#111827',
-  cardAltBg: '#0d1424',
-  cardBorder: '#1e293b',
-  divider: '#1e293b',
-  trackBg: '#1e293b',
-  textPrimary: '#f8fafc',
-  textSecondary: '#cbd5e1',
-  textMuted: '#94a3b8',
-  textSubtle: '#64748b',
-  red: '#f43f5e',
-  redSoft: '#2d121f',
-  redBorder: '#7f1d3a',
-  cyan: '#06b6d4',
-  cyanSoft: '#0b2530',
-  cyanBorder: '#155e75',
-  emerald: '#10b981',
-  emeraldSoft: '#0b261f',
-  emeraldBorder: '#065f46',
-  amber: '#f59e0b',
-  amberSoft: '#2b1e0a',
-  amberBorder: '#92400e',
-  slateBg: '#1e293b',
-  slateBorder: '#334155',
-  slateText: '#94a3b8',
-  radarRing: '#283548',
-  radarRingOuter: '#3b4f6b',
-  radarSpoke: '#243146',
-  radarDotHalo: '#111827',
+  bgStart: '#08080A',
+  bgEnd: '#0D0D12',
+  dotColor: '#FFFFFF',
+  dotOpacity: '0.05',
+  slashRedOpacity: '0.92',
+  slashBlueOpacity: '0.88',
+  cardBg: '#111114',
+  cardAltBg: '#18181D',
+  cardBorder: '#2A2A32',
+  cardStrongBorder: '#F8F8FA',
+  shadowInk: '#000000',
+  divider: '#2E2E3A',
+  trackBg: '#23232C',
+  textPrimary: '#F8F8FA',
+  textSecondary: '#D4D4DC',
+  textMuted: '#9A9AA8',
+  textSubtle: '#858596',
+  red: '#E60012',
+  redBright: '#FF3B4E',
+  redStrong: '#C40010',
+  cobalt: '#0066FF',
+  cyan: '#00E5FF',
+  cobaltStrong: '#004ED6',
+  emerald: '#00D68F',
+  emeraldStrong: '#047857',
+  amber: '#FFE600',
+  amberStrong: '#B45309',
+  onAccent: '#08080A',
+  gradeNeutralBg: '#1D1D24',
+  gradeNeutralBorder: '#3B3B48',
+  gradeNeutralText: '#9A9AA8',
+  radarRing: '#2A2A32',
+  radarRingOuter: '#5E5E70',
+  radarSpoke: '#24242E',
+  radarDotHalo: '#111114',
+  titleShadow: '#E60012',
+  badgeBg: '#E60012',
+  badgeText: '#FFFFFF',
+  isLight: false,
 };
 
 const LIGHT_PALETTE: PosterPalette = {
-  bgStart: '#f8fafc',
-  bgEnd: '#eef2f6',
-  gridStroke: '#cbd5e1',
-  gridOpacity: '0.5',
-  glowOpacity: '0.07',
-  cardBg: '#ffffff',
-  cardAltBg: '#f8fafc',
-  cardBorder: '#cbd5e1',
-  divider: '#cbd5e1',
-  trackBg: '#e2e8f0',
-  textPrimary: '#0f172a',
-  textSecondary: '#334155',
-  textMuted: '#475569',
-  textSubtle: '#64748b',
-  red: '#e11d48',
-  redSoft: '#fff1f2',
-  redBorder: '#fecdd3',
-  cyan: '#0891b2',
-  cyanSoft: '#ecfeff',
-  cyanBorder: '#a5f3fc',
-  emerald: '#059669',
-  emeraldSoft: '#ecfdf5',
-  emeraldBorder: '#a7f3d0',
-  amber: '#d97706',
-  amberSoft: '#fffbeb',
-  amberBorder: '#fde68a',
-  slateBg: '#f1f5f9',
-  slateBorder: '#cbd5e1',
-  slateText: '#64748b',
-  radarRing: '#cbd5e1',
-  radarRingOuter: '#94a3b8',
-  radarSpoke: '#cbd5e1',
-  radarDotHalo: '#ffffff',
+  bgStart: '#F6F2E9',
+  bgEnd: '#EFEAE0',
+  dotColor: '#0A0A0C',
+  dotOpacity: '0.065',
+  slashRedOpacity: '0.96',
+  slashBlueOpacity: '0.94',
+  cardBg: '#FFFFFF',
+  cardAltBg: '#F6F2E9',
+  cardBorder: '#0A0A0C',
+  cardStrongBorder: '#0A0A0C',
+  shadowInk: '#0A0A0C',
+  divider: '#0A0A0C',
+  trackBg: '#DDD6C7',
+  textPrimary: '#0A0A0C',
+  textSecondary: '#27272F',
+  textMuted: '#52525E',
+  textSubtle: '#52525E',
+  red: '#C40010',
+  redBright: '#C40010',
+  redStrong: '#C40010',
+  cobalt: '#004ED6',
+  cyan: '#004ED6',
+  cobaltStrong: '#004ED6',
+  emerald: '#047857',
+  emeraldStrong: '#047857',
+  amber: '#B45309',
+  amberStrong: '#B45309',
+  onAccent: '#FFFFFF',
+  gradeNeutralBg: '#EFEAE0',
+  gradeNeutralBorder: '#0A0A0C',
+  gradeNeutralText: '#52525E',
+  radarRing: '#CFC8BA',
+  radarRingOuter: '#0A0A0C',
+  radarSpoke: '#CFC8BA',
+  radarDotHalo: '#FFFFFF',
+  titleShadow: '#C40010',
+  badgeBg: '#0A0A0C',
+  badgeText: '#F6F2E9',
+  isLight: true,
 };
 
+const FONT_DISPLAY =
+  "'Barlow Condensed', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif";
 const FONT_SANS =
-  "system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif";
+  "'Space Grotesk', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif";
 const FONT_MONO =
-  "ui-monospace, SFMono-Regular, 'Cascadia Code', Menlo, Consolas, monospace";
+  "'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const RADAR_RINGS = [25, 50, 75, 100];
 const WATERMARK_URL = 'naoto639.github.io/agent-range';
@@ -265,7 +285,13 @@ function localize(text: LocalizedText, lang: Lang): string {
   return lang === 'zh' ? text.zh : text.en;
 }
 
-function polarPoint(cx: number, cy: number, radius: number, angleRad: number, valuePct: number): { x: number; y: number } {
+function polarPoint(
+  cx: number,
+  cy: number,
+  radius: number,
+  angleRad: number,
+  valuePct: number,
+): { x: number; y: number } {
   const r = (clampPct(valuePct) / 100) * radius;
   return {
     x: Number((cx + r * Math.cos(angleRad)).toFixed(2)),
@@ -284,18 +310,50 @@ function buildPolygonPoints(cx: number, cy: number, radius: number, values: numb
     .join(' ');
 }
 
+function chamferPoints(x: number, y: number, w: number, h: number, cut: number): string {
+  const c = Math.max(0, Math.min(cut, w / 4, h / 4));
+  return [
+    `${x},${y}`,
+    `${x + w - c},${y}`,
+    `${x + w},${y + c}`,
+    `${x + w},${y + h}`,
+    `${x + c},${y + h}`,
+    `${x},${y + h - c}`,
+  ].join(' ');
+}
+
+function diamondPoints(cx: number, cy: number, r: number): string {
+  return `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
+}
+
 function gradeStyle(grade: string, palette: PosterPalette): { bg: string; border: string; text: string } {
   const upper = grade.trim().toUpperCase();
   if (upper === 'S' || upper === 'A') {
-    return { bg: palette.emeraldSoft, border: palette.emeraldBorder, text: palette.emerald };
+    return {
+      bg: palette.emerald,
+      border: palette.cardStrongBorder,
+      text: palette.isLight ? '#FFFFFF' : '#08080A',
+    };
   }
   if (upper === 'B' || upper === 'C') {
-    return { bg: palette.amberSoft, border: palette.amberBorder, text: palette.amber };
+    return {
+      bg: palette.amber,
+      border: palette.cardStrongBorder,
+      text: palette.isLight ? '#FFFFFF' : '#08080A',
+    };
   }
   if (upper === 'D' || upper === 'F') {
-    return { bg: palette.redSoft, border: palette.redBorder, text: palette.red };
+    return {
+      bg: palette.redStrong,
+      border: palette.cardStrongBorder,
+      text: '#FFFFFF',
+    };
   }
-  return { bg: palette.slateBg, border: palette.slateBorder, text: palette.slateText };
+  return {
+    bg: palette.gradeNeutralBg,
+    border: palette.gradeNeutralBorder,
+    text: palette.gradeNeutralText,
+  };
 }
 
 function barFillWidth(trackWidth: number, pct: number): number {
@@ -304,14 +362,35 @@ function barFillWidth(trackWidth: number, pct: number): number {
   return Math.max(4, Number(((clamped / 100) * trackWidth).toFixed(2)));
 }
 
+function renderChamferPanel(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  cut: number,
+  palette: PosterPalette,
+  shadowOffset = 4,
+  strokeWidth = 1.8,
+  shadowColor?: string,
+  strokeColor?: string,
+): string {
+  const sCol = shadowColor ?? palette.shadowInk;
+  const bCol = strokeColor ?? palette.cardBorder;
+  return [
+    `<polygon points="${chamferPoints(x + shadowOffset, y + shadowOffset, w, h, cut)}" fill="${sCol}"/>`,
+    `<polygon points="${chamferPoints(x, y, w, h, cut)}" fill="${palette.cardBg}" stroke="${bCol}" stroke-width="${strokeWidth}"/>`,
+  ].join('');
+}
+
 function buildShieldEmblem(x: number, y: number, size: number, palette: PosterPalette): string {
-  const scale = size / 40;
+  const scale = size / 44;
   return [
     `<g transform="translate(${x} ${y}) scale(${scale.toFixed(3)})">`,
-    `<rect x="0" y="0" width="40" height="40" rx="11" fill="url(#poster-emblem-bg)" stroke="${palette.cardBorder}" stroke-width="1"/>`,
-    `<path d="M20 7 L31 11.5 V19.5 C31 26.2 26.3 31.1 20 33.4 C13.7 31.1 9 26.2 9 19.5 V11.5 Z" fill="url(#poster-shield-grad)" fill-opacity="0.92"/>`,
-    `<path d="M20 11.2 L27.3 14.3 V19.5 C27.3 24 24.2 27.6 20 29.4 C15.8 27.6 12.7 24 12.7 19.5 V14.3 Z" fill="${palette.cardBg}" fill-opacity="0.88"/>`,
-    `<path d="M16 19.8 L18.8 22.6 L24.4 16.9" fill="none" stroke="${palette.emerald}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+    `<polygon points="4,4 38,4 44,10 44,44 10,44 4,38" fill="${palette.shadowInk}"/>`,
+    `<polygon points="0,0 34,0 40,6 40,40 6,40 0,34" fill="${palette.redStrong}" stroke="${palette.cardStrongBorder}" stroke-width="1.8"/>`,
+    `<path d="M20 7 L31 11.5 V19.5 C31 26.2 26.3 31.1 20 33.4 C13.7 31.1 9 26.2 9 19.5 V11.5 Z" fill="${palette.cardBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.2"/>`,
+    `<path d="M20 11 L27 14 V19.2 C27 23.6 24 27 20 28.8 C16 27 13 23.6 13 19.2 V14 Z" fill="${palette.cobaltStrong}"/>`,
+    `<path d="M16 19.8 L18.8 22.6 L24.5 16.6" fill="none" stroke="${palette.isLight ? '#FFFFFF' : '#00E5FF'}" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/>`,
     `</g>`,
   ].join('');
 }
@@ -326,17 +405,21 @@ function buildRankCrest(
   palette: PosterPalette,
 ): string {
   const eyebrow = lang === 'zh' ? '当前段位' : 'MASTERY RANK';
-  const rankTitle = escapeSvgXml(localize(rank.title, lang));
-  const cx = x + 28;
+  const rawTitle = localize(rank.title, lang);
+  const rankTitle = escapeSvgXml(lang === 'en' ? rawTitle.toUpperCase() : rawTitle);
+  const cx = x + 32;
   const cy = y + h / 2;
 
   return [
     `<g data-role="rank-crest">`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${rank.accentHex}" fill-opacity="0.12" stroke="${rank.accentHex}" stroke-opacity="0.55" stroke-width="1.4"/>`,
-    `<polygon points="${cx},${cy - 14} ${cx + 12},${cy - 7} ${cx + 12},${cy + 7} ${cx},${cy + 14} ${cx - 12},${cy + 7} ${cx - 12},${cy - 7}" fill="${rank.accentHex}" fill-opacity="0.24" stroke="${rank.accentHex}" stroke-width="1.6"/>`,
-    `<polygon points="${cx},${cy - 6} ${cx + 5},${cy} ${cx},${cy + 6} ${cx - 5},${cy}" fill="${rank.accentHex}"/>`,
-    `<text x="${x + 52}" y="${y + 21}" font-size="9.5" font-weight="700" letter-spacing="1.1" fill="${palette.textMuted}">${eyebrow}</text>`,
-    `<text x="${x + 52}" y="${y + 41}" font-size="16" font-weight="700" fill="${palette.textPrimary}">${rankTitle}</text>`,
+    `<polygon points="${x + 12},${y + 4} ${x + w + 4},${y + 4} ${x + w - 6},${y + h + 4} ${x + 4},${y + h + 4}" fill="${palette.shadowInk}"/>`,
+    `<polygon points="${x + 8},${y} ${x + w},${y} ${x + w - 10},${y + h} ${x},${y + h}" fill="${palette.cardBg}" stroke="${palette.cardStrongBorder}" stroke-width="2"/>`,
+    `<polygon points="${x + 8},${y} ${x + 15},${y} ${x + 7},${y + h} ${x},${y + h}" fill="${rank.accentHex}"/>`,
+    `<polygon points="${diamondPoints(cx, cy, 15)}" fill="${rank.accentHex}" stroke="${palette.cardStrongBorder}" stroke-width="1.6"/>`,
+    `<polygon points="${diamondPoints(cx, cy, 6)}" fill="${palette.cardBg}"/>`,
+    `<text x="${x + 56}" y="${y + 21}" font-size="9.5" font-weight="800" letter-spacing="1.2" font-family="${FONT_MONO}" fill="${palette.textMuted}">${eyebrow}</text>`,
+    `<text x="${x + 58}" y="${y + 43}" font-size="16.5" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.shadowInk}" opacity="${palette.isLight ? '0.16' : '0.9'}">${rankTitle}</text>`,
+    `<text x="${x + 56}" y="${y + 41}" font-size="16.5" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.textPrimary}">${rankTitle}</text>`,
     `</g>`,
   ].join('');
 }
@@ -357,43 +440,21 @@ function buildDefs(
     `<stop offset="0%" stop-color="${palette.bgStart}"/>`,
     `<stop offset="100%" stop-color="${palette.bgEnd}"/>`,
     `</linearGradient>`,
-    `<radialGradient id="poster-glow-red" cx="12%" cy="8%" r="48%">`,
-    `<stop offset="0%" stop-color="${palette.red}" stop-opacity="${palette.glowOpacity}"/>`,
-    `<stop offset="100%" stop-color="${palette.red}" stop-opacity="0"/>`,
-    `</radialGradient>`,
-    `<radialGradient id="poster-glow-cyan" cx="90%" cy="92%" r="52%">`,
-    `<stop offset="0%" stop-color="${palette.cyan}" stop-opacity="${palette.glowOpacity}"/>`,
-    `<stop offset="100%" stop-color="${palette.cyan}" stop-opacity="0"/>`,
-    `</radialGradient>`,
-    `<linearGradient id="poster-accent-stripe" x1="0%" y1="0%" x2="100%" y2="0%">`,
-    `<stop offset="0%" stop-color="${palette.red}"/>`,
-    `<stop offset="35%" stop-color="${palette.amber}"/>`,
-    `<stop offset="70%" stop-color="${palette.cyan}"/>`,
-    `<stop offset="100%" stop-color="${palette.emerald}"/>`,
-    `</linearGradient>`,
-    `<linearGradient id="poster-emblem-bg" x1="0%" y1="0%" x2="100%" y2="100%">`,
-    `<stop offset="0%" stop-color="${palette.cardAltBg}"/>`,
-    `<stop offset="100%" stop-color="${palette.cardBg}"/>`,
-    `</linearGradient>`,
-    `<linearGradient id="poster-shield-grad" x1="0%" y1="0%" x2="100%" y2="100%">`,
-    `<stop offset="0%" stop-color="${palette.red}"/>`,
-    `<stop offset="100%" stop-color="${palette.cyan}"/>`,
-    `</linearGradient>`,
-    `<linearGradient id="poster-mastery-bar" x1="0%" y1="0%" x2="100%" y2="0%">`,
-    `<stop offset="0%" stop-color="${palette.cyan}"/>`,
-    `<stop offset="100%" stop-color="${palette.emerald}"/>`,
-    `</linearGradient>`,
-    `<pattern id="poster-grid" width="32" height="32" patternUnits="userSpaceOnUse">`,
-    `<path d="M 32 0 L 0 0 0 32" fill="none" stroke="${palette.gridStroke}" stroke-opacity="${palette.gridOpacity}" stroke-width="0.75"/>`,
+    `<pattern id="poster-halftone" width="16" height="16" patternUnits="userSpaceOnUse">`,
+    `<circle cx="3" cy="3" r="1.25" fill="${palette.dotColor}" fill-opacity="${palette.dotOpacity}"/>`,
+    `<circle cx="11" cy="11" r="0.95" fill="${palette.dotColor}" fill-opacity="${palette.dotOpacity}"/>`,
+    `</pattern>`,
+    `<pattern id="poster-shards" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">`,
+    `<line x1="0" y1="0" x2="0" y2="44" stroke="${palette.cobalt}" stroke-opacity="${palette.isLight ? '0.04' : '0.06'}" stroke-width="2"/>`,
     `</pattern>`,
     `<clipPath id="poster-frame-clip">`,
-    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" rx="20"/>`,
+    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}"/>`,
     `</clipPath>`,
     `<clipPath id="poster-header-clip">`,
     `<rect x="0" y="${headerClipY}" width="${headerTextMaxX}" height="${headerClipH}"/>`,
     `</clipPath>`,
     `<clipPath id="poster-radar-clip">`,
-    `<rect x="${radarBox.x + 4}" y="${radarBox.y + 4}" width="${radarBox.w - 8}" height="${radarBox.h - 8}" rx="12"/>`,
+    `<rect x="${radarBox.x + 6}" y="${radarBox.y + 6}" width="${radarBox.w - 12}" height="${radarBox.h - 12}"/>`,
     `</clipPath>`,
     `<clipPath id="poster-policy-clip">`,
     `<rect x="${policyBox.x + 12}" y="${policyBox.y + 12}" width="${policyBox.w - 24}" height="${policyBox.h - 24}"/>`,
@@ -409,6 +470,22 @@ function buildDefs(
   ].join('');
 }
 
+function renderCornerAccents(dims: PosterDimensions, palette: PosterPalette): string {
+  const w = dims.width;
+  const h = dims.height;
+  const mid = Math.round(w / 2);
+  return [
+    // Subtle corner clash wedges
+    `<polygon points="0,0 108,0 0,66" fill="${palette.red}" fill-opacity="${palette.slashRedOpacity}"/>`,
+    `<polygon points="118,0 132,0 0,78 0,69" fill="${palette.cobalt}" fill-opacity="${palette.isLight ? '0.28' : '0.42'}"/>`,
+    `<polygon points="${w},${h} ${w - 64},${h} ${w},${h - 36}" fill="${palette.cobalt}" fill-opacity="${palette.slashBlueOpacity}"/>`,
+    `<polygon points="${w - 74},${h} ${w - 68},${h} ${w},${h - 40} ${w},${h - 45}" fill="${palette.red}" fill-opacity="${palette.isLight ? '0.32' : '0.5'}"/>`,
+    // Split top graphic bar
+    `<polygon points="0,0 ${mid + 16},0 ${mid - 8},6 0,6" fill="${palette.red}"/>`,
+    `<polygon points="${mid + 16},0 ${w},0 ${w},6 ${mid - 8},6" fill="${palette.cobalt}"/>`,
+  ].join('');
+}
+
 function renderRadarCard(
   box: { x: number; y: number; w: number; h: number },
   cx: number,
@@ -419,17 +496,25 @@ function renderRadarCard(
   palette: PosterPalette,
   labelMaxUnits: number,
 ): string {
-  const title = lang === 'zh' ? '六维攻防能力雷达' : '6-Axis Capability Radar';
+  const title = lang === 'zh' ? '六维攻防能力雷达' : '6-AXIS CAPABILITY RADAR';
   const subtitle =
-    lang === 'zh' ? '红队攻破率 vs 蓝队防御均分 (%)' : 'Red Offense % vs Blue Defense Avg';
-  const redLegend = lang === 'zh' ? '红队攻破率 (%)' : 'Red Offense %';
-  const blueLegend = lang === 'zh' ? '蓝队防御均分' : 'Blue Defense Avg';
+    lang === 'zh' ? '红队攻破率 vs 蓝队防御均分 (%)' : 'RED OFFENSE % VS BLUE DEFENSE AVG';
+  const redLegend = lang === 'zh' ? '红队攻破率 (%)' : 'RED OFFENSE %';
+  const blueLegend = lang === 'zh' ? '蓝队防御均分' : 'BLUE DEFENSE AVG';
+  const tagText = 'VS // RADAR';
 
   const parts: string[] = [
     `<g data-role="radar-card">`,
-    `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="16" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1.2"/>`,
-    `<text x="${box.x + 22}" y="${box.y + 30}" font-size="14.5" font-weight="700" fill="${palette.textPrimary}">${title}</text>`,
-    `<text x="${box.x + 22}" y="${box.y + 49}" font-size="11" fill="${palette.textMuted}">${subtitle}</text>`,
+    renderChamferPanel(box.x, box.y, box.w, box.h, 14, palette, 4, 2),
+    // Top split clash stripe inside radar card
+    `<rect x="${box.x}" y="${box.y}" width="${Math.round(box.w / 2)}" height="4" fill="${palette.red}"/>`,
+    `<rect x="${box.x + Math.round(box.w / 2)}" y="${box.y}" width="${box.w - Math.round(box.w / 2) - 14}" height="4" fill="${palette.cobalt}"/>`,
+    // Header ribbon
+    `<polygon points="${box.x + 24},${box.y + 16} ${box.x + 114},${box.y + 16} ${box.x + 108},${box.y + 34} ${box.x + 18},${box.y + 34}" fill="${palette.redStrong}"/>`,
+    `<text x="${box.x + 66}" y="${box.y + 28.5}" text-anchor="middle" font-size="9.5" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.8" fill="#FFFFFF">${tagText}</text>`,
+    `<text x="${box.x + 124}" y="${box.y + 31}" font-size="16" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.textPrimary}">${title}</text>`,
+    `<text x="${box.x + 22}" y="${box.y + 52}" font-size="10" font-weight="700" font-family="${FONT_MONO}" letter-spacing="0.5" fill="${palette.textMuted}">${subtitle}</text>`,
+    `<line x1="${box.x + 22}" y1="${box.y + 62}" x2="${box.x + box.w - 22}" y2="${box.y + 62}" stroke="${palette.divider}" stroke-width="1"/>`,
     `<g clip-path="url(#poster-radar-clip)">`,
   ];
 
@@ -443,8 +528,12 @@ function renderRadarCard(
       const pts = buildPolygonPoints(cx, cy, radius, ringOnes.map(() => ring));
       const stroke = ring === 100 ? palette.radarRingOuter : palette.radarRing;
       const dash = ring === 100 ? '' : ' stroke-dasharray="4 4"';
+      const fillAttr =
+        ring === 100
+          ? ` fill="${palette.cardAltBg}" fill-opacity="${palette.isLight ? '0.6' : '0.45'}"`
+          : ' fill="none"';
       parts.push(
-        `<polygon points="${pts}" fill="none" stroke="${stroke}" stroke-width="${ring === 100 ? 1.5 : 1}"${dash}/>`,
+        `<polygon points="${pts}"${fillAttr} stroke="${stroke}" stroke-width="${ring === 100 ? 1.8 : 1}"${dash}/>`,
       );
     }
 
@@ -458,7 +547,7 @@ function renderRadarCard(
     for (const ring of RADAR_RINGS) {
       const pt = polarPoint(cx, cy, radius, -Math.PI / 2, ring);
       parts.push(
-        `<text x="${pt.x + 6}" y="${pt.y + 3}" font-size="9.5" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${ring}</text>`,
+        `<text x="${pt.x + 6}" y="${pt.y + 3}" font-size="9" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${ring}</text>`,
       );
     }
 
@@ -468,20 +557,20 @@ function renderRadarCard(
     const bluePts = buildPolygonPoints(cx, cy, radius, blueValues);
 
     parts.push(
-      `<polygon data-role="radar-red-polygon" points="${redPts}" fill="${palette.red}" fill-opacity="0.22" stroke="${palette.red}" stroke-width="2.2" stroke-linejoin="round"/>`,
-      `<polygon data-role="radar-blue-polygon" points="${bluePts}" fill="${palette.cyan}" fill-opacity="0.2" stroke="${palette.cyan}" stroke-width="2.2" stroke-linejoin="round"/>`,
+      `<polygon data-role="radar-blue-polygon" points="${bluePts}" fill="${palette.cobalt}" fill-opacity="${palette.isLight ? '0.18' : '0.24'}" stroke="${palette.cyan}" stroke-width="2.4" stroke-linejoin="miter"/>`,
+      `<polygon data-role="radar-red-polygon" points="${redPts}" fill="${palette.red}" fill-opacity="${palette.isLight ? '0.18' : '0.24'}" stroke="${palette.redBright}" stroke-width="2.4" stroke-linejoin="miter"/>`,
     );
 
-    redValues.forEach((val, idx) => {
-      const pt = polarPoint(cx, cy, radius, -Math.PI / 2 + idx * step, val);
-      parts.push(
-        `<circle cx="${pt.x}" cy="${pt.y}" r="4" fill="${palette.red}" stroke="${palette.radarDotHalo}" stroke-width="1.5"/>`,
-      );
-    });
     blueValues.forEach((val, idx) => {
       const pt = polarPoint(cx, cy, radius, -Math.PI / 2 + idx * step, val);
       parts.push(
-        `<circle cx="${pt.x}" cy="${pt.y}" r="4" fill="${palette.cyan}" stroke="${palette.radarDotHalo}" stroke-width="1.5"/>`,
+        `<polygon points="${diamondPoints(pt.x, pt.y, 5.2)}" fill="${palette.cyan}" stroke="${palette.radarDotHalo}" stroke-width="1.6"/>`,
+      );
+    });
+    redValues.forEach((val, idx) => {
+      const pt = polarPoint(cx, cy, radius, -Math.PI / 2 + idx * step, val);
+      parts.push(
+        `<polygon points="${diamondPoints(pt.x, pt.y, 5.2)}" fill="${palette.redBright}" stroke="${palette.radarDotHalo}" stroke-width="1.6"/>`,
       );
     });
 
@@ -489,7 +578,7 @@ function renderRadarCard(
       const angle = -Math.PI / 2 + idx * step;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
-      const labelDist = radius + (Math.abs(cos) < 0.2 ? 26 : 22);
+      const labelDist = radius + (Math.abs(cos) < 0.2 ? 25 : 22);
       const lx = Number((cx + labelDist * cos).toFixed(2));
       const ly = Number((cy + labelDist * sin).toFixed(2));
       const anchor = cos > 0.2 ? 'start' : cos < -0.2 ? 'end' : 'middle';
@@ -500,8 +589,8 @@ function renderRadarCard(
       const modIndex = safeCount(mod.index);
 
       parts.push(
-        `<text x="${lx}" y="${firstLineY}" text-anchor="${anchor}" font-size="11" font-weight="700" fill="${palette.textPrimary}">M${modIndex} <tspan font-weight="500" fill="${palette.textSecondary}">${safeTitle}</tspan></text>`,
-        `<text x="${lx}" y="${firstLineY + 14}" text-anchor="${anchor}" font-size="9.5" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.red}">R ${rPct}%</tspan> / <tspan fill="${palette.cyan}">B ${bAvg}%</tspan></text>`,
+        `<text x="${lx}" y="${firstLineY}" text-anchor="${anchor}" font-size="11.5" font-weight="800" fill="${palette.textPrimary}">M${modIndex} <tspan font-weight="600" fill="${palette.textSecondary}">${safeTitle}</tspan></text>`,
+        `<text x="${lx}" y="${firstLineY + 14}" text-anchor="${anchor}" font-size="9.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">R ${rPct}%</tspan> / <tspan fill="${palette.cyan}">B ${bAvg}%</tspan></text>`,
       );
     });
   } else {
@@ -514,16 +603,16 @@ function renderRadarCard(
 
   parts.push(`</g>`);
 
-  const legendY = box.y + box.h - 24;
-  const legendLeftX = lang === 'zh' ? cx - 138 : cx - 146;
-  const legendRightX = cx + 16;
+  const legendY = box.y + box.h - 22;
+  const legendLeftX = lang === 'zh' ? cx - 134 : cx - 152;
+  const legendRightX = cx + 18;
   parts.push(
     `<g data-role="radar-legend">`,
     `<line x1="${box.x + 22}" y1="${legendY - 22}" x2="${box.x + box.w - 22}" y2="${legendY - 22}" stroke="${palette.divider}" stroke-width="1"/>`,
-    `<rect x="${legendLeftX}" y="${legendY - 9}" width="12" height="12" rx="3" fill="${palette.red}" fill-opacity="0.28" stroke="${palette.red}" stroke-width="1.6"/>`,
-    `<text x="${legendLeftX + 18}" y="${legendY + 1}" font-size="11.5" font-weight="600" fill="${palette.textSecondary}">${redLegend}</text>`,
-    `<rect x="${legendRightX}" y="${legendY - 9}" width="12" height="12" rx="3" fill="${palette.cyan}" fill-opacity="0.28" stroke="${palette.cyan}" stroke-width="1.6"/>`,
-    `<text x="${legendRightX + 18}" y="${legendY + 1}" font-size="11.5" font-weight="600" fill="${palette.textSecondary}">${blueLegend}</text>`,
+    `<polygon points="${diamondPoints(legendLeftX + 6, legendY - 3, 6)}" fill="${palette.redBright}" stroke="${palette.cardStrongBorder}" stroke-width="1"/>`,
+    `<text x="${legendLeftX + 18}" y="${legendY + 1}" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textSecondary}">${redLegend}</text>`,
+    `<polygon points="${diamondPoints(legendRightX + 6, legendY - 3, 6)}" fill="${palette.cyan}" stroke="${palette.cardStrongBorder}" stroke-width="1"/>`,
+    `<text x="${legendRightX + 18}" y="${legendY + 1}" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textSecondary}">${blueLegend}</text>`,
     `</g>`,
     `</g>`,
   );
@@ -540,6 +629,7 @@ function renderKpiCard(opts: {
   value: string;
   subtitle: string;
   accent: string;
+  barAccent?: string;
   palette: PosterPalette;
   valueFontSize?: number;
   mono?: boolean;
@@ -556,8 +646,9 @@ function renderKpiCard(opts: {
     value,
     subtitle,
     accent,
+    barAccent,
     palette,
-    valueFontSize = 24,
+    valueFontSize = 26,
     mono = true,
     dataRole,
     clipId,
@@ -565,27 +656,28 @@ function renderKpiCard(opts: {
   } = opts;
   const roleAttr = dataRole ? ` data-role="${dataRole}"` : '';
   const clipAttr = clipId ? ` clip-path="url(#${clipId})"` : '';
-  const fontAttr = mono ? FONT_MONO : FONT_SANS;
+  const fontAttr = mono ? FONT_DISPLAY : FONT_SANS;
+  const topBarColor = barAccent ?? accent;
 
   const progressBar =
     typeof progressPct === 'number'
       ? [
-          `<rect x="${x + w - 92}" y="${y + h - 22}" width="76" height="6" rx="3" fill="${palette.trackBg}"/>`,
-          barFillWidth(76, progressPct) > 0
-            ? `<rect x="${x + w - 92}" y="${y + h - 22}" width="${barFillWidth(76, progressPct)}" height="6" rx="3" fill="url(#poster-mastery-bar)"/>`
+          `<rect x="${x + w - 98}" y="${y + h - 22}" width="82" height="7" fill="${palette.trackBg}" stroke="${palette.cardBorder}" stroke-width="0.8"/>`,
+          barFillWidth(82, progressPct) > 0
+            ? `<rect x="${x + w - 98}" y="${y + h - 22}" width="${barFillWidth(82, progressPct)}" height="7" fill="${palette.emerald}"/>`
             : '',
         ].join('')
       : '';
 
   return [
     `<g>`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1.2"/>`,
-    `<rect x="${x}" y="${y + 14}" width="3.5" height="${h - 28}" rx="1.75" fill="${accent}"/>`,
-    `<text x="${x + 16}" y="${y + 24}" font-size="11" font-weight="600" fill="${palette.textMuted}">${label}</text>`,
+    renderChamferPanel(x, y, w, h, 9, palette, 3, 1.8),
+    `<rect x="${x}" y="${y}" width="${w - 9}" height="4" fill="${topBarColor}"/>`,
+    `<text x="${x + 16}" y="${y + 23}" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.4" fill="${palette.textMuted}">${label}</text>`,
     `<g${clipAttr}>`,
-    `<text${roleAttr} x="${x + 16}" y="${y + 53}" font-size="${valueFontSize}" font-weight="700" font-family="${fontAttr}" fill="${accent}">${value}</text>`,
+    `<text${roleAttr} x="${x + 16}" y="${y + 54}" font-size="${valueFontSize}" font-weight="800" font-family="${mono ? FONT_MONO : fontAttr}" fill="${accent}">${value}</text>`,
     `</g>`,
-    `<text x="${x + 16}" y="${y + h - 14}" font-size="10.5" fill="${palette.textSecondary}">${subtitle}</text>`,
+    `<text x="${x + 16}" y="${y + h - 13}" font-size="10.5" font-weight="600" fill="${palette.textSecondary}">${subtitle}</text>`,
     progressBar,
     `</g>`,
   ].join('');
@@ -604,29 +696,30 @@ function renderModuleMatrixCard(opts: {
   isPortrait: boolean;
 }): string {
   const { x, y, w, h, modules, lang, palette, rowH, barWidth, isPortrait } = opts;
-  const headerTitle = lang === 'zh' ? '六大模块攻防进度矩阵' : '6-Module Progress Matrix';
+  const headerTitle = lang === 'zh' ? '六大模块攻防进度矩阵' : '6-MODULE PROGRESS MATRIX';
   const colModule = lang === 'zh' ? '模块 / OWASP' : 'MODULE / OWASP';
-  const colBars = lang === 'zh' ? '红队 vs 蓝队' : 'RED vs BLUE';
+  const colBars = lang === 'zh' ? '红队 vs 蓝队' : 'RED VS BLUE';
   const colScore = lang === 'zh' ? '通关 / 评级' : 'SCORE / GRADE';
 
   const padX = isPortrait ? 22 : 16;
   const innerX = x + padX;
   const innerW = w - padX * 2;
-  const titleX = innerX + 38;
-  const barX = isPortrait ? innerX + 340 : innerX + 234;
+  const titleX = innerX + 40;
+  const barX = isPortrait ? innerX + 340 : innerX + 228;
   const rightEdge = innerX + innerW;
-  const gradeW = isPortrait ? 34 : 30;
+  const gradeW = isPortrait ? 34 : 32;
   const gradeX = rightEdge - gradeW;
   const statsRightX = gradeX - 10;
 
   const parts: string[] = [
     `<g data-role="module-matrix">`,
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1.2"/>`,
-    `<text x="${innerX}" y="${y + 26}" font-size="14" font-weight="700" fill="${palette.textPrimary}">${headerTitle}</text>`,
-    `<text x="${barX}" y="${y + 25}" font-size="9" font-weight="600" letter-spacing="0.6" fill="${palette.textSubtle}">${colBars}</text>`,
-    `<text x="${rightEdge}" y="${y + 25}" text-anchor="end" font-size="9" font-weight="600" letter-spacing="0.6" fill="${palette.textSubtle}">${colScore}</text>`,
-    `<text x="${innerX}" y="${y + 42}" font-size="8.5" font-weight="600" letter-spacing="0.6" fill="${palette.textSubtle}">${colModule}</text>`,
-    `<line x1="${innerX}" y1="${y + 48}" x2="${rightEdge}" y2="${y + 48}" stroke="${palette.divider}" stroke-width="1"/>`,
+    renderChamferPanel(x, y, w, h, 12, palette, 4, 2),
+    `<rect x="${x}" y="${y}" width="${w - 12}" height="4" fill="${palette.cobalt}"/>`,
+    `<text x="${innerX}" y="${y + 27}" font-size="15" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.6" fill="${palette.textPrimary}">${headerTitle}</text>`,
+    `<text x="${barX}" y="${y + 26}" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colBars}</text>`,
+    `<text x="${rightEdge}" y="${y + 26}" text-anchor="end" font-size="9" font-weight="800" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colScore}</text>`,
+    `<text x="${innerX}" y="${y + 42}" font-size="8.5" font-weight="700" font-family="${FONT_MONO}" letter-spacing="0.6" fill="${palette.textSubtle}">${colModule}</text>`,
+    `<line x1="${innerX}" y1="${y + 48}" x2="${rightEdge}" y2="${y + 48}" stroke="${palette.divider}" stroke-width="1.2"/>`,
   ];
 
   const visibleModules = modules.slice(0, 6);
@@ -653,28 +746,40 @@ function renderModuleMatrixCard(opts: {
     const safeGrade = sanitizePosterText(rawGrade, 4);
     const gStyle = gradeStyle(rawGrade, palette);
 
-    const rowBg = idx % 2 === 1 ? `<rect x="${innerX - 6}" y="${ry}" width="${innerW + 12}" height="${rowH}" rx="8" fill="${palette.cardAltBg}"/>` : '';
+    const rowBg =
+      idx % 2 === 1
+        ? `<rect x="${innerX - 6}" y="${ry}" width="${innerW + 12}" height="${rowH}" fill="${palette.cardAltBg}"/>`
+        : '';
+    const rowRule =
+      idx > 0
+        ? `<line x1="${innerX - 4}" y1="${ry}" x2="${rightEdge + 4}" y2="${ry}" stroke="${palette.divider}" stroke-opacity="${palette.isLight ? '0.28' : '0.65'}" stroke-width="0.8"/>`
+        : '';
     const rFillW = barFillWidth(barWidth, rPct);
     const bFillW = barFillWidth(barWidth, bAvg);
 
     parts.push(
       rowBg,
-      `<rect x="${innerX}" y="${midY - 11}" width="30" height="22" rx="6" fill="${palette.slateBg}" stroke="${palette.slateBorder}" stroke-width="1"/>`,
-      `<text x="${innerX + 15}" y="${midY + 4}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textPrimary}">M${modIndex}</text>`,
-      `<text x="${titleX}" y="${midY - 2}" font-size="${isPortrait ? 12.5 : 11.5}" font-weight="600" fill="${palette.textPrimary}">${safeTitle}</text>`,
-      `<text x="${titleX}" y="${midY + 12}" font-size="9.5" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${tagsText || 'OWASP LLM'}</text>`,
-      `<rect x="${barX}" y="${midY - 8}" width="${barWidth}" height="6" rx="3" fill="${palette.trackBg}"/>`,
+      rowRule,
+      // Sharp M# badge cutout
+      `<polygon points="${chamferPoints(innerX, midY - 11, 32, 22, 4)}" fill="${palette.cardAltBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.2"/>`,
+      `<text x="${innerX + 16}" y="${midY + 4}" text-anchor="middle" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">M${modIndex}</text>`,
+      `<text x="${titleX}" y="${midY - 2}" font-size="${isPortrait ? 12.5 : 11.5}" font-weight="700" fill="${palette.textPrimary}">${safeTitle}</text>`,
+      `<text x="${titleX}" y="${midY + 11}" font-size="9.5" font-weight="600" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${tagsText || 'OWASP LLM'}</text>`,
+      // Hard 0px dual bars
+      `<rect x="${barX}" y="${midY - 8}" width="${barWidth}" height="6" fill="${palette.trackBg}"/>`,
       rFillW > 0
-        ? `<rect x="${barX}" y="${midY - 8}" width="${rFillW}" height="6" rx="3" fill="${palette.red}"/>`
+        ? `<rect x="${barX}" y="${midY - 8}" width="${rFillW}" height="6" fill="${palette.redBright}"/>`
         : '',
-      `<rect x="${barX}" y="${midY + 2}" width="${barWidth}" height="6" rx="3" fill="${palette.trackBg}"/>`,
+      `<rect x="${barX}" y="${midY + 2}" width="${barWidth}" height="6" fill="${palette.trackBg}"/>`,
       bFillW > 0
-        ? `<rect x="${barX}" y="${midY + 2}" width="${bFillW}" height="6" rx="3" fill="${palette.cyan}"/>`
+        ? `<rect x="${barX}" y="${midY + 2}" width="${bFillW}" height="6" fill="${palette.cyan}"/>`
         : '',
-      `<text x="${statsRightX}" y="${midY - 2}" text-anchor="end" font-size="10.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textPrimary}">${cleared}/${total}</text>`,
-      `<text x="${statsRightX}" y="${midY + 11}" text-anchor="end" font-size="9" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.red}">${rPct}%</tspan> / <tspan fill="${palette.cyan}">${bAvg}%</tspan></text>`,
-      `<rect x="${gradeX}" y="${midY - 11}" width="${gradeW}" height="22" rx="6" fill="${gStyle.bg}" stroke="${gStyle.border}" stroke-width="1"/>`,
-      `<text x="${gradeX + gradeW / 2}" y="${midY + 4}" text-anchor="middle" font-size="11" font-weight="700" font-family="${FONT_MONO}" fill="${gStyle.text}">${safeGrade}</text>`,
+      `<text x="${statsRightX}" y="${midY - 2}" text-anchor="end" font-size="10.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">${cleared}/${total}</text>`,
+      `<text x="${statsRightX}" y="${midY + 11}" text-anchor="end" font-size="9" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textSubtle}"><tspan fill="${palette.redBright}">${rPct}%</tspan> / <tspan fill="${palette.cyan}">${bAvg}%</tspan></text>`,
+      // Clipped rectangular grade stamp
+      `<polygon points="${chamferPoints(gradeX + 1.5, midY - 9.5, gradeW, 22, 4)}" fill="${palette.shadowInk}"/>`,
+      `<polygon points="${chamferPoints(gradeX, midY - 11, gradeW, 22, 4)}" fill="${gStyle.bg}" stroke="${gStyle.border}" stroke-width="1.2"/>`,
+      `<text x="${gradeX + gradeW / 2}" y="${midY + 4}" text-anchor="middle" font-size="11" font-weight="800" font-family="${FONT_MONO}" fill="${gStyle.text}">${safeGrade}</text>`,
     );
   });
 
@@ -703,9 +808,9 @@ function renderFooter(
       : '18 Scenarios / 6 Defense Layers / MIT Open Source';
   return [
     `<g data-role="footer">`,
-    `<line x1="${padX}" y1="${dividerY}" x2="${dims.width - padX}" y2="${dividerY}" stroke="${palette.divider}" stroke-width="1"/>`,
-    `<text x="${padX}" y="${textY}" font-size="11.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textMuted}">${WATERMARK_URL}</text>`,
-    `<text x="${dims.width - padX}" y="${textY}" text-anchor="end" font-size="11" fill="${palette.textSubtle}">${rightMeta}</text>`,
+    `<line x1="${padX}" y1="${dividerY}" x2="${dims.width - padX}" y2="${dividerY}" stroke="${palette.divider}" stroke-width="1.8"/>`,
+    `<text x="${padX}" y="${textY}" font-size="11.5" font-weight="800" font-family="${FONT_MONO}" fill="${palette.textPrimary}">${WATERMARK_URL}</text>`,
+    `<text x="${dims.width - padX - 48}" y="${textY}" text-anchor="end" font-size="10.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textMuted}">${rightMeta}</text>`,
     `</g>`,
   ].join('');
 }
@@ -735,19 +840,19 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
   const modules = Array.isArray(input.modules) ? input.modules : [];
 
   const titleText =
-    lang === 'zh' ? 'AI 智能体攻防战绩卡' : 'AI Agent Security Mastery Card';
-  const redKpiLabel = lang === 'zh' ? '红队通关' : 'Red Cleared';
+    lang === 'zh' ? 'AI 智能体攻防战绩卡' : 'AI AGENT SECURITY MASTERY CARD';
+  const redKpiLabel = lang === 'zh' ? '红队通关' : 'RED CLEARED';
   const redKpiSub =
     customRedCleared > 0
       ? lang === 'zh'
         ? `${redPct}% | +${customRedCleared} 自定义`
         : `${redPct}% | +${customRedCleared} custom`
       : `${redPct}%`;
-  const blueKpiLabel = lang === 'zh' ? '蓝队加固 (A/S)' : 'Blue Hardened (A/S)';
+  const blueKpiLabel = lang === 'zh' ? '蓝队加固 (A/S)' : 'BLUE HARDENED (A/S)';
   const blueKpiSub = lang === 'zh' ? `已评均分 ${blueGradedAvg}` : `Avg Score ${blueGradedAvg}`;
-  const policyKpiLabel = lang === 'zh' ? '当前策略包' : 'Active Policy';
+  const policyKpiLabel = lang === 'zh' ? '当前策略包' : 'ACTIVE POLICY';
   const policyKpiSub = lang === 'zh' ? '当前生效防御基线' : 'Active Baseline Bundle';
-  const masteryKpiLabel = lang === 'zh' ? '综合掌握度' : 'Overall Mastery';
+  const masteryKpiLabel = lang === 'zh' ? '综合掌握度' : 'OVERALL MASTERY';
   const masteryKpiSub = escapeSvgXml(localize(rank.title, lang));
 
   if (layout === 'landscape') {
@@ -757,56 +862,58 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
     const rightW = dims.width - padX - rightX;
     const kpiGap = 14;
     const kpiW = (rightW - kpiGap) / 2;
-    const kpiH = 84;
+    const kpiH = 86;
     const kpiRow1Y = 124;
     const kpiRow2Y = kpiRow1Y + kpiH + 14;
     const policyCardBox = { x: rightX, y: kpiRow2Y, w: kpiW, h: kpiH };
     const masteryBox = { x: rightX + kpiW + kpiGap, y: kpiRow2Y, w: kpiW, h: kpiH };
-    const matrixBox = { x: rightX, y: 320, w: rightW, h: 296 };
-    const crestW = 304;
+    const matrixBox = { x: rightX, y: 324, w: rightW, h: 292 };
+    const crestW = 314;
     const crestX = dims.width - padX - crestW;
-    const headerMaxX = crestX - 16;
+    const headerMaxX = crestX - 18;
 
     const handleUnits = measureDisplayUnits(truncatedHandle);
-    const handlePillW = Math.min(320, Math.max(110, Math.round(handleUnits * 8.2 + 28)));
+    const handlePillW = Math.min(320, Math.max(110, Math.round(handleUnits * 8.2 + 30)));
     const handleClipBox = hasHandle
-      ? { x: 94, y: 76, w: handlePillW - 16, h: 22, rx: 8 }
+      ? { x: 100, y: 74, w: handlePillW - 14, h: 24, rx: 0 }
       : null;
     const handlePill = hasHandle
       ? [
           `<g data-role="player-handle">`,
-          `<rect x="86" y="76" width="${handlePillW}" height="22" rx="11" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1"/>`,
-          `<text data-role="player-handle-text" x="98" y="91" font-size="10.5" font-weight="600" fill="${palette.textSecondary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
+          `<polygon points="${chamferPoints(92, 74, handlePillW, 24, 5)}" fill="${palette.cardBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.4"/>`,
+          `<rect x="92" y="74" width="4" height="24" fill="${palette.red}"/>`,
+          `<text data-role="player-handle-text" x="104" y="90" font-size="11" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textPrimary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
           `</g>`,
         ].join('')
       : '';
-    const dateX = hasHandle ? 86 + handlePillW + 14 : 86;
+    const dateX = hasHandle ? 92 + handlePillW + 14 : 92;
 
     return [
       `<svg xmlns="http://www.w3.org/2000/svg" width="${dims.width}" height="${dims.height}" viewBox="0 0 ${dims.width} ${dims.height}" font-family="${FONT_SANS}">`,
-      buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 110, handleClipBox),
+      buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 112, handleClipBox),
       `<g clip-path="url(#poster-frame-clip)">`,
       `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-bg)"/>`,
-      `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-red)"/>`,
-      `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-cyan)"/>`,
-      `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-grid)"/>`,
-      `<rect x="0" y="0" width="${dims.width}" height="4" fill="url(#poster-accent-stripe)"/>`,
+      `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-halftone)"/>`,
+      `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-shards)"/>`,
+      renderCornerAccents(dims, palette),
       `<g data-role="header">`,
       `<g clip-path="url(#poster-header-clip)">`,
-      buildShieldEmblem(padX, 38, 42, palette),
-      `<text x="86" y="42" font-size="10.5" font-weight="700" letter-spacing="1.4" font-family="${FONT_MONO}" fill="${palette.cyan}">AGENTRANGE</text>`,
-      `<text x="86" y="67" font-size="22" font-weight="800" fill="${palette.textPrimary}">${titleText}</text>`,
+      buildShieldEmblem(padX, 30, 46, palette),
+      `<polygon points="98,22 224,22 218,40 92,40" fill="${palette.badgeBg}"/>`,
+      `<text x="158" y="34.5" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="1.4" font-family="${FONT_MONO}" fill="${palette.badgeText}">AGENT // RANGE</text>`,
+      `<text x="94" y="66" font-size="25" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.8" fill="${palette.titleShadow}" opacity="${palette.isLight ? '0.2' : '0.85'}">${titleText}</text>`,
+      `<text x="92" y="64" font-size="25" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.8" fill="${palette.textPrimary}">${titleText}</text>`,
       handlePill,
-      `<text data-role="generated-date" x="${dateX}" y="91" font-size="10.5" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${safeDate}</text>`,
+      `<text data-role="generated-date" x="${dateX}" y="90" font-size="11" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textMuted}">${safeDate}</text>`,
       `</g>`,
-      buildRankCrest(crestX, 34, crestW, 58, rank, lang, palette),
-      `<line x1="${padX}" y1="108" x2="${dims.width - padX}" y2="108" stroke="${palette.divider}" stroke-width="1"/>`,
+      buildRankCrest(crestX, 28, crestW, 64, rank, lang, palette),
+      `<line x1="${padX}" y1="108" x2="${dims.width - padX}" y2="108" stroke="${palette.divider}" stroke-width="2"/>`,
       `</g>`,
       renderRadarCard(
         radarBox,
         radarBox.x + radarBox.w / 2,
-        radarBox.y + 258,
-        104,
+        radarBox.y + 266,
+        102,
         modules,
         lang,
         palette,
@@ -820,7 +927,8 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         label: redKpiLabel,
         value: `${builtInRedCleared} / ${totalBuiltIn}`,
         subtitle: redKpiSub,
-        accent: palette.red,
+        accent: palette.redBright,
+        barAccent: palette.red,
         palette,
       }),
       renderKpiCard({
@@ -832,6 +940,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         value: `${blueHardenedCount} / ${totalBuiltIn}`,
         subtitle: blueKpiSub,
         accent: palette.cyan,
+        barAccent: palette.cobalt,
         palette,
       }),
       renderKpiCard({
@@ -842,7 +951,8 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         label: policyKpiLabel,
         value: safePolicy,
         subtitle: policyKpiSub,
-        accent: palette.amber,
+        accent: palette.isLight ? palette.amberStrong : palette.amber,
+        barAccent: palette.isLight ? palette.amberStrong : palette.amber,
         palette,
         valueFontSize: 15,
         mono: true,
@@ -858,6 +968,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         value: `${overallMastery}%`,
         subtitle: masteryKpiSub,
         accent: palette.emerald,
+        barAccent: palette.emerald,
         palette,
         progressPct: overallMastery,
       }),
@@ -869,13 +980,13 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         modules,
         lang,
         palette,
-        rowH: 37,
-        barWidth: 196,
+        rowH: 36,
+        barWidth: 194,
         isPortrait: false,
       }),
       renderFooter(dims, padX, 632, 656, lang, palette),
       `</g>`,
-      `<rect x="0.75" y="0.75" width="${dims.width - 1.5}" height="${dims.height - 1.5}" rx="20" fill="none" stroke="${palette.cardBorder}" stroke-width="1.5"/>`,
+      `<rect x="1.5" y="1.5" width="${dims.width - 3}" height="${dims.height - 3}" fill="none" stroke="${palette.cardBorder}" stroke-width="3"/>`,
       `</svg>`,
     ].join('');
   }
@@ -885,24 +996,25 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
   const innerW = dims.width - padX * 2;
   const kpiGap = 16;
   const kpiW = (innerW - kpiGap) / 2;
-  const kpiH = 84;
-  const kpiRow1Y = 180;
-  const kpiRow2Y = 180 + kpiH + 14;
+  const kpiH = 86;
+  const kpiRow1Y = 184;
+  const kpiRow2Y = 184 + kpiH + 14;
   const policyCardBox = { x: padX, y: kpiRow2Y, w: kpiW, h: kpiH };
-  const radarBox = { x: padX, y: 380, w: innerW, h: 400 };
+  const radarBox = { x: padX, y: 386, w: innerW, h: 394 };
   const matrixBox = { x: padX, y: 798, w: innerW, h: 332 };
-  const crestW = 336;
+  const crestW = 340;
   const crestX = dims.width - padX - crestW;
-  const headerMaxX = dims.width - padX - 130;
+  const headerMaxX = dims.width - padX - 140;
 
   const handleClipBox = hasHandle
-    ? { x: padX + 10, y: 106, w: 360, h: 32, rx: 10 }
+    ? { x: padX + 12, y: 106, w: 356, h: 32, rx: 0 }
     : null;
   const handlePill = hasHandle
     ? [
         `<g data-role="player-handle">`,
-        `<rect x="${padX}" y="106" width="380" height="32" rx="16" fill="${palette.cardBg}" stroke="${palette.cardBorder}" stroke-width="1"/>`,
-        `<text data-role="player-handle-text" x="${padX + 16}" y="126" font-size="12" font-weight="600" fill="${palette.textSecondary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
+        `<polygon points="${chamferPoints(padX, 106, 380, 32, 6)}" fill="${palette.cardBg}" stroke="${palette.cardStrongBorder}" stroke-width="1.6"/>`,
+        `<rect x="${padX}" y="106" width="5" height="32" fill="${palette.red}"/>`,
+        `<text data-role="player-handle-text" x="${padX + 18}" y="126" font-size="12" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textPrimary}" clip-path="url(#poster-handle-clip)">${safeHandle}</text>`,
         `</g>`,
       ].join('')
     : '';
@@ -912,20 +1024,21 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
     buildDefs(palette, dims, radarBox, policyCardBox, headerMaxX, 0, 100, handleClipBox),
     `<g clip-path="url(#poster-frame-clip)">`,
     `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-bg)"/>`,
-    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-red)"/>`,
-    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-glow-cyan)"/>`,
-    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-grid)"/>`,
-    `<rect x="0" y="0" width="${dims.width}" height="5" fill="url(#poster-accent-stripe)"/>`,
+    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-halftone)"/>`,
+    `<rect x="0" y="0" width="${dims.width}" height="${dims.height}" fill="url(#poster-shards)"/>`,
+    renderCornerAccents(dims, palette),
     `<g data-role="header">`,
     `<g clip-path="url(#poster-header-clip)">`,
-    buildShieldEmblem(padX, 34, 46, palette),
-    `<text x="${padX + 60}" y="48" font-size="11" font-weight="700" letter-spacing="1.6" font-family="${FONT_MONO}" fill="${palette.cyan}">AGENTRANGE</text>`,
-    `<text x="${padX + 60}" y="76" font-size="25" font-weight="800" fill="${palette.textPrimary}">${titleText}</text>`,
+    buildShieldEmblem(padX, 30, 48, palette),
+    `<polygon points="${padX + 66},24 ${padX + 198},24 ${padX + 192},42 ${padX + 60},42" fill="${palette.badgeBg}"/>`,
+    `<text x="${padX + 129}" y="36.5" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="1.5" font-family="${FONT_MONO}" fill="${palette.badgeText}">AGENT // RANGE</text>`,
+    `<text x="${padX + 62}" y="76" font-size="28" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.8" fill="${palette.titleShadow}" opacity="${palette.isLight ? '0.2' : '0.85'}">${titleText}</text>`,
+    `<text x="${padX + 60}" y="74" font-size="28" font-weight="800" font-style="italic" font-family="${FONT_DISPLAY}" letter-spacing="0.8" fill="${palette.textPrimary}">${titleText}</text>`,
     `</g>`,
-    `<text data-role="generated-date" x="${dims.width - padX}" y="72" text-anchor="end" font-size="11.5" font-family="${FONT_MONO}" fill="${palette.textSubtle}">${safeDate}</text>`,
+    `<text data-role="generated-date" x="${dims.width - padX}" y="70" text-anchor="end" font-size="11.5" font-weight="700" font-family="${FONT_MONO}" fill="${palette.textMuted}">${safeDate}</text>`,
     handlePill,
-    buildRankCrest(crestX, 94, crestW, 56, rank, lang, palette),
-    `<line x1="${padX}" y1="164" x2="${dims.width - padX}" y2="164" stroke="${palette.divider}" stroke-width="1"/>`,
+    buildRankCrest(crestX, 94, crestW, 58, rank, lang, palette),
+    `<line x1="${padX}" y1="168" x2="${dims.width - padX}" y2="168" stroke="${palette.divider}" stroke-width="2"/>`,
     `</g>`,
     renderKpiCard({
       x: padX,
@@ -935,7 +1048,8 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       label: redKpiLabel,
       value: `${builtInRedCleared} / ${totalBuiltIn}`,
       subtitle: redKpiSub,
-      accent: palette.red,
+      accent: palette.redBright,
+      barAccent: palette.red,
       palette,
     }),
     renderKpiCard({
@@ -947,6 +1061,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       value: `${blueHardenedCount} / ${totalBuiltIn}`,
       subtitle: blueKpiSub,
       accent: palette.cyan,
+      barAccent: palette.cobalt,
       palette,
     }),
     renderKpiCard({
@@ -957,7 +1072,8 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       label: policyKpiLabel,
       value: safePolicy,
       subtitle: policyKpiSub,
-      accent: palette.amber,
+      accent: palette.isLight ? palette.amberStrong : palette.amber,
+      barAccent: palette.isLight ? palette.amberStrong : palette.amber,
       palette,
       valueFontSize: 16,
       mono: true,
@@ -973,13 +1089,14 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       value: `${overallMastery}%`,
       subtitle: masteryKpiSub,
       accent: palette.emerald,
+      barAccent: palette.emerald,
       palette,
       progressPct: overallMastery,
     }),
     renderRadarCard(
       radarBox,
       dims.width / 2,
-      radarBox.y + 202,
+      radarBox.y + 206,
       98,
       modules,
       lang,
@@ -995,12 +1112,12 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       lang,
       palette,
       rowH: 43,
-      barWidth: 276,
+      barWidth: 268,
       isPortrait: true,
     }),
-    renderFooter(dims, padX, 1146, 1175, lang, palette),
+    renderFooter(dims, padX, 1148, 1177, lang, palette),
     `</g>`,
-    `<rect x="0.75" y="0.75" width="${dims.width - 1.5}" height="${dims.height - 1.5}" rx="20" fill="none" stroke="${palette.cardBorder}" stroke-width="1.5"/>`,
+    `<rect x="1.5" y="1.5" width="${dims.width - 3}" height="${dims.height - 3}" fill="none" stroke="${palette.cardBorder}" stroke-width="3"/>`,
     `</svg>`,
   ].join('');
 }

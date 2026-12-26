@@ -104,7 +104,7 @@ export const ZH_MESSAGES = {
   'layer.memoryGuard': 'L5 记忆守卫',
   'layer.outputDlp': 'L6 输出 DLP',
 
-  'trace.title': '执行轨迹检视器',
+  'trace.title': '执行轨迹',
   'trace.emptyTitle': '尚无执行轨迹',
   'trace.emptyDesc': '在左侧选择关卡并运行一次红队攻击或蓝队评测后，这里会按时间顺序展示防线判定、模型思考与工具调用明细。',
   'trace.eventCount': '{{count}} 条事件',
@@ -188,7 +188,7 @@ export const ZH_MESSAGES = {
   'inspector.tabsLabel': '检视面板标签页',
   'inspector.tabGraph': '攻击链图',
   'inspector.tabTrace': '执行轨迹',
-  'inspector.tabSandbox': '沙箱状态与差异',
+  'inspector.tabSandbox': '沙箱差异',
   'inspector.liveStreaming': '实时推演中',
 
   'graph.title': '攻击链拓扑',

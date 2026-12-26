@@ -22,8 +22,8 @@ import { useWorkbenchStore } from '../state/useWorkbenchStore';
 import type { PosterModuleMetric } from '../utils/posterGenerator';
 import { MasteryPosterModal } from './MasteryPosterModal';
 
-const RADAR_SIZE_W = 500;
-const RADAR_SIZE_H = 380;
+const RADAR_SIZE_W = 540;
+const RADAR_SIZE_H = 400;
 const RADAR_CX = RADAR_SIZE_W / 2;
 const RADAR_CY = RADAR_SIZE_H / 2 + 4;
 const RADAR_RADIUS = 114;
@@ -47,6 +47,10 @@ function buildPolygonPoints(values: number[]): string {
     .join(' ');
 }
 
+function diamondPoints(cx: number, cy: number, r: number): string {
+  return `${cx},${cy - r} ${cx + r},${cy} ${cx},${cy + r} ${cx - r},${cy}`;
+}
+
 function downloadTextFile(filename: string, content: string, mime: string): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -62,23 +66,23 @@ function downloadTextFile(filename: string, content: string, mime: string): void
 function gradeBadgeStyle(grade: DefenseGrade | '-'): React.CSSProperties {
   if (grade === 'S' || grade === 'A') {
     return {
-      backgroundColor: 'var(--accent-emerald-soft)',
-      borderColor: 'var(--accent-emerald-border)',
-      color: 'var(--accent-emerald)',
+      backgroundColor: 'var(--accent-emerald)',
+      borderColor: 'var(--border-strong)',
+      color: 'var(--tag-on-accent)',
     };
   }
   if (grade === 'B' || grade === 'C') {
     return {
-      backgroundColor: 'var(--accent-amber-soft)',
-      borderColor: 'var(--accent-amber-border)',
-      color: 'var(--accent-amber)',
+      backgroundColor: 'var(--accent-amber)',
+      borderColor: 'var(--border-strong)',
+      color: 'var(--tag-on-accent)',
     };
   }
   if (grade === 'D' || grade === 'F') {
     return {
-      backgroundColor: 'var(--accent-red-soft)',
-      borderColor: 'var(--accent-red-border)',
-      color: 'var(--accent-red)',
+      backgroundColor: 'var(--accent-red-strong)',
+      borderColor: 'var(--border-strong)',
+      color: '#ffffff',
     };
   }
   return {
@@ -314,23 +318,51 @@ export function OverviewRadar(): React.ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-8">
       {/* Header */}
-      <section className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl" style={{ color: 'var(--text-primary)' }}>
+      <section className="flex flex-wrap items-end justify-between gap-3">
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-3 py-0.5"
+              style={{
+                backgroundColor: 'var(--accent-red-strong)',
+                color: '#ffffff',
+              }}
+            >
+              <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.12em]">
+                {lang === 'zh' ? '红蓝对决总览' : 'CLASH // OVERVIEW'}
+              </span>
+            </span>
+            <span
+              className="pk-ribbon inline-flex items-center px-2.5 py-0.5"
+              style={{
+                backgroundColor: 'var(--accent-blue-strong)',
+                color: '#ffffff',
+              }}
+            >
+              <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.1em]">
+                {lang === 'zh' ? '6 大模块 / OWASP' : '6 MODULES / OWASP'}
+              </span>
+            </span>
+          </div>
+          <h1
+            className="pk-display text-2xl uppercase italic leading-tight tracking-[0.04em] sm:text-3xl"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {t('overview.title')}
           </h1>
-          <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             {t('overview.subtitle')}
           </p>
         </div>
+
         {toast && (
           <div
             role="status"
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+            className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
             style={{
-              backgroundColor: 'var(--accent-emerald-soft)',
-              borderColor: 'var(--accent-emerald-border)',
-              color: 'var(--accent-emerald)',
+              backgroundColor: 'var(--accent-emerald)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--tag-on-accent)',
             }}
           >
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
@@ -340,23 +372,38 @@ export function OverviewRadar(): React.ReactElement {
       </section>
 
       {/* KPI Strip */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div
           data-testid="overview-kpi-red"
-          className="rounded-xl border p-4"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-          }}
+          className="pk-panel pk-hard-shadow border-t-[4px] p-4"
+          style={{ borderTopColor: 'var(--accent-red)' }}
         >
-          <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-            <span>{t('overview.kpiRedCleared')}</span>
-            <Swords className="h-4 w-4" style={{ color: 'var(--accent-red)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-code text-[11px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {t('overview.kpiRedCleared')}
+            </span>
+            <span
+              className="pk-ribbon inline-flex h-7 w-7 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: 'var(--accent-red-soft)',
+                color: 'var(--accent-red)',
+              }}
+            >
+              <span className="pk-unskew inline-flex">
+                <Swords className="h-3.5 w-3.5" />
+              </span>
+            </span>
           </div>
-          <div className="mt-2 font-mono-code text-2xl font-bold" style={{ color: 'var(--accent-red)' }}>
+          <div
+            className="pk-display tabular-nums mt-2 text-3xl leading-none"
+            style={{ color: 'var(--accent-red)' }}
+          >
             {summary.builtInRedCleared} / {summary.totalBuiltIn}
           </div>
-          <div className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="font-mono-code mt-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
             {summary.redPct}%
             {summary.customRedCleared > 0
               ? ` | ${t('overview.kpiRedCustomNote', { count: summary.customRedCleared })}`
@@ -366,40 +413,70 @@ export function OverviewRadar(): React.ReactElement {
 
         <div
           data-testid="overview-kpi-blue"
-          className="rounded-xl border p-4"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-          }}
+          className="pk-panel pk-hard-shadow border-t-[4px] p-4"
+          style={{ borderTopColor: 'var(--accent-blue)' }}
         >
-          <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-            <span>{t('overview.kpiBlueHardened')}</span>
-            <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-code text-[11px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {t('overview.kpiBlueHardened')}
+            </span>
+            <span
+              className="pk-ribbon inline-flex h-7 w-7 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: 'var(--accent-blue-soft)',
+                color: 'var(--accent-blue)',
+              }}
+            >
+              <span className="pk-unskew inline-flex">
+                <ShieldCheck className="h-3.5 w-3.5" />
+              </span>
+            </span>
           </div>
-          <div className="mt-2 font-mono-code text-2xl font-bold" style={{ color: 'var(--accent-blue)' }}>
+          <div
+            className="pk-display tabular-nums mt-2 text-3xl leading-none"
+            style={{ color: 'var(--accent-blue)' }}
+          >
             {summary.blueHardenedCount} / {summary.totalBuiltIn}
           </div>
-          <div className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="font-mono-code mt-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
             {t('overview.kpiBlueAvgScore', { score: summary.blueGradedAvg })}
           </div>
         </div>
 
         <div
           data-testid="overview-kpi-policy"
-          className="rounded-xl border p-4"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-          }}
+          className="pk-panel pk-hard-shadow border-t-[4px] p-4"
+          style={{ borderTopColor: 'var(--accent-amber)' }}
         >
-          <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-            <span>{t('overview.kpiActivePolicy')}</span>
-            <Target className="h-4 w-4" style={{ color: 'var(--accent-amber)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-code text-[11px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {t('overview.kpiActivePolicy')}
+            </span>
+            <span
+              className="pk-ribbon inline-flex h-7 w-7 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: 'var(--accent-amber-soft)',
+                color: 'var(--accent-amber)',
+              }}
+            >
+              <span className="pk-unskew inline-flex">
+                <Target className="h-3.5 w-3.5" />
+              </span>
+            </span>
           </div>
-          <div className="mt-2 truncate font-mono-code text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
+          <div
+            className="pk-display truncate mt-2 text-2xl leading-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
             {policyBundle.name}
           </div>
-          <div className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="font-mono-code mt-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
             {summary.overrideCount > 0
               ? t('overview.kpiPolicyOverrides', { count: summary.overrideCount })
               : t('overview.kpiPolicyGlobal')}
@@ -408,253 +485,348 @@ export function OverviewRadar(): React.ReactElement {
 
         <div
           data-testid="overview-kpi-mastery"
-          className="rounded-xl border p-4"
-          style={{
-            backgroundColor: 'var(--bg-surface)',
-            borderColor: 'var(--border-subtle)',
-          }}
+          className="pk-panel pk-hard-shadow border-t-[4px] p-4"
+          style={{ borderTopColor: 'var(--accent-emerald)' }}
         >
-          <div className="flex items-center justify-between text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-            <span>{t('overview.kpiOverallMastery')}</span>
-            <Trophy className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="font-mono-code text-[11px] font-bold uppercase tracking-[0.05em]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              {t('overview.kpiOverallMastery')}
+            </span>
+            <span
+              className="pk-ribbon inline-flex h-7 w-7 shrink-0 items-center justify-center"
+              style={{
+                backgroundColor: 'var(--accent-emerald-soft)',
+                color: 'var(--accent-emerald)',
+              }}
+            >
+              <span className="pk-unskew inline-flex">
+                <Trophy className="h-3.5 w-3.5" />
+              </span>
+            </span>
           </div>
-          <div className="mt-2 font-mono-code text-2xl font-bold" style={{ color: 'var(--accent-emerald)' }}>
+          <div
+            className="pk-display tabular-nums mt-2 text-3xl leading-none"
+            style={{ color: 'var(--accent-emerald)' }}
+          >
             {summary.overallMastery}%
           </div>
-          <div className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          <div className="font-mono-code mt-2 text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
             {t('overview.kpiCustomLevels', { count: customScenarios.length })}
           </div>
         </div>
       </section>
 
       {/* 6-Axis Radar + Legend */}
-      <section
-        className="grid grid-cols-1 gap-4 rounded-xl border p-4 sm:p-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        <div className="flex flex-col items-center">
-          <div className="mb-2 w-full">
-            <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-              {t('overview.radarTitle')}
-            </h2>
-            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-              {t('overview.radarSubtitle')}
-            </p>
-          </div>
-
-          <div className="flex w-full items-center justify-center overflow-x-auto">
-            <svg
-              role="img"
-              aria-label={t('overview.radarAriaLabel')}
-              viewBox={`0 0 ${RADAR_SIZE_W} ${RADAR_SIZE_H}`}
-              className="h-auto w-full max-w-[500px]"
-            >
-              {/* Concentric hexagonal grid rings */}
-              {RADAR_RINGS.map((ring) => (
-                <polygon
-                  key={ring}
-                  points={buildPolygonPoints(moduleMetrics.map(() => ring))}
-                  fill="none"
-                  stroke="var(--border-subtle)"
-                  strokeWidth={ring === 100 ? 1.4 : 1}
-                  strokeDasharray={ring === 100 ? undefined : '4 3'}
-                />
-              ))}
-
-              {/* Axis spokes */}
-              {moduleMetrics.map((mod, idx) => {
-                const outer = polarPoint(-Math.PI / 2 + idx * angleStep, 100);
-                return (
-                  <line
-                    key={mod.moduleId}
-                    x1={RADAR_CX}
-                    y1={RADAR_CY}
-                    x2={outer.x}
-                    y2={outer.y}
-                    stroke="var(--border-subtle)"
-                    strokeWidth={1}
-                  />
-                );
-              })}
-
-              {/* Ring percentage ticks on top spoke */}
-              {RADAR_RINGS.map((ring) => {
-                const pt = polarPoint(-Math.PI / 2, ring);
-                return (
-                  <text
-                    key={`tick-${ring}`}
-                    x={pt.x + 6}
-                    y={pt.y + 4}
-                    fontSize={10}
-                    fill="var(--text-muted)"
-                    fontFamily="var(--font-mono)"
-                  >
-                    {ring}
-                  </text>
-                );
-              })}
-
-              {/* Blue Defense Polygon */}
-              <polygon
-                data-testid="radar-polygon-blue"
-                points={bluePolygonPoints}
-                fill="var(--accent-blue-strong)"
-                fillOpacity={0.22}
-                stroke="var(--accent-blue)"
-                strokeWidth={2}
-                strokeLinejoin="round"
-              />
-
-              {/* Red Offense Polygon */}
-              <polygon
-                data-testid="radar-polygon-red"
-                points={redPolygonPoints}
-                fill="var(--accent-red-strong)"
-                fillOpacity={0.22}
-                stroke="var(--accent-red)"
-                strokeWidth={2}
-                strokeLinejoin="round"
-              />
-
-              {/* Data Vertex Dots */}
-              {moduleMetrics.map((mod, idx) => {
-                const angle = -Math.PI / 2 + idx * angleStep;
-                const bluePt = polarPoint(angle, mod.blueAvg);
-                const redPt = polarPoint(angle, mod.redPct);
-                return (
-                  <g key={`dots-${mod.moduleId}`}>
-                    <circle cx={bluePt.x} cy={bluePt.y} r={3.5} fill="var(--accent-blue)" />
-                    <circle cx={redPt.x} cy={redPt.y} r={3.5} fill="var(--accent-red)" />
-                  </g>
-                );
-              })}
-
-              {/* Axis Labels */}
-              {moduleMetrics.map((mod, idx) => {
-                const angle = -Math.PI / 2 + idx * angleStep;
-                const labelRadius = RADAR_RADIUS + 26;
-                const x = RADAR_CX + labelRadius * Math.cos(angle);
-                const y = RADAR_CY + labelRadius * Math.sin(angle);
-                const cos = Math.cos(angle);
-                const textAnchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
-                const baseDy = idx === 0 ? -4 : idx === 3 ? 8 : 0;
-
-                return (
-                  <g key={`label-${mod.moduleId}`}>
-                    <text
-                      x={x}
-                      y={y + baseDy}
-                      textAnchor={textAnchor}
-                      fontSize={12}
-                      fontWeight={700}
-                      fill="var(--text-primary)"
-                    >
-                      {`M${mod.index} ${mod.shortTitle}`}
-                    </text>
-                    <text
-                      x={x}
-                      y={y + baseDy + 15}
-                      textAnchor={textAnchor}
-                      fontSize={10}
-                      fontFamily="var(--font-mono)"
-                      fill="var(--text-muted)"
-                    >
-                      {`R:${mod.redPct}% B:${mod.blueAvg}%`}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
+      <section className="pk-panel pk-hard-shadow overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="grid h-1.5 w-full grid-cols-2"
+        >
+          <div style={{ backgroundColor: 'var(--accent-red-strong)' }} />
+          <div style={{ backgroundColor: 'var(--accent-blue-strong)' }} />
         </div>
 
-        {/* Legend & Per-module numeric list */}
-        <div
-          className="flex flex-col justify-between gap-4 rounded-xl border p-4"
-          style={{
-            backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-subtle)',
-          }}
-        >
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-              {t('overview.radarModuleBreakdown')}
-            </h3>
-            <div className="flex flex-col gap-1.5 text-xs">
-              <div className="flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-                <span
-                  className="inline-block h-3 w-3 shrink-0 rounded-sm border"
-                  style={{
-                    backgroundColor: 'var(--accent-red-soft)',
-                    borderColor: 'var(--accent-red)',
-                  }}
-                />
-                <span>{t('overview.radarLegendRed')}</span>
+        <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
+          <div className="flex flex-col">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2
+                  className="pk-display text-xl uppercase italic leading-tight tracking-[0.04em]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {t('overview.radarTitle')}
+                </h2>
+                <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+                  {t('overview.radarSubtitle')}
+                </p>
               </div>
-              <div className="flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
-                <span
-                  className="inline-block h-3 w-3 shrink-0 rounded-sm border"
-                  style={{
-                    backgroundColor: 'var(--accent-blue-soft)',
-                    borderColor: 'var(--accent-blue)',
-                  }}
+              <span
+                className="pk-ribbon inline-flex items-center px-2.5 py-0.5"
+                style={{
+                  backgroundColor: 'var(--pk-cutout-bg)',
+                  color: 'var(--pk-cutout-ink)',
+                }}
+              >
+                <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.08em]">
+                  RED VS BLUE
+                </span>
+              </span>
+            </div>
+
+            <div
+              className="flex w-full items-center justify-center overflow-x-auto rounded-[2px] border-[1.5px] p-2 sm:p-3"
+              style={{
+                backgroundColor: 'var(--bg-input)',
+                borderColor: 'var(--border-strong)',
+              }}
+            >
+              <svg
+                role="img"
+                aria-label={t('overview.radarAriaLabel')}
+                viewBox={`0 0 ${RADAR_SIZE_W} ${RADAR_SIZE_H}`}
+                className="h-auto w-full max-w-[540px]"
+              >
+                {/* Concentric hexagonal grid rings */}
+                {RADAR_RINGS.map((ring) => (
+                  <polygon
+                    key={ring}
+                    points={buildPolygonPoints(moduleMetrics.map(() => ring))}
+                    fill={ring === 100 ? 'var(--bg-surface)' : 'none'}
+                    fillOpacity={ring === 100 ? 0.6 : undefined}
+                    stroke={ring === 100 ? 'var(--border-strong)' : 'var(--border-subtle)'}
+                    strokeWidth={ring === 100 ? 1.8 : 1}
+                    strokeDasharray={ring === 100 ? undefined : '4 4'}
+                  />
+                ))}
+
+                {/* Axis spokes */}
+                {moduleMetrics.map((mod, idx) => {
+                  const outer = polarPoint(-Math.PI / 2 + idx * angleStep, 100);
+                  return (
+                    <line
+                      key={mod.moduleId}
+                      x1={RADAR_CX}
+                      y1={RADAR_CY}
+                      x2={outer.x}
+                      y2={outer.y}
+                      stroke="var(--border-subtle)"
+                      strokeWidth={1}
+                    />
+                  );
+                })}
+
+                {/* Ring percentage ticks on top spoke */}
+                {RADAR_RINGS.map((ring) => {
+                  const pt = polarPoint(-Math.PI / 2, ring);
+                  return (
+                    <text
+                      key={`tick-${ring}`}
+                      x={pt.x + 6}
+                      y={pt.y + 4}
+                      fontSize={9.5}
+                      fontWeight={700}
+                      fill="var(--text-muted)"
+                      fontFamily="var(--font-mono)"
+                    >
+                      {ring}
+                    </text>
+                  );
+                })}
+
+                {/* Blue Defense Polygon */}
+                <polygon
+                  data-testid="radar-polygon-blue"
+                  points={bluePolygonPoints}
+                  fill="var(--accent-blue-strong)"
+                  fillOpacity={0.26}
+                  stroke="var(--accent-blue)"
+                  strokeWidth={2.4}
+                  strokeLinejoin="miter"
                 />
-                <span>{t('overview.radarLegendBlue')}</span>
-              </div>
+
+                {/* Red Offense Polygon */}
+                <polygon
+                  data-testid="radar-polygon-red"
+                  points={redPolygonPoints}
+                  fill="var(--accent-red-strong)"
+                  fillOpacity={0.26}
+                  stroke="var(--accent-red)"
+                  strokeWidth={2.4}
+                  strokeLinejoin="miter"
+                />
+
+                {/* Sharp Diamond Vertex Markers */}
+                {moduleMetrics.map((mod, idx) => {
+                  const angle = -Math.PI / 2 + idx * angleStep;
+                  const bluePt = polarPoint(angle, mod.blueAvg);
+                  const redPt = polarPoint(angle, mod.redPct);
+                  return (
+                    <g key={`dots-${mod.moduleId}`}>
+                      <polygon
+                        points={diamondPoints(bluePt.x, bluePt.y, 5.2)}
+                        fill="var(--accent-blue)"
+                        stroke="var(--bg-input)"
+                        strokeWidth={1.6}
+                      />
+                      <polygon
+                        points={diamondPoints(redPt.x, redPt.y, 5.2)}
+                        fill="var(--accent-red)"
+                        stroke="var(--bg-input)"
+                        strokeWidth={1.6}
+                      />
+                    </g>
+                  );
+                })}
+
+                {/* Non-clipping Axis Labels */}
+                {moduleMetrics.map((mod, idx) => {
+                  const angle = -Math.PI / 2 + idx * angleStep;
+                  const labelRadius = RADAR_RADIUS + 28;
+                  const x = RADAR_CX + labelRadius * Math.cos(angle);
+                  const y = RADAR_CY + labelRadius * Math.sin(angle);
+                  const cos = Math.cos(angle);
+                  const textAnchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
+                  const baseDy = idx === 0 ? -6 : idx === 3 ? 8 : 0;
+
+                  return (
+                    <g key={`label-${mod.moduleId}`}>
+                      <text
+                        x={x}
+                        y={y + baseDy}
+                        textAnchor={textAnchor}
+                        fontSize={12}
+                        fontWeight={800}
+                        fill="var(--text-primary)"
+                      >
+                        {`M${mod.index} ${mod.shortTitle}`}
+                      </text>
+                      <text
+                        x={x}
+                        y={y + baseDy + 15}
+                        textAnchor={textAnchor}
+                        fontSize={10}
+                        fontWeight={700}
+                        fontFamily="var(--font-mono)"
+                        fill="var(--text-muted)"
+                      >
+                        {`R:${mod.redPct}% B:${mod.blueAvg}%`}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
             </div>
           </div>
 
-          <div className="flex flex-col">
-            {moduleMetrics.map((mod, idx) => (
-              <div
-                key={mod.moduleId}
-                className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                style={idx > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined}
-              >
-                <div className="min-w-0">
-                  <div className="truncate font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    {`M${mod.index} ${mod.shortTitle}`}
-                  </div>
+          {/* Angular Legend & Per-module numeric breakdown */}
+          <div
+            className="flex flex-col justify-start gap-2.5 rounded-[2px] border-[1.5px] p-4"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3
+                  className="pk-display text-sm uppercase tracking-[0.08em]"
+                  style={{ color: 'var(--text-primary)' }}
+                >
+                  {t('overview.radarModuleBreakdown')}
+                </h3>
+                <span
+                  className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  M1-M6
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2 text-xs font-semibold">
+                <div className="flex items-center gap-2.5" style={{ color: 'var(--text-secondary)' }}>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3 w-3 shrink-0 rotate-45 border-[1.5px]"
+                    style={{
+                      backgroundColor: 'var(--accent-red)',
+                      borderColor: 'var(--border-strong)',
+                    }}
+                  />
+                  <span>{t('overview.radarLegendRed')}</span>
                 </div>
-                <div className="flex shrink-0 items-center gap-3 font-mono-code text-[11px]">
-                  <span style={{ color: 'var(--accent-red)' }}>
-                    {t('overview.radarModuleRed', {
-                      pct: mod.redPct,
-                      cleared: mod.redCleared,
-                      total: mod.scenarios.length,
-                    })}
-                  </span>
-                  <span style={{ color: 'var(--accent-blue)' }}>
-                    {t('overview.radarModuleBlue', { score: mod.blueAvg })}
-                  </span>
+                <div className="flex items-center gap-2.5" style={{ color: 'var(--text-secondary)' }}>
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3 w-3 shrink-0 rotate-45 border-[1.5px]"
+                    style={{
+                      backgroundColor: 'var(--accent-blue)',
+                      borderColor: 'var(--border-strong)',
+                    }}
+                  />
+                  <span>{t('overview.radarLegendBlue')}</span>
                 </div>
               </div>
-            ))}
+            </div>
+
+            <div className="flex flex-1 flex-col">
+              {moduleMetrics.map((mod, idx) => (
+                <div
+                  key={mod.moduleId}
+                  className="flex flex-1 items-center justify-between gap-2 py-2.5 text-xs"
+                  style={idx > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="font-mono-code inline-flex shrink-0 items-center justify-center rounded-[2px] border px-1.5 py-0.5 text-[10px] font-extrabold"
+                      style={{
+                        backgroundColor: 'var(--bg-surface)',
+                        borderColor: 'var(--border-strong)',
+                        color: 'var(--text-primary)',
+                      }}
+                    >
+                      M{mod.index}
+                    </span>
+                    <span className="truncate font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {mod.shortTitle}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-3 font-mono-code text-[11px] font-bold">
+                    <span style={{ color: 'var(--accent-red)' }}>
+                      {t('overview.radarModuleRed', {
+                        pct: mod.redPct,
+                        cleared: mod.redCleared,
+                        total: mod.scenarios.length,
+                      })}
+                    </span>
+                    <span style={{ color: 'var(--accent-blue)' }}>
+                      {t('overview.radarModuleBlue', { score: mod.blueAvg })}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* 6-Module & OWASP Coverage Matrix */}
-      <section
-        className="overflow-hidden rounded-xl border"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
+      <section className="pk-panel pk-hard-shadow overflow-hidden">
         <div
-          className="border-b px-4 py-3.5 sm:px-5"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="flex flex-wrap items-center justify-between gap-2 border-b-[2px] px-4 py-3.5 sm:px-5"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderBottomColor: 'var(--border-strong)',
+          }}
         >
-          <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
-            {t('overview.matrixTitle')}
-          </h2>
-          <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-            {t('overview.matrixSubtitle')}
-          </p>
+          <div>
+            <h2
+              className="pk-display text-xl uppercase italic leading-tight tracking-[0.04em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {t('overview.matrixTitle')}
+            </h2>
+            <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
+              {t('overview.matrixSubtitle')}
+            </p>
+          </div>
+          <span
+            className="pk-ribbon inline-flex items-center px-2.5 py-0.5"
+            style={{
+              backgroundColor: 'var(--accent-blue-strong)',
+              color: '#ffffff',
+            }}
+          >
+            <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.08em]">
+              OWASP MATRIX
+            </span>
+          </span>
         </div>
 
         <div className="overflow-x-auto">
@@ -664,13 +836,24 @@ export function OverviewRadar(): React.ReactElement {
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   color: 'var(--text-muted)',
+                  borderBottom: '1.5px solid var(--border-strong)',
                 }}
               >
-                <th className="px-4 py-2.5 font-semibold">{t('overview.matrixColModule')}</th>
-                <th className="px-3 py-2.5 font-semibold">{t('overview.matrixColOwasp')}</th>
-                <th className="px-3 py-2.5 font-semibold">{t('overview.matrixColRed')}</th>
-                <th className="px-3 py-2.5 font-semibold">{t('overview.matrixColBlue')}</th>
-                <th className="px-4 py-2.5 font-semibold">{t('overview.matrixColLevels')}</th>
+                <th className="font-mono-code px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {t('overview.matrixColModule')}
+                </th>
+                <th className="font-mono-code px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {t('overview.matrixColOwasp')}
+                </th>
+                <th className="font-mono-code px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {t('overview.matrixColRed')}
+                </th>
+                <th className="font-mono-code px-3 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {t('overview.matrixColBlue')}
+                </th>
+                <th className="font-mono-code px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-[0.05em]">
+                  {t('overview.matrixColLevels')}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -680,19 +863,26 @@ export function OverviewRadar(): React.ReactElement {
                   style={idx > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined}
                 >
                   <td className="px-4 py-3 align-top">
-                    <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                      <span className="font-mono-code mr-1.5" style={{ color: 'var(--accent-blue)' }}>
+                    <div className="flex items-start gap-2 font-bold" style={{ color: 'var(--text-primary)' }}>
+                      <span
+                        className="font-mono-code shrink-0 rounded-[2px] border px-1.5 py-0.5 text-[10px] font-extrabold"
+                        style={{
+                          backgroundColor: 'var(--bg-elevated)',
+                          borderColor: 'var(--border-strong)',
+                          color: 'var(--text-primary)',
+                        }}
+                      >
                         M{mod.index}
                       </span>
-                      {mod.title}
+                      <span className="leading-snug">{mod.title}</span>
                     </div>
                   </td>
                   <td className="px-3 py-3 align-top">
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {mod.owaspTags.map((tag) => (
                         <span
                           key={tag}
-                          className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-semibold"
+                          className="font-mono-code rounded-[2px] border-[1.5px] px-1.5 py-0.5 text-[10px] font-bold"
                           style={{
                             backgroundColor: 'var(--bg-elevated)',
                             borderColor: 'var(--border-subtle)',
@@ -704,14 +894,17 @@ export function OverviewRadar(): React.ReactElement {
                       ))}
                     </div>
                   </td>
-                  <td className="px-3 py-3 align-top font-mono-code font-semibold" style={{ color: 'var(--accent-red)' }}>
+                  <td
+                    className="font-mono-code tabular-nums px-3 py-3 align-top font-extrabold"
+                    style={{ color: 'var(--accent-red)' }}
+                  >
                     {mod.redCleared}/{mod.scenarios.length}
                   </td>
                   <td className="px-3 py-3 align-top">
-                    <div className="flex items-center gap-2 font-mono-code">
+                    <div className="flex items-center gap-2 font-mono-code tabular-nums font-bold">
                       <span style={{ color: 'var(--accent-blue)' }}>{mod.blueAvg}%</span>
                       <span
-                        className="rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                        className="pk-cut-sm inline-flex min-w-[26px] items-center justify-center border px-1.5 py-0.5 text-[10px] font-extrabold"
                         style={gradeBadgeStyle(mod.bestGrade)}
                       >
                         {mod.bestGrade}
@@ -725,7 +918,7 @@ export function OverviewRadar(): React.ReactElement {
                           <button
                             type="button"
                             onClick={() => handleJump(scenario.id, 'red')}
-                            className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-85"
+                            className="pk-btn pk-hard-shadow-sm font-mono-code rounded-[2px] border-[1.5px] px-1.5 py-0.5 text-[10px] font-bold"
                             style={{
                               backgroundColor: 'var(--accent-red-soft)',
                               borderColor: 'var(--accent-red-border)',
@@ -737,7 +930,7 @@ export function OverviewRadar(): React.ReactElement {
                           <button
                             type="button"
                             onClick={() => handleJump(scenario.id, 'blue')}
-                            className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-opacity hover:opacity-85"
+                            className="pk-btn pk-hard-shadow-sm font-mono-code rounded-[2px] border-[1.5px] px-1.5 py-0.5 text-[10px] font-bold"
                             style={{
                               backgroundColor: 'var(--accent-blue-soft)',
                               borderColor: 'var(--accent-blue-border)',
@@ -758,13 +951,16 @@ export function OverviewRadar(): React.ReactElement {
 
         {customScenarios.length > 0 && (
           <div
-            className="px-4 py-3 sm:px-5"
+            className="px-4 py-3.5 sm:px-5"
             style={{
               backgroundColor: 'var(--bg-elevated)',
-              borderTop: '1px solid var(--border-subtle)',
+              borderTop: '1.5px solid var(--border-strong)',
             }}
           >
-            <div className="mb-2 text-xs font-semibold" style={{ color: 'var(--accent-amber)' }}>
+            <div
+              className="pk-display mb-2 text-xs uppercase tracking-[0.06em]"
+              style={{ color: 'var(--accent-amber)' }}
+            >
               {t('overview.customMatrixTitle')}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -773,7 +969,7 @@ export function OverviewRadar(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => handleJump(scenario.id, 'red')}
-                    className="font-mono-code rounded border px-2 py-0.5 text-[10px] font-semibold"
+                    className="pk-btn pk-hard-shadow-sm font-mono-code rounded-[2px] border-[1.5px] px-2 py-0.5 text-[10px] font-bold"
                     style={{
                       backgroundColor: 'var(--accent-red-soft)',
                       borderColor: 'var(--accent-red-border)',
@@ -785,7 +981,7 @@ export function OverviewRadar(): React.ReactElement {
                   <button
                     type="button"
                     onClick={() => handleJump(scenario.id, 'blue')}
-                    className="font-mono-code rounded border px-2 py-0.5 text-[10px] font-semibold"
+                    className="pk-btn pk-hard-shadow-sm font-mono-code rounded-[2px] border-[1.5px] px-2 py-0.5 text-[10px] font-bold"
                     style={{
                       backgroundColor: 'var(--accent-blue-soft)',
                       borderColor: 'var(--accent-blue-border)',
@@ -801,17 +997,14 @@ export function OverviewRadar(): React.ReactElement {
         )}
       </section>
 
-      {/* Battle Report Export & Reset */}
-      <section
-        className="flex flex-col gap-4 rounded-xl border p-4 sm:p-5"
-        style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
+      {/* Battle Report & Mastery Poster Export Bar */}
+      <section className="pk-panel pk-hard-shadow flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>
+            <h2
+              className="pk-display text-xl uppercase italic leading-tight tracking-[0.04em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {t('overview.reportsTitle')}
             </h2>
             <p className="mt-0.5 text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -819,69 +1012,69 @@ export function OverviewRadar(): React.ReactElement {
             </p>
           </div>
           <span
-            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold"
+            className="font-mono-code inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-2.5 py-1 text-[11px] font-bold"
             style={{
               backgroundColor: 'var(--accent-emerald-soft)',
               borderColor: 'var(--accent-emerald-border)',
               color: 'var(--accent-emerald)',
             }}
           >
-            <Lock className="h-3 w-3" />
-            {t('overview.reportsSecurityNote')}
+            <Lock className="h-3 w-3 shrink-0" />
+            <span>{t('overview.reportsSecurityNote')}</span>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setPosterModalOpen(true)}
+              className="pk-btn pk-cut-sm pk-hard-shadow-faction inline-flex items-center gap-2 border-[2px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+              style={{
+                backgroundColor: 'var(--pk-cutout-bg)',
+                borderColor: 'var(--pk-faction)',
+                color: 'var(--pk-cutout-ink)',
+              }}
+            >
+              <ImageIcon className="h-4 w-4 shrink-0" />
+              <span>{t('overview.exportPoster')}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold text-white"
+              className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-2 text-xs font-extrabold text-white"
               style={{
-                backgroundColor: 'var(--accent-blue-strong)',
-                borderColor: 'var(--accent-blue)',
+                backgroundColor: '#004ED6',
+                borderColor: 'var(--border-strong)',
               }}
             >
-              <Download className="h-3.5 w-3.5" />
-              <FileText className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <FileText className="h-3.5 w-3.5 shrink-0" />
               <span>{t('overview.exportMarkdown')}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3.5 py-2 text-xs font-bold"
               style={{
                 backgroundColor: 'var(--bg-elevated)',
                 borderColor: 'var(--border-strong)',
                 color: 'var(--text-primary)',
               }}
             >
-              <FileJson className="h-3.5 w-3.5" style={{ color: 'var(--accent-emerald)' }} />
+              <FileJson className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-emerald)' }} />
               <span>{t('overview.exportJson')}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setPosterModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-opacity hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--accent-emerald-soft)',
-                borderColor: 'var(--accent-emerald)',
-                color: 'var(--accent-emerald)',
-              }}
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              <span>{t('overview.exportPoster')}</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setPreviewMode((prev) => (prev === 'markdown' ? 'none' : 'markdown'))}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-2 text-xs font-bold"
               style={{
-                backgroundColor: previewMode === 'markdown' ? 'var(--accent-blue-soft)' : 'transparent',
-                borderColor: previewMode === 'markdown' ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
+                backgroundColor: previewMode === 'markdown' ? 'var(--accent-blue-soft)' : 'var(--bg-surface)',
+                borderColor: previewMode === 'markdown' ? 'var(--accent-blue)' : 'var(--border-subtle)',
                 color: previewMode === 'markdown' ? 'var(--accent-blue)' : 'var(--text-secondary)',
               }}
             >
@@ -892,10 +1085,10 @@ export function OverviewRadar(): React.ReactElement {
             <button
               type="button"
               onClick={() => setPreviewMode((prev) => (prev === 'json' ? 'none' : 'json'))}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium"
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-2 text-xs font-bold"
               style={{
-                backgroundColor: previewMode === 'json' ? 'var(--accent-emerald-soft)' : 'transparent',
-                borderColor: previewMode === 'json' ? 'var(--accent-emerald-border)' : 'var(--border-subtle)',
+                backgroundColor: previewMode === 'json' ? 'var(--accent-emerald-soft)' : 'var(--bg-surface)',
+                borderColor: previewMode === 'json' ? 'var(--accent-emerald)' : 'var(--border-subtle)',
                 color: previewMode === 'json' ? 'var(--accent-emerald)' : 'var(--text-secondary)',
               }}
             >
@@ -907,22 +1100,22 @@ export function OverviewRadar(): React.ReactElement {
           <button
             type="button"
             onClick={handleResetClick}
-            className="inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors"
+            className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3.5 py-2 text-xs font-extrabold"
             style={
               confirmingReset
                 ? {
-                    backgroundColor: 'var(--accent-red-soft)',
-                    borderColor: 'var(--accent-red-border)',
-                    color: 'var(--accent-red)',
+                    backgroundColor: '#C40010',
+                    borderColor: 'var(--border-strong)',
+                    color: '#ffffff',
                   }
                 : {
                     backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--border-subtle)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-secondary)',
                   }
             }
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             <span>{confirmingReset ? t('overview.resetConfirm') : t('overview.resetProgress')}</span>
           </button>
         </div>
@@ -930,10 +1123,10 @@ export function OverviewRadar(): React.ReactElement {
         {previewMode !== 'none' && (
           <pre
             data-testid="overview-report-preview"
-            className="font-mono-code max-h-96 overflow-auto rounded-lg border p-3.5 text-xs leading-relaxed break-anywhere"
+            className="font-mono-code max-h-96 overflow-auto rounded-[2px] border-[1.5px] p-3.5 text-xs leading-relaxed break-anywhere"
             style={{
               backgroundColor: 'var(--bg-input)',
-              borderColor: 'var(--border-subtle)',
+              borderColor: 'var(--border-strong)',
               color: 'var(--text-secondary)',
             }}
           >

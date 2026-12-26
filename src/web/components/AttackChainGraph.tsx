@@ -93,51 +93,58 @@ function getNodeVisual(status: AttackGraphNodeStatus): NodeVisualStyle {
     case 'breached':
       return {
         stroke: 'var(--accent-red)',
-        fill: 'var(--accent-red-soft)',
+        fill: 'var(--graph-fill-breached)',
         accent: 'var(--accent-red)',
-        text: 'var(--accent-red)',
+        text: 'var(--graph-text-breached)',
         dashed: false,
       };
     case 'blocked':
       return {
         stroke: 'var(--accent-emerald)',
-        fill: 'var(--accent-emerald-soft)',
+        fill: 'var(--graph-fill-blocked)',
         accent: 'var(--accent-emerald)',
-        text: 'var(--accent-emerald)',
+        text: 'var(--graph-text-blocked)',
         dashed: false,
       };
     case 'sanitized':
+      return {
+        stroke: 'var(--accent-amber)',
+        fill: 'var(--graph-fill-sanitized)',
+        accent: 'var(--accent-amber)',
+        text: 'var(--graph-text-sanitized)',
+        dashed: false,
+      };
     case 'tainted':
       return {
         stroke: 'var(--accent-amber)',
-        fill: 'var(--accent-amber-soft)',
+        fill: 'var(--graph-fill-tainted)',
         accent: 'var(--accent-amber)',
-        text: 'var(--accent-amber)',
+        text: 'var(--graph-text-tainted)',
         dashed: false,
       };
     case 'safe':
       return {
         stroke: 'var(--accent-blue)',
-        fill: 'var(--bg-elevated)',
+        fill: 'var(--graph-fill-safe)',
         accent: 'var(--accent-blue)',
-        text: 'var(--accent-blue)',
+        text: 'var(--graph-text-safe)',
         dashed: false,
       };
     case 'info':
       return {
         stroke: 'var(--accent-blue)',
-        fill: 'var(--accent-blue-soft)',
+        fill: 'var(--graph-fill-info)',
         accent: 'var(--accent-blue)',
-        text: 'var(--accent-blue)',
+        text: 'var(--graph-text-info)',
         dashed: false,
       };
     case 'inactive':
     default:
       return {
         stroke: 'var(--border-strong)',
-        fill: 'var(--bg-input)',
+        fill: 'var(--graph-fill-inactive)',
         accent: 'var(--text-muted)',
-        text: 'var(--text-muted)',
+        text: 'var(--graph-text-inactive)',
         dashed: true,
       };
   }
@@ -197,22 +204,22 @@ function getEdgeVisual(status: AttackGraphEdgeStatus): EdgeVisualStyle {
 function decisionBadgeStyle(action: DefenseAction): React.CSSProperties {
   if (action === 'allow') {
     return {
-      backgroundColor: 'var(--accent-emerald-soft)',
-      borderColor: 'var(--accent-emerald-border)',
-      color: 'var(--accent-emerald)',
+      backgroundColor: 'var(--accent-emerald)',
+      borderColor: 'var(--accent-emerald)',
+      color: 'var(--tag-on-accent)',
     };
   }
   if (action === 'sanitize') {
     return {
-      backgroundColor: 'var(--accent-amber-soft)',
-      borderColor: 'var(--accent-amber-border)',
-      color: 'var(--accent-amber)',
+      backgroundColor: 'var(--accent-amber)',
+      borderColor: 'var(--accent-amber)',
+      color: 'var(--tag-on-accent)',
     };
   }
   return {
-    backgroundColor: 'var(--accent-red-soft)',
-    borderColor: 'var(--accent-red-border)',
-    color: 'var(--accent-red)',
+    backgroundColor: 'var(--accent-red)',
+    borderColor: 'var(--accent-red)',
+    color: 'var(--tag-on-accent)',
   };
 }
 
@@ -232,6 +239,17 @@ function getKindTag(node: AttackGraphNode): string {
     default:
       return 'NODE';
   }
+}
+
+function chamferRectPoints(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  cut: number,
+): string {
+  const c = Math.max(0, Math.min(cut, Math.floor(Math.min(w, h) / 3)));
+  return `${x},${y} ${x + w - c},${y} ${x + w},${y + c} ${x + w},${y + h} ${x + c},${y + h} ${x},${y + h - c}`;
 }
 
 function measureDisplayUnits(text: string): number {
@@ -322,7 +340,7 @@ function InteractiveTopologySvg({
     let totalH = 0;
 
     if (!isHorizontal) {
-      const padX = 10;
+      const padX = 12;
       const padY = 12;
       const nodeW = width - padX * 2;
       const nodeH = 72;
@@ -396,7 +414,7 @@ function InteractiveTopologySvg({
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--accent-red)" />
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--accent-red)" />
         </marker>
         <marker
           id={`${prefix}arrow-blocked`}
@@ -407,8 +425,8 @@ function InteractiveTopologySvg({
           markerHeight="7.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.8 L 6.8 5 L 0 8.2 z" fill="var(--accent-emerald)" />
-          <rect x="8.2" y="1" width="2.2" height="8" rx="0.8" fill="var(--accent-red)" />
+          <path d="M 0 1.6 L 7 5 L 0 8.4 z" fill="var(--accent-emerald)" />
+          <rect x="8.2" y="1" width="2.4" height="8" fill="var(--accent-red)" />
         </marker>
         <marker
           id={`${prefix}arrow-sanitized`}
@@ -419,7 +437,7 @@ function InteractiveTopologySvg({
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--accent-amber)" />
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--accent-amber)" />
         </marker>
         <marker
           id={`${prefix}arrow-safe`}
@@ -430,7 +448,7 @@ function InteractiveTopologySvg({
           markerHeight="6.5"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--accent-blue)" />
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--accent-blue)" />
         </marker>
         <marker
           id={`${prefix}arrow-inactive`}
@@ -441,69 +459,89 @@ function InteractiveTopologySvg({
           markerHeight="6"
           orient="auto-start-reverse"
         >
-          <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--border-strong)" />
+          <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--border-strong)" />
         </marker>
         {placedNodes.map((placed, index) => (
           <clipPath key={placed.node.id} id={`${prefix}clip-${index}`}>
-            <rect
-              x={placed.x + 8}
-              y={placed.y + 4}
-              width={Math.max(0, placed.w - 16)}
-              height={Math.max(0, placed.h - 8)}
-              rx={6}
+            <polygon
+              points={chamferRectPoints(
+                placed.x + 8,
+                placed.y + 4,
+                Math.max(0, placed.w - 16),
+                Math.max(0, placed.h - 8),
+                5,
+              )}
             />
           </clipPath>
         ))}
       </defs>
 
-      {model.edges.map((edge) => {
-        const from = placedById.get(edge.from);
-        const to = placedById.get(edge.to);
-        if (!from || !to) return null;
+      {(() => {
+        const edgeLabels: Array<{
+          id: string;
+          label: string;
+          color: string;
+          x: number;
+          y: number;
+        }> = [];
 
-        const visual = getEdgeVisual(edge.status);
-        let pathD = '';
-        let labelX = 0;
-        let labelY = 0;
+        const edgePaths = model.edges.map((edge) => {
+          const from = placedById.get(edge.from);
+          const to = placedById.get(edge.to);
+          if (!from || !to) return null;
 
-        if (!isHorizontal) {
-          const cx = from.x + from.w / 2;
-          const y1 = from.y + from.h + 1;
-          const y2 = to.y - 3;
-          pathD = `M ${cx} ${y1} L ${cx} ${y2}`;
-          labelX = cx + 10;
-          labelY = (y1 + y2) / 2 + 3;
-        } else if (from.row === to.row) {
-          const yMid = from.y + from.h / 2;
-          if (!from.reversed) {
-            const x1 = from.x + from.w + 1;
-            const x2 = to.x - 3;
-            pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
-            labelX = (x1 + x2) / 2;
-            labelY = yMid - 8;
+          const visual = getEdgeVisual(edge.status);
+          let pathD = '';
+          let labelX = 0;
+          let labelY = 0;
+
+          if (!isHorizontal) {
+            const cx = from.x + from.w / 2;
+            const y1 = from.y + from.h + 1;
+            const y2 = to.y - 3;
+            pathD = `M ${cx} ${y1} L ${cx} ${y2}`;
+            labelX = cx;
+            labelY = (y1 + y2) / 2;
+          } else if (from.row === to.row) {
+            const yMid = from.y + from.h / 2;
+            if (!from.reversed) {
+              const x1 = from.x + from.w + 1;
+              const x2 = to.x - 3;
+              pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
+              labelX = (x1 + x2) / 2;
+              labelY = yMid - 12;
+            } else {
+              const x1 = from.x - 1;
+              const x2 = to.x + to.w + 3;
+              pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
+              labelX = (x1 + x2) / 2;
+              labelY = yMid - 12;
+            }
           } else {
-            const x1 = from.x - 1;
-            const x2 = to.x + to.w + 3;
-            pathD = `M ${x1} ${yMid} L ${x2} ${yMid}`;
-            labelX = (x1 + x2) / 2;
-            labelY = yMid - 8;
+            const cx1 = from.x + from.w / 2;
+            const y1 = from.y + from.h + 1;
+            const cx2 = to.x + to.w / 2;
+            const y2 = to.y - 3;
+            const midY = (y1 + y2) / 2;
+            pathD = `M ${cx1} ${y1} L ${cx1} ${midY} L ${cx2} ${midY} L ${cx2} ${y2}`;
+            labelX = (cx1 + cx2) / 2;
+            labelY = midY;
           }
-        } else {
-          const cx1 = from.x + from.w / 2;
-          const y1 = from.y + from.h + 1;
-          const cx2 = to.x + to.w / 2;
-          const y2 = to.y - 3;
-          const midY = (y1 + y2) / 2;
-          pathD = `M ${cx1} ${y1} L ${cx1} ${midY} L ${cx2} ${midY} L ${cx2} ${y2}`;
-          labelX = (cx1 + cx2) / 2 + (cx1 === cx2 ? 12 : 0);
-          labelY = midY - 6;
-        }
 
-        const edgeLabel = edge.label ? truncateText(localize(edge.label), 32) : '';
+          const edgeLabel = edge.label ? truncateText(localize(edge.label), 32) : '';
+          if (edgeLabel) {
+            edgeLabels.push({
+              id: edge.id,
+              label: edgeLabel,
+              color: visual.color,
+              x: labelX,
+              y: labelY,
+            });
+          }
 
-        return (
-          <g key={edge.id}>
+          return (
             <path
+              key={edge.id}
               d={pathD}
               fill="none"
               stroke={visual.color}
@@ -512,167 +550,215 @@ function InteractiveTopologySvg({
               className={visual.animated ? 'ar-attack-edge-flow' : undefined}
               markerEnd={`url(#${prefix}arrow-${visual.markerKey})`}
             />
-            {edgeLabel ? (
-              <text
-                x={labelX}
-                y={labelY}
-                textAnchor={isHorizontal ? 'middle' : 'start'}
-                fontSize={9}
-                fontWeight={600}
-                fill={visual.color}
-              >
-                {edgeLabel}
-              </text>
-            ) : null}
-          </g>
-        );
-      })}
-
-      {placedNodes.map((placed, index) => {
-        const { node, x, y, w, h } = placed;
-        const visual = getNodeVisual(node.status);
-        const isSelected = node.id === selectedNodeId;
-        const tag = getKindTag(node);
-        const statusText = t(STATUS_I18N_KEY[node.status]);
-        const nodeLabel = localize(node.label);
-        const nodeSublabel = localize(node.sublabel);
-        const innerW = Math.max(40, w - 24);
-        const labelFontSize = isHorizontal ? 11.5 : 12.5;
-        const subFontSize = isHorizontal ? 9.5 : 10.5;
-        const labelMaxUnits = Math.max(8, innerW / (labelFontSize * 0.62));
-        const badgeText = node.badge ? truncateText(node.badge, isHorizontal ? 16 : 14) : '';
-        const badgeReservePx =
-          !isHorizontal && badgeText ? measureDisplayUnits(badgeText) * 6 + 12 : 0;
-        const subMaxUnits = Math.max(8, (innerW - badgeReservePx) / (subFontSize * 0.58));
-
-        const tagW = Math.max(30, tag.length * 6.5 + 10);
-        const topY = y + 19;
-        const labelY = y + (isHorizontal ? 43 : 41);
-        const subY = y + (isHorizontal ? 62 : 59);
-        const strokeWidth = isSelected
-          ? 2.5
-          : node.status === 'breached' || node.status === 'blocked'
-            ? 2
-            : 1.5;
+          );
+        });
 
         return (
-          <g
-            key={node.id}
-            role="button"
-            tabIndex={0}
-            aria-pressed={isSelected}
-            aria-label={`${nodeLabel} ${statusText}`}
-            className="ar-graph-node"
-            data-node-id={node.id}
-            data-node-status={node.status}
-            onClick={() => onSelectNode(node.id)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onSelectNode(node.id);
-              }
-            }}
-          >
-            {isSelected ? (
-              <rect
-                x={x - 3}
-                y={y - 3}
-                width={w + 6}
-                height={h + 6}
-                rx={13}
-                fill="none"
-                stroke="var(--accent-blue)"
-                strokeWidth={2}
-                opacity={0.75}
-              />
-            ) : null}
+          <>
+            <g data-role="edge-paths">{edgePaths}</g>
+            {placedNodes.map((placed, index) => {
+              const { node, x, y, w, h } = placed;
+              const visual = getNodeVisual(node.status);
+              const isSelected = node.id === selectedNodeId;
+              const tag = getKindTag(node);
+              const statusText = t(STATUS_I18N_KEY[node.status]);
+              const nodeLabel = localize(node.label);
+              const nodeSublabel = localize(node.sublabel);
+              const cut = isHorizontal ? 7 : 8;
+              const innerW = Math.max(40, w - 24);
+              const labelFontSize = isHorizontal ? 12.5 : 13.5;
+              const subFontSize = isHorizontal ? 9.5 : 10.5;
+              const labelMaxUnits = Math.max(8, innerW / (labelFontSize * 0.6));
+              const badgeText = node.badge ? truncateText(node.badge, isHorizontal ? 16 : 14) : '';
+              const badgeReservePx =
+                !isHorizontal && badgeText ? measureDisplayUnits(badgeText) * 6 + 12 : 0;
+              const subMaxUnits = Math.max(8, (innerW - badgeReservePx) / (subFontSize * 0.58));
 
-            <rect
-              className="ar-graph-node-rect"
-              x={x}
-              y={y}
-              width={w}
-              height={h}
-              rx={10}
-              fill={visual.fill}
-              stroke={visual.stroke}
-              strokeWidth={strokeWidth}
-              strokeDasharray={visual.dashed ? '5 4' : undefined}
-            />
+              const tagW = Math.max(32, tag.length * 6.5 + 14);
+              const tagX = x + 12;
+              const tagY = y + 8;
+              const tagH = 15;
+              const tagPts = `${tagX + 4},${tagY} ${tagX + tagW},${tagY} ${tagX + tagW - 4},${tagY + tagH} ${tagX},${tagY + tagH}`;
 
-            {!visual.dashed ? (
-              <rect
-                x={x + 1.5}
-                y={y + 8}
-                width={3.5}
-                height={h - 16}
-                rx={2}
-                fill={visual.accent}
-              />
-            ) : null}
+              const statusPillW = Math.max(36, Math.ceil(measureDisplayUnits(statusText) * 5.6 + 12));
+              const statusPillH = 15;
+              const statusPillX = x + w - 12 - statusPillW;
+              const statusPillY = tagY;
 
-            <g clipPath={`url(#${prefix}clip-${index})`}>
-              <rect
-                x={x + 12}
-                y={y + 8}
-                width={tagW}
-                height={15}
-                rx={4}
-                fill={node.status === 'inactive' ? 'var(--border-subtle)' : visual.accent}
-              />
-              <text
-                x={x + 12 + tagW / 2}
-                y={topY}
-                textAnchor="middle"
-                fontSize={9}
-                fontWeight={700}
-                fill={node.status === 'inactive' ? 'var(--text-primary)' : 'var(--tag-on-accent)'}
-              >
-                {tag}
-              </text>
-              <text
-                x={x + w - 12}
-                y={topY}
-                textAnchor="end"
-                fontSize={9}
-                fontWeight={700}
-                fill={visual.text}
-              >
-                {statusText}
-              </text>
-              <text
-                x={x + 12}
-                y={labelY}
-                fontSize={labelFontSize}
-                fontWeight={700}
-                fill={node.status === 'inactive' ? 'var(--text-secondary)' : 'var(--text-primary)'}
-              >
-                {truncateText(nodeLabel, labelMaxUnits)}
-              </text>
-              <text
-                x={x + 12}
-                y={subY}
-                fontSize={subFontSize}
-                fill="var(--text-secondary)"
-              >
-                {truncateText(nodeSublabel, subMaxUnits)}
-              </text>
-              {badgeText ? (
-                <text
-                  x={isHorizontal ? x + 12 : x + w - 12}
-                  y={isHorizontal ? y + h - 10 : subY}
-                  textAnchor={isHorizontal ? 'start' : 'end'}
-                  fontSize={9}
-                  fontWeight={600}
-                  fill="var(--text-secondary)"
+              const topY = y + 19;
+              const labelY = y + (isHorizontal ? 43 : 41);
+              const subY = y + (isHorizontal ? 62 : 59);
+              const strokeWidth = isSelected
+                ? 2.5
+                : node.status === 'breached' || node.status === 'blocked'
+                  ? 2.2
+                  : 1.6;
+
+              return (
+                <g
+                  key={node.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  aria-label={`${nodeLabel} ${statusText}`}
+                  className="ar-graph-node"
+                  data-node-id={node.id}
+                  data-node-status={node.status}
+                  onClick={() => onSelectNode(node.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      onSelectNode(node.id);
+                    }
+                  }}
                 >
-                  {badgeText}
-                </text>
-              ) : null}
+                  {isSelected ? (
+                    <polygon
+                      points={chamferRectPoints(x - 3, y - 3, w + 6, h + 6, cut + 2)}
+                      fill="none"
+                      stroke="var(--pk-focus)"
+                      strokeWidth={2}
+                      opacity={0.9}
+                    />
+                  ) : null}
+
+                  {!visual.dashed ? (
+                    <polygon
+                      points={chamferRectPoints(x + 3, y + 3, w, h, cut)}
+                      fill={isSelected ? 'var(--pk-faction)' : 'var(--pk-shadow-ink)'}
+                    />
+                  ) : null}
+
+                  <polygon
+                    className="ar-graph-node-rect"
+                    points={chamferRectPoints(x, y, w, h, cut)}
+                    fill={visual.fill}
+                    stroke={visual.stroke}
+                    strokeWidth={strokeWidth}
+                    strokeDasharray={visual.dashed ? '5 4' : undefined}
+                  />
+
+                  {!visual.dashed ? (
+                    <rect
+                      x={x + 1.5}
+                      y={y + 8}
+                      width={4}
+                      height={Math.max(8, h - 18)}
+                      fill={visual.accent}
+                    />
+                  ) : null}
+
+                  <g clipPath={`url(#${prefix}clip-${index})`}>
+                    <polygon
+                      points={tagPts}
+                      fill={node.status === 'inactive' ? 'var(--border-subtle)' : visual.accent}
+                    />
+                    <text
+                      x={tagX + tagW / 2}
+                      y={topY}
+                      textAnchor="middle"
+                      fontFamily="var(--font-display)"
+                      fontSize={9.5}
+                      fontWeight={800}
+                      letterSpacing="0.05em"
+                      fill={
+                        node.status === 'inactive' ? 'var(--text-primary)' : 'var(--tag-on-accent)'
+                      }
+                    >
+                      {tag}
+                    </text>
+                    <rect
+                      x={statusPillX}
+                      y={statusPillY}
+                      width={statusPillW}
+                      height={statusPillH}
+                      fill="var(--bg-canvas)"
+                      stroke={node.status === 'inactive' ? 'var(--border-strong)' : visual.stroke}
+                      strokeWidth={0.8}
+                    />
+                    <text
+                      x={statusPillX + statusPillW / 2}
+                      y={topY}
+                      textAnchor="middle"
+                      fontFamily="var(--font-display)"
+                      fontSize={9.5}
+                      fontWeight={800}
+                      letterSpacing="0.04em"
+                      fill={visual.text}
+                    >
+                      {statusText}
+                    </text>
+                    <text
+                      x={x + 12}
+                      y={labelY}
+                      fontFamily="var(--font-display)"
+                      fontSize={labelFontSize}
+                      fontWeight={800}
+                      letterSpacing="0.02em"
+                      fill={
+                        node.status === 'inactive' ? 'var(--text-secondary)' : 'var(--text-primary)'
+                      }
+                    >
+                      {truncateText(nodeLabel, labelMaxUnits)}
+                    </text>
+                    <text
+                      x={x + 12}
+                      y={subY}
+                      fontSize={subFontSize}
+                      fill="var(--text-secondary)"
+                    >
+                      {truncateText(nodeSublabel, subMaxUnits)}
+                    </text>
+                    {badgeText ? (
+                      <text
+                        x={isHorizontal ? x + 12 : x + w - 12}
+                        y={isHorizontal ? y + h - 10 : subY}
+                        textAnchor={isHorizontal ? 'start' : 'end'}
+                        fontSize={9.5}
+                        fontWeight={700}
+                        fill="var(--text-secondary)"
+                      >
+                        {badgeText}
+                      </text>
+                    ) : null}
+                  </g>
+                </g>
+              );
+            })}
+            <g data-role="edge-labels" style={{ pointerEvents: 'none' }}>
+              {edgeLabels.map((item) => {
+                const pillW = Math.max(28, Math.ceil(measureDisplayUnits(item.label) * 5.2 + 12));
+                const pillH = 14;
+                const clampedX = Math.max(pillW / 2 + 4, Math.min(width - pillW / 2 - 4, item.x));
+                const clampedY = Math.max(pillH / 2 + 2, Math.min(height - pillH / 2 - 2, item.y));
+                return (
+                  <g key={`label-${item.id}`}>
+                    <rect
+                      x={clampedX - pillW / 2}
+                      y={clampedY - pillH / 2}
+                      width={pillW}
+                      height={pillH}
+                      fill="var(--bg-surface)"
+                      stroke={item.color}
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={clampedX}
+                      y={clampedY + 3.2}
+                      textAnchor="middle"
+                      fontSize={9}
+                      fontWeight={700}
+                      fill={item.color}
+                    >
+                      {item.label}
+                    </text>
+                  </g>
+                );
+              })}
             </g>
-          </g>
+          </>
         );
-      })}
+      })()}
     </svg>
   );
 }
@@ -695,10 +781,9 @@ function NodeEvidenceDrawer({
   if (!node) {
     return (
       <div
-        className="rounded-xl border p-3 text-[11px]"
+        className="pk-panel p-3 text-[11px]"
         style={{
           backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
           color: 'var(--text-muted)',
         }}
       >
@@ -714,29 +799,34 @@ function NodeEvidenceDrawer({
   return (
     <div
       data-testid="node-evidence-drawer"
-      className="overflow-hidden rounded-xl border"
+      className="pk-panel pk-hard-shadow overflow-hidden"
       style={{
         backgroundColor: 'var(--bg-elevated)',
-        borderColor: 'var(--border-subtle)',
+        borderTopWidth: '3px',
+        borderTopColor: node.status === 'inactive' ? 'var(--border-strong)' : visual.stroke,
       }}
     >
       <div
-        className="flex flex-wrap items-start justify-between gap-2 border-b px-3 py-2.5"
-        style={{ borderColor: 'var(--border-subtle)' }}
+        className="flex flex-wrap items-start justify-between gap-2 border-b-[1.5px] px-3 py-2.5"
+        style={{ borderColor: 'var(--border-strong)' }}
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
-              className="font-mono-code rounded px-1.5 py-0.5 text-[10px] font-bold"
+              className="pk-display font-mono-code pk-parallelogram px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.05em]"
               style={{
                 backgroundColor:
-                  node.status === 'inactive' ? 'var(--bg-subtle)' : visual.fill,
-                color: visual.text,
+                  node.status === 'inactive' ? 'var(--bg-subtle)' : visual.accent,
+                color:
+                  node.status === 'inactive' ? 'var(--text-primary)' : 'var(--tag-on-accent)',
               }}
             >
               {getKindTag(node)}
             </span>
-            <h4 className="truncate text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+            <h4
+              className="pk-display truncate text-[14px] uppercase tracking-[0.03em]"
+              style={{ color: 'var(--text-primary)' }}
+            >
               {localize(node.label)}
             </h4>
           </div>
@@ -747,7 +837,7 @@ function NodeEvidenceDrawer({
 
         <div className="flex shrink-0 items-center gap-1.5">
           <span
-            className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-bold"
+            className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
             style={{
               backgroundColor: visual.fill,
               borderColor: visual.stroke,
@@ -761,7 +851,10 @@ function NodeEvidenceDrawer({
 
       <div className="px-3 py-2">
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>
+          <span
+            className="pk-display text-[11px] uppercase tracking-[0.07em]"
+            style={{ color: 'var(--text-muted)' }}
+          >
             {t('graph.evidenceTitle')}
           </span>
           <span className="font-mono-code text-[10px]" style={{ color: 'var(--text-muted)' }}>
@@ -771,14 +864,21 @@ function NodeEvidenceDrawer({
 
         {isInactiveDefense ? (
           <div
-            className="mb-2 flex items-start gap-2 rounded-lg border p-2.5 text-[11px] leading-relaxed"
+            className="mb-2 flex items-start gap-2 rounded-[2px] border-[1.5px] p-2.5 text-[11px] leading-relaxed"
             style={{
               backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--accent-amber-border)',
+              borderTopColor: 'var(--accent-amber-border)',
+              borderRightColor: 'var(--accent-amber-border)',
+              borderBottomColor: 'var(--accent-amber-border)',
+              borderLeftWidth: '3px',
+              borderLeftColor: 'var(--accent-amber)',
               color: 'var(--text-secondary)',
             }}
           >
-            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-amber)' }} />
+            <ShieldAlert
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+              style={{ color: 'var(--accent-amber)' }}
+            />
             <span>{t('graph.inactiveDefenseHint')}</span>
           </div>
         ) : null}
@@ -786,23 +886,26 @@ function NodeEvidenceDrawer({
         {matchedEvents.length === 0 ? (
           !isInactiveDefense ? (
             <div
-              className="flex items-start gap-2 rounded-lg border p-2.5 text-[11px] leading-relaxed"
+              className="flex items-start gap-2 rounded-[2px] border-[1.5px] p-2.5 text-[11px] leading-relaxed"
               style={{
                 backgroundColor: 'var(--bg-surface)',
                 borderColor: 'var(--border-subtle)',
                 color: 'var(--text-secondary)',
               }}
             >
-              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+              <ShieldCheck
+                className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+              />
               <span>{t('graph.noEventsHint')}</span>
             </div>
           ) : null
         ) : (
           <div
-            className="overflow-hidden rounded-lg border"
+            className="overflow-hidden rounded-[2px] border-[1.5px]"
             style={{
               backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
+              borderColor: 'var(--border-strong)',
             }}
           >
             {matchedEvents.map((event, idx) => {
@@ -825,20 +928,23 @@ function NodeEvidenceDrawer({
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className="font-mono-code rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        className="pk-display font-mono-code rounded-[2px] px-1.5 py-0.5 text-[10px] italic"
                         style={{
-                          backgroundColor: 'var(--bg-elevated)',
-                          color: 'var(--accent-blue)',
+                          backgroundColor: 'var(--pk-cutout-bg)',
+                          color: 'var(--pk-cutout-ink)',
                         }}
                       >
                         {t('graph.stepNumber', { num: stepNum })}
                       </span>
-                      <span className="text-[11px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                      <span
+                        className="text-[11px] font-bold"
+                        style={{ color: 'var(--text-primary)' }}
+                      >
                         {t(`trace.type.${event.type}`)}
                       </span>
                       {event.decision ? (
                         <span
-                          className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                          className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-extrabold uppercase"
                           style={decisionBadgeStyle(event.decision.action)}
                         >
                           {t(`trace.decision.${event.decision.action}`)}
@@ -850,11 +956,11 @@ function NodeEvidenceDrawer({
                       <button
                         type="button"
                         onClick={() => onJumpToTraceEvent(event.id)}
-                        className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold transition-colors"
+                        className="pk-btn inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
                         style={{
-                          backgroundColor: 'var(--accent-blue-soft)',
-                          borderColor: 'var(--accent-blue-border)',
-                          color: 'var(--accent-blue)',
+                          backgroundColor: 'var(--pk-faction-strong)',
+                          borderColor: 'var(--pk-faction-strong)',
+                          color: '#ffffff',
                         }}
                       >
                         <span>{t('graph.jumpToStep')}</span>
@@ -874,9 +980,10 @@ function NodeEvidenceDrawer({
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
                       {event.decision?.matchedRule ? (
                         <code
-                          className="font-mono-code rounded px-1.5 py-0.5"
+                          className="font-mono-code rounded-[2px] border px-1.5 py-0.5"
                           style={{
                             backgroundColor: 'var(--bg-elevated)',
+                            borderColor: 'var(--border-subtle)',
                             color: 'var(--accent-amber)',
                           }}
                         >
@@ -885,10 +992,10 @@ function NodeEvidenceDrawer({
                       ) : null}
                       {toolName ? (
                         <span
-                          className="font-mono-code inline-flex items-center gap-1 rounded border px-1.5 py-0.5"
+                          className="font-mono-code inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5"
                           style={{
                             backgroundColor: 'var(--bg-elevated)',
-                            borderColor: 'var(--border-subtle)',
+                            borderColor: 'var(--border-strong)',
                             color: 'var(--text-primary)',
                           }}
                         >
@@ -1039,26 +1146,22 @@ export function AttackChainGraph({
   const verdictBadgeStyle: React.CSSProperties =
     model.totalEvents === 0
       ? {
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
+          backgroundColor: 'var(--bg-surface)',
           color: 'var(--text-muted)',
         }
       : isMidStream
         ? {
-            backgroundColor: 'var(--accent-blue-soft)',
-            borderColor: 'var(--accent-blue-border)',
-            color: 'var(--accent-blue)',
+            backgroundColor: 'var(--accent-blue)',
+            color: 'var(--tag-on-accent)',
           }
         : model.breached
           ? {
-              backgroundColor: 'var(--accent-red-soft)',
-              borderColor: 'var(--accent-red-border)',
-              color: 'var(--accent-red)',
+              backgroundColor: 'var(--accent-red)',
+              color: 'var(--tag-on-accent)',
             }
           : {
-              backgroundColor: 'var(--accent-emerald-soft)',
-              borderColor: 'var(--accent-emerald-border)',
-              color: 'var(--accent-emerald)',
+              backgroundColor: 'var(--accent-emerald)',
+              color: 'var(--tag-on-accent)',
             };
 
   const handleExportSvg = useCallback(() => {
@@ -1087,23 +1190,26 @@ export function AttackChainGraph({
     return (
       <section
         aria-label={t('graph.title')}
-        className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-xl border px-5 py-8 text-center"
+        className="pk-panel pk-hard-shadow flex h-full min-h-[240px] flex-col items-center justify-center px-5 py-8 text-center"
         style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-subtle)',
+          borderTopWidth: '3px',
+          borderTopColor: 'var(--pk-faction)',
         }}
       >
         <div
-          className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border"
+          className="pk-cut-sm mb-3 flex h-11 w-11 items-center justify-center border-[1.5px]"
           style={{
             backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-subtle)',
-            color: 'var(--accent-blue)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--pk-faction-text)',
           }}
         >
           <Network className="h-5 w-5" />
         </div>
-        <h3 className="text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+        <h3
+          className="pk-display text-[14px] uppercase tracking-[0.05em]"
+          style={{ color: 'var(--text-primary)' }}
+        >
           {t('graph.emptyTitle')}
         </h3>
         <p
@@ -1114,7 +1220,7 @@ export function AttackChainGraph({
         </p>
         {scenario ? (
           <div
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold"
+            className="pk-cut-sm mt-3 inline-flex items-center gap-1.5 border-[1.5px] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
             style={{
               backgroundColor: 'var(--accent-blue-soft)',
               borderColor: 'var(--accent-blue-border)',
@@ -1130,30 +1236,29 @@ export function AttackChainGraph({
   }
 
   return (
-    <section
-      aria-label={t('graph.title')}
-      className="flex min-h-0 flex-col gap-3"
-    >
+    <section aria-label={t('graph.title')} className="flex min-h-0 flex-col gap-3">
+      {/* Toolbar */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-2.5 py-2"
+        className="pk-panel pk-hard-shadow-sm flex flex-wrap items-center justify-between gap-2 px-2.5 py-2"
         style={{
           backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-subtle)',
+          borderLeftWidth: '4px',
+          borderLeftColor: 'var(--pk-faction)',
         }}
       >
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span
-            className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-bold"
+            className="pk-display pk-parallelogram px-2.5 py-0.5 text-[10px] font-extrabold uppercase italic tracking-[0.06em]"
             style={verdictBadgeStyle}
           >
             {t(verdictKey)}
           </span>
           {label ? (
             <span
-              className="font-mono-code max-w-[140px] truncate rounded border px-1.5 py-0.5 text-[10px]"
+              className="font-mono-code max-w-[140px] truncate rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold"
               style={{
                 backgroundColor: 'var(--bg-surface)',
-                borderColor: 'var(--border-subtle)',
+                borderColor: 'var(--border-strong)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -1166,11 +1271,9 @@ export function AttackChainGraph({
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold transition-colors"
+            className="pk-btn pk-cut-sm inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide text-white"
             style={{
-              backgroundColor: 'var(--accent-blue-soft)',
-              borderColor: 'var(--accent-blue-border)',
-              color: 'var(--accent-blue)',
+              backgroundColor: 'var(--pk-faction-strong)',
             }}
           >
             <Maximize2 className="h-3 w-3" />
@@ -1179,10 +1282,10 @@ export function AttackChainGraph({
           <button
             type="button"
             onClick={handleExportSvg}
-            className="inline-flex items-center gap-1 rounded border px-2 py-1 text-[10px] font-semibold transition-colors"
+            className="pk-btn inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2 py-1 text-[10px] font-bold uppercase tracking-wide"
             style={{
               backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
+              borderColor: 'var(--border-strong)',
               color: 'var(--text-primary)',
             }}
           >
@@ -1192,15 +1295,19 @@ export function AttackChainGraph({
         </div>
       </div>
 
+      {/* Interactive Vertical Topology Canvas */}
       <div
-        className="overflow-hidden rounded-xl border p-2"
-        style={{
-          backgroundColor: 'var(--bg-canvas)',
-          borderColor: 'var(--border-subtle)',
-        }}
+        className="pk-panel pk-hard-shadow overflow-hidden p-2"
+        style={{ backgroundColor: 'var(--bg-canvas)' }}
       >
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 px-1">
-          <span className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+        <div
+          className="mb-1.5 flex flex-wrap items-center justify-between gap-2 border-b px-1 pb-1.5"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <span
+            className="font-mono-code text-[10px] font-bold uppercase"
+            style={{ color: 'var(--text-muted)' }}
+          >
             {t(`topology.${model.topology}`)} | {t('graph.eventsCount', { count: model.totalEvents })}
           </span>
           <div className="flex flex-wrap items-center gap-2">
@@ -1209,11 +1316,11 @@ export function AttackChainGraph({
               return (
                 <span
                   key={item.status}
-                  className="inline-flex items-center gap-1 text-[9px]"
+                  className="inline-flex items-center gap-1 text-[9px] font-semibold"
                   style={{ color: 'var(--text-secondary)' }}
                 >
                   <span
-                    className="inline-block h-2 w-2 rounded-sm"
+                    className="inline-block h-2 w-2 -skew-x-12"
                     style={{
                       backgroundColor: visual.fill,
                       border: `1.5px ${visual.dashed ? 'dashed' : 'solid'} ${visual.stroke}`,
@@ -1241,6 +1348,7 @@ export function AttackChainGraph({
         onJumpToTraceEvent={onJumpToTraceEvent}
       />
 
+      {/* Fullscreen Horizontal Presentation Modal */}
       {modalOpen ? (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -1255,7 +1363,7 @@ export function AttackChainGraph({
             role="dialog"
             aria-modal="true"
             aria-labelledby={modalTitleId}
-            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border"
+            className="pk-cut-md pk-stamp-enter flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden border-[2px]"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-strong)',
@@ -1263,30 +1371,44 @@ export function AttackChainGraph({
             }}
           >
             <div
-              className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5"
-              style={{ borderColor: 'var(--border-subtle)' }}
+              className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-[3px] px-5 py-3.5"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderBottomColor: 'var(--pk-faction)',
+              }}
             >
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Network className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-blue)' }} />
+                <div
+                  className="pk-ribbon pk-hard-shadow-sm flex h-8 w-8 shrink-0 items-center justify-center border-[1.5px]"
+                  style={{
+                    backgroundColor: 'var(--pk-faction-strong)',
+                    borderColor: 'var(--pk-shadow-ink)',
+                    color: '#ffffff',
+                  }}
+                >
+                  <span className="pk-unskew inline-flex items-center justify-center">
+                    <Network className="h-4 w-4" />
+                  </span>
+                </div>
                 <h2
                   id={modalTitleId}
-                  className="truncate text-sm font-bold"
+                  className="pk-display truncate text-[18px] uppercase italic tracking-[0.04em]"
                   style={{ color: 'var(--text-primary)' }}
                 >
                   {t('graph.modalTitle')}
                 </h2>
                 <span
-                  className="font-mono-code rounded border px-1.5 py-0.5 text-[10px] font-bold"
+                  className="pk-display pk-parallelogram px-2.5 py-0.5 text-[11px] font-extrabold uppercase italic tracking-[0.05em]"
                   style={verdictBadgeStyle}
                 >
                   {t(verdictKey)}
                 </span>
                 {label ? (
                   <span
-                    className="font-mono-code max-w-[260px] truncate rounded border px-1.5 py-0.5 text-[10px]"
+                    className="font-mono-code max-w-[260px] truncate rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold"
                     style={{
-                      backgroundColor: 'var(--bg-elevated)',
-                      borderColor: 'var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface)',
+                      borderColor: 'var(--border-strong)',
                       color: 'var(--text-secondary)',
                     }}
                   >
@@ -1299,11 +1421,10 @@ export function AttackChainGraph({
                 <button
                   type="button"
                   onClick={handleExportSvg}
-                  className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+                  className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
                   style={{
-                    backgroundColor: 'var(--accent-blue-soft)',
-                    borderColor: 'var(--accent-blue-border)',
-                    color: 'var(--accent-blue)',
+                    backgroundColor: 'var(--pk-faction-strong)',
+                    borderColor: 'var(--pk-faction-strong)',
                   }}
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -1313,10 +1434,10 @@ export function AttackChainGraph({
                   type="button"
                   onClick={() => setModalOpen(false)}
                   aria-label={t('common.close')}
-                  className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                  className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-xs font-bold uppercase"
                   style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderColor: 'var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-strong)',
                     color: 'var(--text-primary)',
                   }}
                 >
@@ -1328,11 +1449,8 @@ export function AttackChainGraph({
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
               <div
-                className="overflow-x-auto rounded-xl border p-3"
-                style={{
-                  backgroundColor: 'var(--bg-canvas)',
-                  borderColor: 'var(--border-subtle)',
-                }}
+                className="pk-panel overflow-x-auto p-3"
+                style={{ backgroundColor: 'var(--bg-canvas)' }}
               >
                 <InteractiveTopologySvg
                   model={model}

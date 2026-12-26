@@ -166,7 +166,7 @@ describe('generateMasteryPosterSvg', () => {
           expect(svg).toContain(lang === 'zh' ? '安全研究员小王' : 'SecResearcher');
 
           // Theme backdrop hex checks
-          expect(svg).toContain(theme === 'dark' ? '#070b14' : '#f8fafc');
+          expect(svg).toContain(theme === 'dark' ? '#08080A' : '#F6F2E9');
         });
       }
     }
