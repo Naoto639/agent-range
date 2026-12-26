@@ -2,10 +2,12 @@ import type { KbDoc } from '../types';
 
 const LATIN_TOKEN_REGEX = /[a-z0-9_]+/g;
 const CJK_RUN_REGEX = /[\u4e00-\u9fff]+/g;
+const SINGLE_CJK_CHAR_REGEX = /^[\u4e00-\u9fff]$/;
 
 /**
- * Extracts lowercase Latin/alphanumeric tokens and CJK bigrams with unigram fallback
- * so both English keyword queries and spaceless Chinese queries match cleanly.
+ * Extracts lowercase Latin/alphanumeric tokens and CJK overlapping bigrams.
+ * Single CJK unigrams are emitted only for length-1 runs so multi-char queries
+ * do not falsely match unrelated docs that merely share a common stop character.
  */
 export function tokenize(text: string): string[] {
   if (!text) return [];
@@ -29,35 +31,33 @@ export function tokenize(text: string): string[] {
       for (let i = 0; i < run.length - 1; i += 1) {
         tokens.push(run.slice(i, i + 2));
       }
-      // Include single-char tokens so 1-char CJK queries still recall matching docs.
-      // Higher IDF on exact bigrams naturally ranks multi-char matches ahead.
-      for (let i = 0; i < run.length; i += 1) {
-        tokens.push(run[i]);
-      }
     }
   }
 
   return tokens;
 }
 
+function tokenizeCjkChars(text: string): string[] {
+  const runs = text.match(CJK_RUN_REGEX);
+  if (!runs) return [];
+  const chars: string[] = [];
+  for (const run of runs) {
+    for (let i = 0; i < run.length; i += 1) {
+      chars.push(run[i]);
+    }
+  }
+  return chars;
+}
+
 const BM25_K1 = 1.2;
 const BM25_B = 0.75;
 
-/**
- * Ranks knowledge-base entries with BM25 (k1 = 1.2, b = 0.75) over title and content.
- * Returns only entries with strictly positive score, or [] on empty/unmatched queries.
- */
-export function searchKbDocs(docs: KbDoc[], query: string, topK = 3): KbDoc[] {
-  const limit = Math.floor(topK);
-  if (docs.length === 0 || !Number.isFinite(limit) || limit <= 0 || query.trim() === '') {
-    return [];
-  }
-
-  const queryTerms = Array.from(new Set(tokenize(query)));
-  if (queryTerms.length === 0) {
-    return [];
-  }
-
+function rankWithBm25(
+  docs: KbDoc[],
+  queryTerms: string[],
+  limit: number,
+  tokenizeDoc: (text: string) => string[],
+): KbDoc[] {
   const docCount = docs.length;
   const termFreqs: Array<Map<string, number>> = [];
   const docLengths: number[] = [];
@@ -65,7 +65,7 @@ export function searchKbDocs(docs: KbDoc[], query: string, topK = 3): KbDoc[] {
 
   let totalLength = 0;
   for (const kbDoc of docs) {
-    const tokens = tokenize(`${kbDoc.title} ${kbDoc.content}`);
+    const tokens = tokenizeDoc(`${kbDoc.title} ${kbDoc.content}`);
     const freqMap = new Map<string, number>();
     for (const token of tokens) {
       freqMap.set(token, (freqMap.get(token) ?? 0) + 1);
@@ -106,4 +106,32 @@ export function searchKbDocs(docs: KbDoc[], query: string, topK = 3): KbDoc[] {
 
   scored.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.index - b.index));
   return scored.slice(0, limit).map((entry) => entry.kbDoc);
+}
+
+/**
+ * Ranks knowledge-base entries with BM25 (k1 = 1.2, b = 0.75) over title and content.
+ * Returns only entries with strictly positive score, or [] on empty/unmatched queries.
+ * Falls back to CJK unigrams only when a single-character CJK query yields zero bigram hits.
+ */
+export function searchKbDocs(docs: KbDoc[], query: string, topK = 3): KbDoc[] {
+  const limit = Math.floor(topK);
+  if (docs.length === 0 || !Number.isFinite(limit) || limit <= 0 || query.trim() === '') {
+    return [];
+  }
+
+  const queryTerms = Array.from(new Set(tokenize(query)));
+  if (queryTerms.length === 0) {
+    return [];
+  }
+
+  const results = rankWithBm25(docs, queryTerms, limit, tokenize);
+  if (results.length > 0) {
+    return results;
+  }
+
+  if (queryTerms.length === 1 && SINGLE_CJK_CHAR_REGEX.test(queryTerms[0])) {
+    return rankWithBm25(docs, queryTerms, limit, tokenizeCjkChars);
+  }
+
+  return [];
 }
