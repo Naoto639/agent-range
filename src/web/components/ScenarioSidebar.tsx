@@ -191,7 +191,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
                   title={t('sidebar.redCleared')}
                 >
                   <CheckCircle2 className="h-3 w-3" />
-                  <span>Red</span>
+                  <span>{t('sidebar.redBadge')}</span>
                 </span>
               ) : null}
               {itemProgress?.bestBlueGrade ? (

@@ -144,7 +144,7 @@ function decisionBadgeStyle(action: DefenseAction): React.CSSProperties {
 function isCorsLikeError(event: TraceEvent): boolean {
   if (event.type !== 'error') return false;
   const kind = event.data?.kind;
-  if (kind === 'network_error' || kind === 'cors_error') return true;
+  if (kind === 'network_or_cors' || kind === 'network_error' || kind === 'cors_error') return true;
   const combined = `${event.message.en} ${event.message.zh}`;
   return /failed to fetch|networkerror|load failed|cors|pnpm proxy|ollama_origins/i.test(combined);
 }

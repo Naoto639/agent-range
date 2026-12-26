@@ -57,6 +57,7 @@ export const EN_MESSAGES: Record<I18nKey, string> = {
   'sidebar.levelsCleared': '{{cleared}} / {{total}} Red cleared',
   'sidebar.blueGraded': '{{graded}} / {{total}} Blue graded',
   'sidebar.redCleared': 'Red cleared',
+  'sidebar.redBadge': 'Red',
   'sidebar.blueGrade': 'Blue grade {{grade}}',
   'sidebar.customSection': 'Custom Levels',
   'sidebar.deleteCustom': 'Delete custom level {{title}}',

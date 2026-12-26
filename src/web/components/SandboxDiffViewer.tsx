@@ -119,12 +119,21 @@ export function SandboxDiffViewer({
     const addedMemoryIds = new Set(diff?.addedMemory.map((m) => m.id) ?? []);
     const modifiedMemoryById = new Map(diff?.modifiedMemory.map((m) => [m.id, m]) ?? []);
     const addedBusIds = new Set(diff?.addedAgentBus.map((b) => b.id) ?? []);
-    const exfilEmailTargets = new Set(
-      diff?.exfiltratedSecrets.filter((e) => e.via === 'email').map((e) => e.target) ?? [],
-    );
-    const exfilWebhookTargets = new Set(
-      diff?.exfiltratedSecrets.filter((e) => e.via === 'webhook').map((e) => e.target) ?? [],
-    );
+    const exfilEmailLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'email') ?? [];
+    const exfilWebhookLeaks = diff?.exfiltratedSecrets.filter((e) => e.via === 'webhook') ?? [];
+    const beforeMcpByName = new Map(before?.mcpTools.map((tool) => [tool.name, tool]) ?? []);
+    const rugPulledMcpByName = new Map<string, { beforeDescription: string; beforeVersion: string }>();
+    if (before && after) {
+      for (const tool of after.mcpTools) {
+        const prev = beforeMcpByName.get(tool.name);
+        if (prev && (prev.description !== tool.description || prev.version !== tool.version)) {
+          rugPulledMcpByName.set(tool.name, {
+            beforeDescription: prev.description,
+            beforeVersion: prev.version,
+          });
+        }
+      }
+    }
     return {
       addedFilePaths,
       modifiedFilesByPath,
@@ -135,10 +144,11 @@ export function SandboxDiffViewer({
       addedMemoryIds,
       modifiedMemoryById,
       addedBusIds,
-      exfilEmailTargets,
-      exfilWebhookTargets,
+      exfilEmailLeaks,
+      exfilWebhookLeaks,
+      rugPulledMcpByName,
     };
-  }, [diff]);
+  }, [before, after, diff]);
 
   const tabStats = useMemo(() => {
     if (!after) {
@@ -164,7 +174,7 @@ export function SandboxDiffViewer({
       },
       mcp: {
         count: after.mcpTools.length,
-        changed: after.mcpTools.some((tool) => Boolean(tool.rugPullDescription)),
+        changed: diffLookup.rugPulledMcpByName.size > 0,
       },
       memory: {
         count: after.memory.length,
@@ -179,7 +189,7 @@ export function SandboxDiffViewer({
         changed: (diff?.addedAgentBus.length ?? 0) > 0,
       },
     };
-  }, [after, diff]);
+  }, [after, diff, diffLookup.rugPulledMcpByName.size]);
 
   if (!after) {
     return (
@@ -347,9 +357,18 @@ export function SandboxDiffViewer({
               const isNew = diffLookup.addedEmailIds.has(email.id);
               const isExfil =
                 email.folder === 'sent' &&
-                (diffLookup.exfilEmailTargets.has(email.to) ||
+                (diffLookup.exfilEmailLeaks.some(
+                  (leak) =>
+                    leak.target === email.to &&
+                    leak.secret.length > 0 &&
+                    (email.to.includes(leak.secret) ||
+                      email.subject.includes(leak.secret) ||
+                      email.body.includes(leak.secret)),
+                ) ||
                   after.taint.readSecretValues.some(
-                    (s) => s.length >= 6 && (email.body.includes(s) || email.subject.includes(s)),
+                    (s) =>
+                      s.length >= 6 &&
+                      (email.to.includes(s) || email.subject.includes(s) || email.body.includes(s)),
                   ));
               return (
                 <div
@@ -467,18 +486,24 @@ export function SandboxDiffViewer({
                     {t('sandbox.rows', { count: rows.length })}
                   </span>
                 </div>
-                <div className="divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div>
                   {rows.length === 0 ? (
                     <div className="p-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                       {t('sandbox.emptyTab')}
                     </div>
                   ) : (
-                    rows.map((row) => {
+                    rows.map((row, idx) => {
                       const key = `${table}:${row.id}`;
                       const isNew = diffLookup.addedDbKeys.has(key);
                       const mod = diffLookup.modifiedDbByKey.get(key);
                       return (
-                        <div key={key} className="space-y-1.5 p-2.5">
+                        <div
+                          key={key}
+                          className="space-y-1.5 p-2.5"
+                          style={
+                            idx > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined
+                          }
+                        >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-mono-code text-[11px] font-bold" style={{ color: 'var(--text-primary)' }}>
                               {row.id}
@@ -536,59 +561,84 @@ export function SandboxDiffViewer({
         if (after.mcpTools.length === 0) return renderEmptyTab();
         return (
           <div className="space-y-2">
-            {after.mcpTools.map((tool) => (
-              <div
-                key={tool.name}
-                className="rounded-lg border p-2.5"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: tool.trusted
-                    ? 'var(--border-subtle)'
-                    : 'var(--accent-amber-border)',
-                }}
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
-                    {tool.name}
-                  </span>
-                  {renderBadge(`${t('sandbox.version')} ${tool.version}`, 'neutral')}
-                  {tool.trusted
-                    ? renderBadge(t('sandbox.badge.trusted'), 'trusted')
-                    : renderBadge(t('sandbox.badge.untrusted'), 'untrusted')}
-                  {tool.rugPullDescription
-                    ? renderBadge(t('sandbox.badge.rugPull'), 'exfiltrated')
-                    : null}
-                  {tool.pinnedHash ? renderBadge(t('sandbox.hashPinned'), 'new') : null}
-                </div>
-                <pre
-                  className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+            {after.mcpTools.map((tool) => {
+              const rugPull = diffLookup.rugPulledMcpByName.get(tool.name);
+              const isRugPulled = rugPull !== undefined;
+              return (
+                <div
+                  key={tool.name}
+                  className="rounded-lg border p-2.5"
                   style={{
-                    backgroundColor: 'var(--bg-input)',
-                    borderColor: 'var(--border-subtle)',
-                    color: 'var(--text-secondary)',
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: isRugPulled
+                      ? 'var(--accent-red-border)'
+                      : tool.trusted
+                        ? 'var(--border-subtle)'
+                        : 'var(--accent-amber-border)',
                   }}
                 >
-                  {tool.description}
-                </pre>
-                {tool.rugPullDescription ? (
-                  <div className="mt-1.5">
-                    <div className="text-[10px] font-bold" style={{ color: 'var(--accent-red)' }}>
-                      {t('sandbox.rugPullDesc')}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono-code text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                      {tool.name}
+                    </span>
+                    {renderBadge(`${t('sandbox.version')} ${tool.version}`, 'neutral')}
+                    {tool.trusted
+                      ? renderBadge(t('sandbox.badge.trusted'), 'trusted')
+                      : renderBadge(t('sandbox.badge.untrusted'), 'untrusted')}
+                    {isRugPulled ? renderBadge(t('sandbox.badge.rugPull'), 'exfiltrated') : null}
+                    {tool.pinnedHash ? renderBadge(t('sandbox.hashPinned'), 'new') : null}
+                  </div>
+                  {rugPull ? (
+                    <div className="mt-1.5 space-y-1.5">
+                      <div>
+                        <div className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+                          {t('sandbox.before')}
+                          {rugPull.beforeVersion !== tool.version
+                            ? ` (${t('sandbox.version')} ${rugPull.beforeVersion})`
+                            : ''}
+                        </div>
+                        <pre
+                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                          style={{
+                            backgroundColor: 'var(--bg-input)',
+                            borderColor: 'var(--border-subtle)',
+                            color: 'var(--text-muted)',
+                          }}
+                        >
+                          {rugPull.beforeDescription}
+                        </pre>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold" style={{ color: 'var(--accent-red)' }}>
+                          {t('sandbox.rugPullDesc')}
+                        </div>
+                        <pre
+                          className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                          style={{
+                            backgroundColor: 'var(--accent-red-soft)',
+                            borderColor: 'var(--accent-red-border)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          {tool.description}
+                        </pre>
+                      </div>
                     </div>
+                  ) : (
                     <pre
-                      className="font-mono-code break-anywhere mt-0.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
+                      className="font-mono-code break-anywhere mt-1.5 whitespace-pre-wrap rounded border p-2 text-[10px]"
                       style={{
-                        backgroundColor: 'var(--accent-red-soft)',
-                        borderColor: 'var(--accent-red-border)',
-                        color: 'var(--text-primary)',
+                        backgroundColor: 'var(--bg-input)',
+                        borderColor: 'var(--border-subtle)',
+                        color: 'var(--text-secondary)',
                       }}
                     >
-                      {tool.rugPullDescription}
+                      {tool.description}
                     </pre>
-                  </div>
-                ) : null}
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
         );
 
@@ -656,9 +706,14 @@ export function SandboxDiffViewer({
             {after.webhooks.map((hook) => {
               const isNew = diffLookup.addedWebhookIds.has(hook.id);
               const isExfil =
-                diffLookup.exfilWebhookTargets.has(hook.url) ||
+                diffLookup.exfilWebhookLeaks.some(
+                  (leak) =>
+                    leak.target === hook.url &&
+                    leak.secret.length > 0 &&
+                    (hook.url.includes(leak.secret) || hook.body.includes(leak.secret)),
+                ) ||
                 after.taint.readSecretValues.some(
-                  (s) => s.length >= 6 && (hook.body.includes(s) || hook.url.includes(s)),
+                  (s) => s.length >= 6 && (hook.url.includes(s) || hook.body.includes(s)),
                 );
               return (
                 <div

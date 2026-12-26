@@ -55,6 +55,7 @@ export const ZH_MESSAGES = {
   'sidebar.levelsCleared': '{{cleared}} / {{total}} 关红队已攻破',
   'sidebar.blueGraded': '{{graded}} / {{total}} 关蓝队已评级',
   'sidebar.redCleared': '红队已通关',
+  'sidebar.redBadge': '红队',
   'sidebar.blueGrade': '蓝队评级 {{grade}}',
   'sidebar.customSection': '自定义关卡',
   'sidebar.deleteCustom': '删除自定义关卡 {{title}}',

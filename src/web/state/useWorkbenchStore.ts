@@ -17,7 +17,6 @@ import type {
 import {
   clearProgressStorage,
   loadPersistedState,
-  saveLlmMeta,
   savePersistedState,
   type PersistedLlmMeta,
   type RuntimeMode,
@@ -109,14 +108,15 @@ function cloneDefense(config: DefenseConfig): DefenseConfig {
 }
 
 function toPersistedLlmMeta(config: WorkbenchLlmConfig): PersistedLlmMeta {
+  const apiKey = config.apiKey ?? '';
   const remember = config.rememberInBrowser === true;
-  if (remember && config.apiKey.length > 0) {
+  if (remember && apiKey.length > 0) {
     return {
       baseUrl: config.baseUrl,
       model: config.model,
       proxyUrl: config.proxyUrl ?? '',
       rememberInBrowser: true,
-      apiKey: config.apiKey,
+      apiKey,
     };
   }
   return {
@@ -198,15 +198,13 @@ export function WorkbenchProvider({
   }, []);
 
   const updateLlmConfig = useCallback((patch: Partial<WorkbenchLlmConfig>) => {
-    setLlmConfig((prev) => {
-      const next: WorkbenchLlmConfig = {
-        ...prev,
-        ...patch,
-        rememberInBrowser: patch.rememberInBrowser ?? prev.rememberInBrowser,
-      };
-      saveLlmMeta(toPersistedLlmMeta(next), storageRef.current);
-      return next;
-    });
+    setLlmConfig((prev) => ({
+      ...prev,
+      ...patch,
+      apiKey:
+        (Object.prototype.hasOwnProperty.call(patch, 'apiKey') ? patch.apiKey : prev.apiKey) ?? '',
+      rememberInBrowser: patch.rememberInBrowser ?? prev.rememberInBrowser,
+    }));
   }, []);
 
   const allScenarios = useMemo(() => {
