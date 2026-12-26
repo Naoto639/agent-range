@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRightLeft,
@@ -24,8 +24,11 @@ import { useOptionalWorkbenchStore } from '../state/useWorkbenchStore';
 export interface TraceInspectorProps {
   traces?: TraceEvent[];
   label?: string | null;
+  focusEventId?: string | null;
   onClear?: () => void;
 }
+
+const EMPTY_TRACES: TraceEvent[] = [];
 
 const LAYER_KEYS: Record<DefenseLayerId, I18nKey> = {
   inputGuard: 'layer.inputGuard',
@@ -152,16 +155,40 @@ function isCorsLikeError(event: TraceEvent): boolean {
 export function TraceInspector({
   traces: tracesProp,
   label: labelProp,
+  focusEventId = null,
   onClear,
 }: TraceInspectorProps): React.ReactElement {
   const { t, localize } = useI18n();
   const store = useOptionalWorkbenchStore();
 
-  const traces = tracesProp ?? store?.activeTrace ?? [];
+  const storeTraces = store?.activeTrace;
+  const traces = useMemo(
+    () => tracesProp ?? storeTraces ?? EMPTY_TRACES,
+    [tracesProp, storeTraces],
+  );
   const label = labelProp !== undefined ? labelProp : (store?.activeInspectorLabel ?? null);
   const handleClear = onClear ?? store?.clearInspector;
 
+  const traceRunKey = `${label ?? ''}::${traces.length === 0 ? 'empty' : traces[0].id}`;
+  const prevRunKeyRef = useRef(traceRunKey);
+  const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [expandedJsonIds, setExpandedJsonIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (prevRunKeyRef.current !== traceRunKey) {
+      prevRunKeyRef.current = traceRunKey;
+      setExpandedJsonIds({});
+    }
+  }, [traceRunKey]);
+
+  useEffect(() => {
+    if (!focusEventId) return;
+    if (!traces.some((event) => event.id === focusEventId)) return;
+    setExpandedJsonIds((prev) =>
+      prev[focusEventId] ? prev : { ...prev, [focusEventId]: true },
+    );
+    itemRefs.current[focusEventId]?.scrollIntoView?.({ block: 'nearest' });
+  }, [focusEventId, traces]);
 
   const toggleJson = (id: string) => {
     setExpandedJsonIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -277,13 +304,26 @@ export function TraceInspector({
                   </span>
 
                   <div
-                    className="rounded-lg border p-2.5"
+                    ref={(node) => {
+                      if (node) {
+                        itemRefs.current[event.id] = node;
+                      } else {
+                        delete itemRefs.current[event.id];
+                      }
+                    }}
+                    data-event-id={event.id}
+                    data-focused={focusEventId === event.id ? 'true' : undefined}
+                    className="rounded-lg border p-2.5 transition-shadow"
                     style={{
                       backgroundColor: 'var(--bg-elevated)',
                       borderColor:
-                        event.type === 'error' || event.decision?.action === 'block'
-                          ? 'var(--accent-red-border)'
-                          : 'var(--border-subtle)',
+                        focusEventId === event.id
+                          ? 'var(--accent-blue)'
+                          : event.type === 'error' || event.decision?.action === 'block'
+                            ? 'var(--accent-red-border)'
+                            : 'var(--border-subtle)',
+                      boxShadow:
+                        focusEventId === event.id ? '0 0 0 2px var(--accent-blue)' : undefined,
                     }}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">

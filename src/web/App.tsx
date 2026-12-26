@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, Database } from 'lucide-react';
+import { Activity, Database, GitBranch } from 'lucide-react';
 import type { TraceEvent } from '../engine/types';
 import { useI18n } from './i18n/I18nContext';
+import { AttackChainGraph } from './components/AttackChainGraph';
 import { BlueTeamLab } from './components/BlueTeamLab';
 import { CustomLevelStudio } from './components/CustomLevelStudio';
 import { LlmSettingsModal } from './components/LlmSettingsModal';
@@ -13,25 +14,35 @@ import { TopBar } from './components/TopBar';
 import { TraceInspector } from './components/TraceInspector';
 import { useWorkbenchStore } from './state/useWorkbenchStore';
 
-type InspectorTabId = 'trace' | 'sandbox';
+type InspectorTabId = 'graph' | 'trace' | 'sandbox';
 
 export function App(): React.ReactElement {
   const { t } = useI18n();
   const {
     activeView,
     setActiveView,
+    selectedScenarioId,
+    selectedScenario,
+    getDefenseForScenario,
     activeTrace,
     activeInspectorLabel,
     activeAfterSandbox,
+    activeDiff,
     clearInspector,
   } = useWorkbenchStore();
 
   const [inspectorTab, setInspectorTab] = useState<InspectorTabId>('trace');
   const [liveTrace, setLiveTrace] = useState<{ traces: TraceEvent[]; label: string } | null>(null);
+  const [focusedTraceEventId, setFocusedTraceEventId] = useState<string | null>(null);
 
   useEffect(() => {
     setLiveTrace(null);
+    setFocusedTraceEventId(null);
   }, [activeView]);
+
+  useEffect(() => {
+    setFocusedTraceEventId(null);
+  }, [selectedScenarioId]);
 
   const handleLiveTrace = useCallback((traces: TraceEvent[], label: string) => {
     setLiveTrace({ traces, label });
@@ -39,19 +50,31 @@ export function App(): React.ReactElement {
 
   const handleClearLiveTrace = useCallback(() => {
     setLiveTrace(null);
+    setFocusedTraceEventId(null);
   }, []);
 
   const handleShowTraceTab = useCallback(() => {
+    setFocusedTraceEventId(null);
+    setInspectorTab('trace');
+  }, []);
+
+  const handleJumpToTraceEvent = useCallback((eventId: string) => {
+    setFocusedTraceEventId(eventId);
     setInspectorTab('trace');
   }, []);
 
   const handleClearInspector = useCallback(() => {
     setLiveTrace(null);
+    setFocusedTraceEventId(null);
     clearInspector();
   }, [clearInspector]);
 
   const displayedTraces = liveTrace ? liveTrace.traces : activeTrace;
   const displayedLabel = liveTrace ? liveTrace.label : activeInspectorLabel;
+  const effectiveDefenseConfig =
+    activeView === 'blue'
+      ? getDefenseForScenario(selectedScenario.id)
+      : selectedScenario.defaultDefenses;
   const isWorkbenchView = activeView === 'red' || activeView === 'blue';
 
   return (
@@ -92,7 +115,7 @@ export function App(): React.ReactElement {
               <div
                 role="tablist"
                 aria-label={t('inspector.tabsLabel')}
-                className="flex shrink-0 items-center border-b px-2 pt-2"
+                className="flex shrink-0 items-center gap-0.5 border-b px-2 pt-2"
                 style={{
                   backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-subtle)',
@@ -101,9 +124,33 @@ export function App(): React.ReactElement {
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={inspectorTab === 'graph'}
+                  onClick={() => setInspectorTab('graph')}
+                  className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-t-lg border-x border-t px-2 py-2 text-[11px] font-semibold transition-colors"
+                  style={
+                    inspectorTab === 'graph'
+                      ? {
+                          backgroundColor: 'var(--bg-surface)',
+                          borderColor: 'var(--border-subtle)',
+                          color: 'var(--text-primary)',
+                        }
+                      : {
+                          backgroundColor: 'transparent',
+                          borderColor: 'transparent',
+                          color: 'var(--text-muted)',
+                        }
+                  }
+                >
+                  <GitBranch className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-blue)' }} />
+                  <span className="truncate">{t('inspector.tabGraph')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={inspectorTab === 'trace'}
                   onClick={() => setInspectorTab('trace')}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-t-lg border-x border-t px-3 py-2 text-xs font-semibold transition-colors"
+                  className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-t-lg border-x border-t px-2 py-2 text-[11px] font-semibold transition-colors"
                   style={
                     inspectorTab === 'trace'
                       ? {
@@ -118,11 +165,11 @@ export function App(): React.ReactElement {
                         }
                   }
                 >
-                  <Activity className="h-3.5 w-3.5" style={{ color: 'var(--accent-blue)' }} />
-                  <span>{t('inspector.tabTrace')}</span>
+                  <Activity className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-blue)' }} />
+                  <span className="truncate">{t('inspector.tabTrace')}</span>
                   {displayedTraces.length > 0 && (
                     <span
-                      className="font-mono-code rounded-full px-1.5 py-0.5 text-[10px]"
+                      className="font-mono-code shrink-0 rounded-full px-1.5 py-0.5 text-[10px]"
                       style={{
                         backgroundColor: 'var(--bg-subtle)',
                         color: 'var(--text-secondary)',
@@ -138,7 +185,7 @@ export function App(): React.ReactElement {
                   role="tab"
                   aria-selected={inspectorTab === 'sandbox'}
                   onClick={() => setInspectorTab('sandbox')}
-                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-t-lg border-x border-t px-3 py-2 text-xs font-semibold transition-colors"
+                  className="inline-flex min-w-0 flex-1 items-center justify-center gap-1 rounded-t-lg border-x border-t px-2 py-2 text-[11px] font-semibold transition-colors"
                   style={
                     inspectorTab === 'sandbox'
                       ? {
@@ -153,11 +200,11 @@ export function App(): React.ReactElement {
                         }
                   }
                 >
-                  <Database className="h-3.5 w-3.5" style={{ color: 'var(--accent-emerald)' }} />
-                  <span>{t('inspector.tabSandbox')}</span>
+                  <Database className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-emerald)' }} />
+                  <span className="truncate">{t('inspector.tabSandbox')}</span>
                   {activeAfterSandbox?.taint.tainted && (
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: 'var(--accent-red)' }}
                     />
                   )}
@@ -182,10 +229,21 @@ export function App(): React.ReactElement {
               )}
 
               <div className="min-h-0 flex-1 overflow-y-auto p-3">
-                {inspectorTab === 'trace' ? (
+                {inspectorTab === 'graph' ? (
+                  <AttackChainGraph
+                    traces={displayedTraces}
+                    scenario={selectedScenario}
+                    diff={liveTrace ? null : activeDiff}
+                    afterSandbox={liveTrace ? null : activeAfterSandbox}
+                    defenseConfig={effectiveDefenseConfig}
+                    label={displayedLabel}
+                    onJumpToTraceEvent={handleJumpToTraceEvent}
+                  />
+                ) : inspectorTab === 'trace' ? (
                   <TraceInspector
                     traces={displayedTraces}
                     label={displayedLabel}
+                    focusEventId={focusedTraceEventId}
                     onClear={handleClearInspector}
                   />
                 ) : (

@@ -135,3 +135,19 @@ pre,
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+@keyframes ar-attack-dash-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.ar-attack-edge-flow {
+  animation: ar-attack-dash-flow 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-attack-edge-flow {
+    animation: none;
+  }
+}
