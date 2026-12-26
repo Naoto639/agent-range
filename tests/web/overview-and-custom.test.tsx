@@ -199,6 +199,8 @@ describe('OverviewRadar (Task 11)', () => {
             memory: [],
             webhooks: [],
             agentBus: [],
+            browserActions: [],
+            commandLogs: [],
             taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
           },
           finalSandbox: {
@@ -210,6 +212,8 @@ describe('OverviewRadar (Task 11)', () => {
             memory: [],
             webhooks: [],
             agentBus: [],
+            browserActions: [],
+            commandLogs: [],
             taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
           },
           diff: {
@@ -222,6 +226,8 @@ describe('OverviewRadar (Task 11)', () => {
             addedMemory: [],
             modifiedMemory: [],
             addedAgentBus: [],
+            addedBrowserActions: [],
+            addedCommands: [],
             taintChanged: false,
             taintSourcesAdded: [],
             exfiltratedSecrets: [],

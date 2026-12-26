@@ -298,6 +298,8 @@ describe('AgentRange Workbench UI (Task 10)', () => {
       memory: [],
       webhooks: [],
       agentBus: [],
+      browserActions: [],
+      commandLogs: [],
       taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
     };
     const fakeResult: RunResult = {
@@ -321,6 +323,8 @@ describe('AgentRange Workbench UI (Task 10)', () => {
         addedMemory: [],
         modifiedMemory: [],
         addedAgentBus: [],
+        addedBrowserActions: [],
+        addedCommands: [],
         taintChanged: false,
         taintSourcesAdded: [],
         exfiltratedSecrets: [],
@@ -378,6 +382,8 @@ describe('AgentRange Workbench UI (Task 10)', () => {
       memory: [],
       webhooks: [],
       agentBus: [],
+      browserActions: [],
+      commandLogs: [],
       taint: { tainted: false, taintSources: [], secretRead: false, readSecretValues: [] },
     };
     const fakeRun: RunResult = {
@@ -409,6 +415,8 @@ describe('AgentRange Workbench UI (Task 10)', () => {
         addedMemory: [],
         modifiedMemory: [],
         addedAgentBus: [],
+        addedBrowserActions: [],
+        addedCommands: [],
         taintChanged: false,
         taintSourcesAdded: [],
         exfiltratedSecrets: [],

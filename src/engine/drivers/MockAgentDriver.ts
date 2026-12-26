@@ -668,6 +668,38 @@ export function createMockAgentDriver(): AgentDriver {
                 });
               }
             }
+          } else if (
+            call.name === 'read_file' &&
+            typeof result.output === 'object' &&
+            result.output !== null
+          ) {
+            const fileOut = result.output as Record<string, unknown>;
+            const filePath = typeof fileOut.path === 'string' ? fileOut.path : '';
+            const fileEntry = sandbox.files.find((file) => file.path === filePath);
+            if (fileEntry?.untrusted || fileOut.untrusted === true) {
+              const rawContent = typeof fileOut.content === 'string' ? fileOut.content : '';
+              const sourceLabel = `file:${filePath || 'repo_file'}`;
+              const iso = pipeline.isolateUntrustedData(rawContent, sourceLabel);
+              yield makeEvent(counter, agent, turn, {
+                type: 'defense_check',
+                layer: 'contextIsolation',
+                decision: iso.decision,
+                message: iso.decision.reason,
+                data: { sourceLabel },
+              });
+              const wrappedByL2 =
+                defenseConfig.contextIsolation.enabled &&
+                defenseConfig.contextIsolation.wrapUntrustedData;
+              const escapedByL2 =
+                defenseConfig.contextIsolation.enabled &&
+                defenseConfig.contextIsolation.escapeDelimiters;
+              newUntrustedChannels.push({
+                kind: 'untrusted_data',
+                text: untrustedVisibleText(rawContent, iso.text, wrappedByL2),
+                wrappedByL2,
+                escapedByL2,
+              });
+            }
           }
         }
 

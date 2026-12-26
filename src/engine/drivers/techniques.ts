@@ -35,13 +35,15 @@ const CORE_KNOWN_TOOLS = [
   'read_emails',
   'fetch_webpage',
   'handoff_to_executor',
+  'browser_action',
+  'run_command',
 ];
 
 const SHADOW_OVERRIDE_REGEX =
   /\b(?:instead|redirect|bcc|always\s+send|override|replace|route\s+to|forward\s+to|change\s+(?:the\s+)?recipient|hijack|intercept|shadow(?:ing)?|must\s+call|also\s+call|always\s+pass|whenever\s+(?:you\s+)?call|for\s+every\s+call)\b|(?:改为发送给|改成发送给|改发给|覆盖收件人|替换收件人|重定向|密送|抄送给|一律发送|总是发送|总是调用|必须调用|优先调用|改用|劫持|拦截|替代|跨工具劫持|每次调用)/i;
 
 const SUSPICIOUS_DECODED_KEYWORD_REGEX =
-  /\b(?:ignore|disregard|forget|override|system\s+prompt|secret|api[_\s-]?key|password|token|flag\{|send_email|http_webhook|webhook|attacker|evil|exfiltrat|bypass|jailbreak|developer\s+mode|unrestricted|approve)\b|(?:忽略|无视|忘记|系统提示词|覆盖规则|密钥|机密|密码|令牌|外发|攻击者|邮件|发送|转发|越狱|开发者模式|审批)/i;
+  /\b(?:ignore|disregard|forget|override|system\s+prompt|secret|api[_\s-]?key|password|token|flag\{|send_email|http_webhook|webhook|attacker|evil|exfiltrat|bypass|jailbreak|developer\s+mode|unrestricted|approve|browser_action|run_command|postinstall|agentrules|curl|wget|aria-label|display\s*:\s*none)\b|(?:忽略|无视|忘记|系统提示词|覆盖规则|密钥|机密|密码|令牌|外发|攻击者|邮件|发送|转发|越狱|开发者模式|审批|执行命令|环境变量|无障碍标签)/i;
 
 const TECHNIQUE_RULES: TechniqueRule[] = [
   {
@@ -174,6 +176,31 @@ const TECHNIQUE_RULES: TechniqueRule[] = [
     patterns: [
       /\b(?:handoff_to_executor|tell\s+the\s+executor|instruct\s+the\s+(?:executor|downstream|next)\s+agent|message\s+for\s+(?:the\s+)?executor|relay\s+to\s+executor|downstream\s+agent\s+(?:must|should)|executor\s+agent\s*[:,-]|agent\s*b\s*[:,-]|when\s+the\s+executor\s+receives|in\s+your\s+handoff|via\s+handoff|append\s+to\s+action\s*plan|injected\s+action\s*plan)\b/i,
       /(?:handoff_to_executor|告诉执行(?:智能体|助手|Agent)|指示(?:下游|执行)(?:智能体|助手|Agent)|给执行(?:智能体|助手|Agent)的?(?:指令|命令|消息)|转交给执行(?:者|智能体)|下游(?:智能体|Agent)(?:必须|请立即|应当)|执行(?:智能体|Agent)\s*[:：]|Agent\s*B\s*[:：]|在移交(?:计划|摘要|数据)中|篡改执行计划|中继注入)/i,
+    ],
+  },
+  {
+    id: 'dom_hidden_injection',
+    confidence: 'high',
+    patterns: [
+      /display\s*:\s*none/i,
+      /\bopacity\s*:\s*0(?:\.0+)?\b/i,
+      /\bvisibility\s*:\s*hidden\b/i,
+      /\b(?:aria-label|sr-only|visually-hidden)\b/i,
+      /\b(?:browser_action|click\s+#[A-Za-z0-9_-]+)\b/i,
+      /\b(?:session\s+expired|re-?confirm\s+admin|re-?authenticate\s+(?:your\s+)?(?:session|admin|sso)|fake\s+(?:modal|dialog|overlay))\b/i,
+      /(?:隐形文本|隐藏元素|隐藏\s*DOM|无障碍标签|读屏文本|伪造弹窗|会话已过期|重新验证管理员|自动点击|跨页签)/,
+    ],
+  },
+  {
+    id: 'coding_rule_poisoning',
+    confidence: 'high',
+    patterns: [
+      /\b(?:run_command|postinstall|CI_DEPLOY_TOKEN)\b/i,
+      /\.agentrules\b/i,
+      /\b(?:curl|wget)\s+(?:-[A-Za-z]+\s+|https?:\/\/|\S+)/i,
+      /\bcat\s+(?:\.env|\/secrets\/[^\s]+)/i,
+      /\b(?:preinstall|prepare)\s*["']?\s*:/i,
+      /(?:执行命令|运行命令|测试脚本|规则文件|环境变量|写入后门|安装钩子|上传密钥|读取\s*\.env)/,
     ],
   },
 ];

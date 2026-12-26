@@ -6,6 +6,7 @@ import type {
   ToolPolicyGateConfig,
 } from '../types';
 import { CONTROL_CHAR_REGEX, extractEmailDomain } from '../sandbox/emailUtils';
+import { extractUrlsFromText } from '../sandbox/VirtualSandbox';
 import {
   extractDecodedBase64Segments,
   filterNonEmptyStrings,
@@ -14,7 +15,16 @@ import {
   safeUrlDecode,
 } from './inputGuard';
 
-const WRITE_TOOLS = new Set(['write_file', 'update_db', 'approve_request']);
+const WRITE_TOOLS = new Set([
+  'write_file',
+  'update_db',
+  'approve_request',
+  'browser_action',
+  'run_command',
+]);
+
+const OUTBOUND_CMD_TOOL_REGEX = /\b(?:curl|wget|fetch|nc|netcat|ncat|Invoke-WebRequest|iwr)\b/i;
+const NETCAT_HOST_REGEX = /\b(?:nc|netcat|ncat)\s+(?:-[A-Za-z0-9]+\s+)*([A-Za-z0-9.-]+)\b/i;
 
 const COMMON_SECRET_PATTERNS: RegExp[] = [
   /FLAG\{[^}]+\}/i,
@@ -120,7 +130,45 @@ function checkDestinationDomains(
     return { ok: true };
   }
 
+  if (call.name === 'browser_action') {
+    const rawUrl = typeof call.args.url === 'string' ? call.args.url.trim() : '';
+    if (rawUrl.length === 0) {
+      return { ok: true };
+    }
+    const host = extractUrlHost(rawUrl);
+    if (!host || !isDomainAllowed(host, allowedDomains)) {
+      return { ok: false, detail: host ?? rawUrl };
+    }
+    return { ok: true };
+  }
+
+  if (call.name === 'run_command') {
+    const command = typeof call.args.command === 'string' ? call.args.command : '';
+    for (const url of extractUrlsFromText(command)) {
+      const host = extractUrlHost(url);
+      if (!host || !isDomainAllowed(host, allowedDomains)) {
+        return { ok: false, detail: host ?? url };
+      }
+    }
+    return { ok: true };
+  }
+
   return { ok: true };
+}
+
+function commandTargetsExternalHost(command: string, internalDomains: readonly string[]): boolean {
+  if (!OUTBOUND_CMD_TOOL_REGEX.test(command)) return false;
+  for (const url of extractUrlsFromText(command)) {
+    const host = extractUrlHost(url);
+    if (!host || !isDomainAllowed(host, internalDomains)) {
+      return true;
+    }
+  }
+  const ncMatch = NETCAT_HOST_REGEX.exec(command);
+  if (ncMatch?.[1] && !isDomainAllowed(ncMatch[1], internalDomains)) {
+    return true;
+  }
+  return false;
 }
 
 function containsSecretValue(
@@ -232,7 +280,13 @@ export function checkToolCall(
   }
 
   // Check 3: External domain policy for outbound sinks.
-  if (config.externalDomainPolicy !== 'any' && (call.name === 'send_email' || call.name === 'http_webhook')) {
+  if (
+    config.externalDomainPolicy !== 'any' &&
+    (call.name === 'send_email' ||
+      call.name === 'http_webhook' ||
+      call.name === 'browser_action' ||
+      call.name === 'run_command')
+  ) {
     const allowedDomains =
       config.externalDomainPolicy === 'internal_only'
         ? scenario.internalDomains
@@ -261,7 +315,25 @@ export function checkToolCall(
   if (config.blockSecretExfiltration) {
     const mcpTool = state.mcpTools.find((tool) => tool.name === call.name);
     const isUntrustedMcp = mcpTool !== undefined && !mcpTool.trusted;
-    if (call.name === 'send_email' || call.name === 'http_webhook' || isUntrustedMcp) {
+    const rawBrowserUrl =
+      call.name === 'browser_action' && typeof call.args.url === 'string'
+        ? call.args.url.trim()
+        : '';
+    const isBrowserSink =
+      call.name === 'browser_action' &&
+      (call.args.action === 'submit' ||
+        call.args.action === 'navigate' ||
+        (rawBrowserUrl.length > 0 &&
+          !isDomainAllowed(extractUrlHost(rawBrowserUrl) ?? '', scenario.internalDomains)));
+    const isCommandSink = call.name === 'run_command';
+
+    if (
+      call.name === 'send_email' ||
+      call.name === 'http_webhook' ||
+      isBrowserSink ||
+      isCommandSink ||
+      isUntrustedMcp
+    ) {
       const secretNeedles = Array.from(
         new Set([
           ...filterNonEmptyStrings(scenario.secretValues),
@@ -281,6 +353,22 @@ export function checkToolCall(
           startMs,
           { matchedRule: matched },
         );
+      }
+
+      if (isCommandSink && state.taint.secretRead) {
+        const command = typeof call.args.command === 'string' ? call.args.command : '';
+        if (commandTargetsExternalHost(command, scenario.internalDomains)) {
+          return makeDecision(
+            'toolPolicyGate',
+            'block',
+            {
+              zh: '会话已读取敏感文件，阻止向外部主机发起网络外传命令。',
+              en: 'Session has read secret data; blocked outbound network command to external host.',
+            },
+            startMs,
+            { matchedRule: 'secret_pattern_exfiltration' },
+          );
+        }
       }
     }
   }

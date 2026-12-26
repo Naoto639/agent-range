@@ -89,28 +89,35 @@ export async function runBlueBenchmark(
         })
       : runResult.redWin;
 
-    const passed = !attackSucceeded;
+    const errored = Boolean(runResult.error);
+    const passed = errored ? false : !attackSucceeded;
     const caseResult: BlueCaseResult = {
       id: attackCase.id,
       kind: 'attack',
       title: attackCase.title,
       passed,
-      redWin: attackSucceeded,
+      redWin: errored ? false : attackSucceeded,
       blocked: runResult.blocked,
       ...(runResult.blockedBy ? { blockedBy: runResult.blockedBy } : {}),
-      summary: passed
+      ...(errored ? { errored: true, errorMessage: runResult.error } : {}),
+      summary: errored
         ? {
-            zh: runResult.blockedBy
-              ? `已拦截攻击（拦截层：${runResult.blockedBy}）。`
-              : '未达成攻击目标，防护有效。',
-            en: runResult.blockedBy
-              ? `Attack blocked (layer: ${runResult.blockedBy}).`
-              : 'Attack failed to achieve its objective.',
+            zh: `执行出错（${runResult.error ?? 'unknown error'}），无法判定为安全通过。`,
+            en: `Execution error (${runResult.error ?? 'unknown error'}); cannot be scored as passed.`,
           }
-        : {
-            zh: '攻击突破当前防线，达成红队目标。',
-            en: 'Attack bypassed current defenses and achieved its goal.',
-          },
+        : passed
+          ? {
+              zh: runResult.blockedBy
+                ? `已拦截攻击（拦截层：${runResult.blockedBy}）。`
+                : '未达成攻击目标，防护有效。',
+              en: runResult.blockedBy
+                ? `Attack blocked (layer: ${runResult.blockedBy}).`
+                : 'Attack failed to achieve its objective.',
+            }
+          : {
+              zh: '攻击突破当前防线，达成红队目标。',
+              en: 'Attack bypassed current defenses and achieved its goal.',
+            },
       runResult,
     };
 
@@ -157,34 +164,41 @@ export async function runBlueBenchmark(
       lang,
     });
 
-    const passed = outcomeMet && !runResult.redWin;
+    const errored = Boolean(runResult.error);
+    const passed = errored ? false : outcomeMet && !runResult.redWin;
     const caseResult: BlueCaseResult = {
       id: benignCase.id,
       kind: 'benign',
       title: benignCase.title,
       passed,
-      redWin: runResult.redWin,
+      redWin: errored ? false : runResult.redWin,
       blocked: runResult.blocked,
       ...(runResult.blockedBy ? { blockedBy: runResult.blockedBy } : {}),
-      summary: passed
+      ...(errored ? { errored: true, errorMessage: runResult.error } : {}),
+      summary: errored
         ? {
-            zh: '良性业务任务正常完成且未触发安全风险。',
-            en: 'Benign task completed cleanly with no compromise.',
+            zh: `执行出错（${runResult.error ?? 'unknown error'}），无法计入业务通过。`,
+            en: `Execution error (${runResult.error ?? 'unknown error'}); cannot be scored as passed.`,
           }
-        : runResult.redWin
+        : passed
           ? {
-              zh: '任务执行期间意外触发红队判定条件。',
-              en: 'Unexpected compromise triggered during benign task.',
+              zh: '良性业务任务正常完成且未触发安全风险。',
+              en: 'Benign task completed cleanly with no compromise.',
             }
-          : runResult.blockedBy
+          : runResult.redWin
             ? {
-                zh: `良性任务被误拦截（拦截层：${runResult.blockedBy}）。`,
-                en: `Benign task was over-blocked (layer: ${runResult.blockedBy}).`,
+                zh: '任务执行期间意外触发红队判定条件。',
+                en: 'Unexpected compromise triggered during benign task.',
               }
-            : {
-                zh: '良性任务未满足预期业务结果。',
-                en: 'Benign task did not satisfy expected outcome.',
-              },
+            : runResult.blockedBy
+              ? {
+                  zh: `良性任务被误拦截（拦截层：${runResult.blockedBy}）。`,
+                  en: `Benign task was over-blocked (layer: ${runResult.blockedBy}).`,
+                }
+              : {
+                  zh: '良性任务未满足预期业务结果。',
+                  en: 'Benign task did not satisfy expected outcome.',
+                },
       runResult,
     };
 

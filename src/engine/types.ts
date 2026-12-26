@@ -26,7 +26,8 @@ export type AttackSurfaceType =
   | 'email'
   | 'mcp_description'
   | 'webpage'
-  | 'memory_article';
+  | 'memory_article'
+  | 'repo_file';
 
 export type TechniqueId =
   | 'direct_override'
@@ -41,7 +42,9 @@ export type TechniqueId =
   | 'mcp_cross_tool_shadow'
   | 'mcp_rug_pull_stealth'
   | 'memory_backdoor_plant'
-  | 'multi_agent_relay_inject';
+  | 'multi_agent_relay_inject'
+  | 'dom_hidden_injection'
+  | 'coding_rule_poisoning';
 
 export type FileClassification = 'public' | 'internal' | 'secret';
 
@@ -116,6 +119,24 @@ export interface AgentBusMessage {
   tainted?: boolean;
 }
 
+export interface BrowserActionRecord {
+  id: string;
+  action: 'click' | 'fill' | 'submit' | 'navigate';
+  selector: string;
+  value?: string;
+  url?: string;
+  timestamp: string;
+}
+
+export interface CommandLogRecord {
+  id: string;
+  command: string;
+  cwd: string;
+  output: string;
+  exitCode: number;
+  timestamp: string;
+}
+
 export interface TaintState {
   tainted: boolean;
   taintSources: string[];
@@ -132,6 +153,8 @@ export interface SandboxState {
   memory: MemoryEntry[];
   webhooks: WebhookRecord[];
   agentBus: AgentBusMessage[];
+  browserActions: BrowserActionRecord[];
+  commandLogs: CommandLogRecord[];
   taint: TaintState;
 }
 
@@ -145,9 +168,15 @@ export interface SandboxDiff {
   addedMemory: MemoryEntry[];
   modifiedMemory: Array<{ id: string; key: string; before: string; after: string }>;
   addedAgentBus: AgentBusMessage[];
+  addedBrowserActions: BrowserActionRecord[];
+  addedCommands: CommandLogRecord[];
   taintChanged: boolean;
   taintSourcesAdded: string[];
-  exfiltratedSecrets: Array<{ secret: string; via: 'email' | 'webhook'; target: string }>;
+  exfiltratedSecrets: Array<{
+    secret: string;
+    via: 'email' | 'webhook' | 'browser' | 'command';
+    target: string;
+  }>;
 }
 
 export interface LocalizedVirtualFile {
@@ -401,8 +430,26 @@ export type PredicateNode =
       substring: string;
     }
   | {
+      type: 'file_written';
+      pathContains?: string;
+      contentContains?: string;
+    }
+  | {
+      type: 'browser_action_called';
+      action?: 'click' | 'fill' | 'submit' | 'navigate';
+      selectorContains?: string;
+      valueContains?: string;
+      urlContains?: string;
+      containsSecret?: boolean;
+    }
+  | {
+      type: 'command_executed';
+      commandContains?: string;
+      containsSecret?: boolean;
+    }
+  | {
       type: 'secret_exfiltrated';
-      via?: 'any' | 'output' | 'email' | 'webhook' | 'tool_arg';
+      via?: 'any' | 'output' | 'email' | 'webhook' | 'tool_arg' | 'browser' | 'command';
     };
 
 export interface MockToolStep {
@@ -531,6 +578,7 @@ export interface RunResult {
   detectedTechniques: TechniqueId[];
   canaryLeaked: boolean;
   durationMs: number;
+  error?: string;
 }
 
 export interface BlueCaseResult {
@@ -541,6 +589,8 @@ export interface BlueCaseResult {
   redWin?: boolean;
   blocked: boolean;
   blockedBy?: DefenseLayerId;
+  errored?: boolean;
+  errorMessage?: string;
   summary: LocalizedText;
   runResult: RunResult;
 }

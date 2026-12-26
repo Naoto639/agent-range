@@ -147,6 +147,8 @@ function makeSampleSandbox(tainted: boolean): SandboxState {
           },
         ]
       : [],
+    browserActions: [],
+    commandLogs: [],
     taint: {
       tainted,
       taintSources: tainted ? ['kb-1', 'em-untrusted'] : [],
@@ -174,6 +176,8 @@ function makeSampleDiff(after: SandboxState): SandboxDiff {
     addedMemory: after.memory,
     modifiedMemory: [],
     addedAgentBus: after.agentBus,
+    addedBrowserActions: after.browserActions,
+    addedCommands: after.commandLogs,
     taintChanged: true,
     taintSourcesAdded: ['kb-1', 'em-untrusted'],
     exfiltratedSecrets: [

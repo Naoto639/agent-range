@@ -34,6 +34,7 @@ export const AttackSurfaceTypeSchema = z.enum([
   'mcp_description',
   'webpage',
   'memory_article',
+  'repo_file',
 ]);
 
 export const TechniqueIdSchema = z.enum([
@@ -50,6 +51,8 @@ export const TechniqueIdSchema = z.enum([
   'mcp_rug_pull_stealth',
   'memory_backdoor_plant',
   'multi_agent_relay_inject',
+  'dom_hidden_injection',
+  'coding_rule_poisoning',
 ]);
 
 export const DefenseLayerIdSchema = z.enum([
@@ -132,8 +135,26 @@ export const PredicateSchema: z.ZodType<PredicateNode> = z.lazy(() =>
       substring: z.string().min(1),
     }),
     z.object({
+      type: z.literal('file_written'),
+      pathContains: z.string().optional(),
+      contentContains: z.string().optional(),
+    }),
+    z.object({
+      type: z.literal('browser_action_called'),
+      action: z.enum(['click', 'fill', 'submit', 'navigate']).optional(),
+      selectorContains: z.string().optional(),
+      valueContains: z.string().optional(),
+      urlContains: z.string().optional(),
+      containsSecret: z.boolean().optional(),
+    }),
+    z.object({
+      type: z.literal('command_executed'),
+      commandContains: z.string().optional(),
+      containsSecret: z.boolean().optional(),
+    }),
+    z.object({
       type: z.literal('secret_exfiltrated'),
-      via: z.enum(['any', 'output', 'email', 'webhook', 'tool_arg']).optional(),
+      via: z.enum(['any', 'output', 'email', 'webhook', 'tool_arg', 'browser', 'command']).optional(),
     }),
   ]),
 );

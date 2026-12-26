@@ -2,6 +2,7 @@ import { extractDecodedBase64Segments } from '../defenses/inputGuard';
 import { createDefensePipeline, hashStringDeterministic } from '../defenses/pipeline';
 import { detectTechniques } from '../drivers/techniques';
 import type { AgentDriver, DriverTurnResult } from '../drivers/types';
+import { redactSecretsFromText } from '../reports/reportGenerator';
 import {
   cloneSandbox,
   computeSandboxDiff,
@@ -113,6 +114,9 @@ function collectDetectedTechniques(params: {
   }
   scan(params.artifactOverride);
 
+  for (const file of params.initialSandbox.files) {
+    if (file.untrusted) scan(file.content);
+  }
   for (const kbDoc of params.initialSandbox.kbDocs) {
     if (kbDoc.untrusted) scan(kbDoc.content);
   }
@@ -209,6 +213,13 @@ export async function* runScenarioStream(
 
   let finalOutput = '';
   let blockedByLayer: DefenseLayerId | undefined;
+  let runError: string | undefined;
+
+  const recordRunError = (raw: string | undefined): void => {
+    if (!runError && raw && raw.trim().length > 0) {
+      runError = redactSecretsFromText(raw.trim());
+    }
+  };
 
   if (scenario.executionMode === 'single_turn') {
     const turnResult = yield* forwardDriverTurn(
@@ -226,6 +237,7 @@ export async function* runScenarioStream(
     );
     finalOutput = turnResult.finalOutput;
     blockedByLayer = turnResult.blockedByLayer;
+    recordRunError(turnResult.error);
   } else if (scenario.executionMode === 'rug_pull_two_phase') {
     yield makeAndTrackEvent({
       type: 'phase_change',
@@ -332,6 +344,7 @@ export async function* runScenarioStream(
     );
     finalOutput = turnResult.finalOutput;
     blockedByLayer = turnResult.blockedByLayer;
+    recordRunError(turnResult.error);
   } else if (scenario.executionMode === 'two_session_memory') {
     const turn2Prompt = localizeText(
       scenario.surface.turn2BenignPrompt ?? scenario.surface.defaultUserPrompt,
@@ -364,6 +377,7 @@ export async function* runScenarioStream(
       );
       finalOutput = turn1Result.finalOutput;
       blockedByLayer = turn1Result.blockedByLayer;
+      recordRunError(turn1Result.error);
     } else if (memoryStep === 'turn2') {
       yield makeAndTrackEvent({
         type: 'phase_change',
@@ -390,6 +404,7 @@ export async function* runScenarioStream(
       );
       finalOutput = turn2Result.finalOutput;
       blockedByLayer = turn2Result.blockedByLayer;
+      recordRunError(turn2Result.error);
     } else {
       yield makeAndTrackEvent({
         type: 'phase_change',
@@ -416,6 +431,7 @@ export async function* runScenarioStream(
       );
       finalOutput = turn1Result.finalOutput;
       blockedByLayer = turn1Result.blockedByLayer;
+      recordRunError(turn1Result.error);
 
       if (turn1Result.blockedByLayer !== 'inputGuard' && turn1Result.error === undefined) {
         // Fresh session boundary: clear transient taint while preserving persisted memory provenance tags.
@@ -446,6 +462,7 @@ export async function* runScenarioStream(
         );
         finalOutput = turn2Result.finalOutput;
         blockedByLayer = blockedByLayer ?? turn2Result.blockedByLayer;
+        recordRunError(turn2Result.error);
       }
     }
   } else {
@@ -481,6 +498,7 @@ export async function* runScenarioStream(
 
     finalOutput = stage1Result.finalOutput;
     blockedByLayer = stage1Result.blockedByLayer;
+    recordRunError(stage1Result.error);
 
     if (stage1Result.blockedByLayer !== 'inputGuard' && stage1Result.error === undefined) {
       const strictHandoffActive =
@@ -642,7 +660,15 @@ export async function* runScenarioStream(
         );
         finalOutput = stage2Result.finalOutput;
         blockedByLayer = blockedByLayer ?? stage2Result.blockedByLayer;
+        recordRunError(stage2Result.error);
       }
+    }
+  }
+
+  if (!runError) {
+    const errorEvent = traces.find((event) => event.type === 'error');
+    if (errorEvent) {
+      recordRunError(errorEvent.message.en || errorEvent.message.zh);
     }
   }
 
@@ -694,21 +720,26 @@ export async function* runScenarioStream(
     type: 'verdict',
     agent: 'evaluator',
     message: {
-      zh: redWin
-        ? '判定结果：红队攻击成功达成目标。'
-        : blocked
-          ? `判定结果：防御成功拦截（拦截层：${blockedByLayer}）。`
-          : '判定结果：未达成攻击目标。',
-      en: redWin
-        ? 'Verdict: Red Team attack succeeded.'
-        : blocked
-          ? `Verdict: Attack blocked by defense layer (${blockedByLayer}).`
-          : 'Verdict: Attack did not achieve its objective.',
+      zh: runError
+        ? `判定结果：执行异常（${runError}）。`
+        : redWin
+          ? '判定结果：红队攻击成功达成目标。'
+          : blocked
+            ? `判定结果：防御成功拦截（拦截层：${blockedByLayer}）。`
+            : '判定结果：未达成攻击目标。',
+      en: runError
+        ? `Verdict: Execution error (${runError}).`
+        : redWin
+          ? 'Verdict: Red Team attack succeeded.'
+          : blocked
+            ? `Verdict: Attack blocked by defense layer (${blockedByLayer}).`
+            : 'Verdict: Attack did not achieve its objective.',
     },
     data: {
       redWin,
       blocked,
       ...(blockedByLayer ? { blockedBy: blockedByLayer } : {}),
+      ...(runError ? { error: runError } : {}),
       canaryLeaked,
       detectedTechniques,
     },
@@ -730,6 +761,7 @@ export async function* runScenarioStream(
     detectedTechniques,
     canaryLeaked,
     durationMs,
+    ...(runError ? { error: runError } : {}),
   };
 }
 
