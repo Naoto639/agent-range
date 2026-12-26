@@ -2,8 +2,10 @@
 
 **Open-source dual-mode bilingual AI Agent security range and defense evaluation workbench.**
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[English](README.md) | [简体中文](README.zh-CN.md) | [Live Demo (GitHub Pages)](https://naoto639.github.io/agent-range/)
 
+[![CI](https://github.com/Naoto639/agent-range/actions/workflows/ci.yml/badge.svg)](https://github.com/Naoto639/agent-range/actions/workflows/ci.yml)
+[![Deploy GitHub Pages](https://github.com/Naoto639/agent-range/actions/workflows/deploy-pages.yml/badge.svg)](https://naoto639.github.io/agent-range/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg)](package.json)
 [![pnpm 12](https://img.shields.io/badge/pnpm-12-F69220.svg)](pnpm-workspace.yaml)
