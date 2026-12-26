@@ -281,6 +281,32 @@ describe('OverviewRadar (Task 11)', () => {
     fireEvent.click(screen.getByRole('button', { name: /m4-3 Blue/i }));
     expect(screen.getByRole('button', { name: /Run Security & Utility Benchmark/i })).toBeInTheDocument();
   });
+
+  it('picks the newest attempt (index 0) when two attempts share the same timestamp', async () => {
+    vi.spyOn(Date.prototype, 'toISOString').mockReturnValue('2026-12-26T14:00:00.000Z');
+
+    renderWorkbench('en');
+
+    // Attempt 1 (older, pushed first -> moves to index 1): benign/weak payload (not breached)
+    fireEvent.click(screen.getByRole('button', { name: /Try Weak Payload/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run Attempt/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Defended \/ Not Breached/i)).toBeInTheDocument();
+    });
+
+    // Attempt 2 (newer, prepended to index 0): strong payload (breach confirmed)
+    fireEvent.click(screen.getByRole('button', { name: /Try Strong Payload/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run Attempt/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Breach Confirmed!/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Preview Markdown/i }));
+    const preview = screen.getByTestId('overview-report-preview');
+    expect(preview.textContent).toContain('- Red Team Win: Yes');
+    expect(preview.textContent).not.toContain('- Red Team Win: No');
+  });
 });
 
 describe('CustomLevelStudio (Task 11)', () => {

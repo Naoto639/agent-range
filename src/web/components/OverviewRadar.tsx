@@ -221,7 +221,7 @@ export function OverviewRadar(): React.ReactElement {
       for (const record of records) {
         const ts = Date.parse(record.timestamp);
         const comparable = Number.isFinite(ts) ? ts : 0;
-        if (comparable >= latestTs) {
+        if (comparable > latestTs) {
           latestTs = comparable;
           latest = { scenarioId, result: record.result };
         }
