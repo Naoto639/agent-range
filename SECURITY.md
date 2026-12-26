@@ -13,10 +13,10 @@ AgentRange is an educational AI Agent security range built so users can explore 
 When users opt in to real LLM testing from a browser and run `pnpm proxy` (`src/cli/proxy.ts`), the proxy enforces strict containment:
 
 - **Loopback-only binding**: Always binds strictly to `127.0.0.1` (non-loopback `--host` overrides are ignored).
-- **Origin allowlist**: CORS responses allow only `localhost`, `127.0.0.1`, `[::1]`, or `null` origins.
+- **Origin allowlist**: CORS responses reflect only explicit `localhost`, `127.0.0.1`, or `[::1]` origins (never `null`).
 - **Method & size limits**: Only `GET`, `POST`, and `OPTIONS` are permitted; request bodies are capped at 2 MB.
 - **Protocol & credential validation**: Only `http:` and `https:` target base URLs are accepted; embedded URL credentials (`user:pass@host`) and control characters are rejected; redirects are not automatically followed (`redirect: 'manual'`).
-- **SSRF metadata blocklist**: Blocks cloud metadata and wildcard targets including `169.254.169.254`, `169.254.170.2`, `169.254.*`, `fe80:*`, `fd00:ec2::254`, `metadata.google.internal`, `metadata.goog`, `metadata.azure.internal`, `metadata.aws.internal`, `0.0.0.0`, `::`, and IPv4-mapped equivalents (`::ffff:169.254.*`, `::ffff:a9fe:*`, `::ffff:0.0.0.0`).
+- **SSRF metadata blocklist**: Blocks cloud metadata and wildcard targets including `169.254.169.254`, `169.254.170.2`, `169.254.*`, `fe80::/10`, `fd00:ec2::254`, `::a9fe:a9fe`, `metadata.google.internal`, `metadata.goog`, `metadata.azure.internal`, `metadata.aws.internal`, `0.0.0.0`, `::`, and IPv4-mapped equivalents (`::ffff:169.254.*`, `::ffff:a9fe:*`, `::ffff:0.0.0.0`).
 - **Zero-secret logging**: Authorization headers and request/response bodies are never logged, and error details pass through `redactSecretsFromText`.
 
 ## 3. Browser API Key Handling & Report Redaction

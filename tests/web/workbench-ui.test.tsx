@@ -472,4 +472,31 @@ describe('AgentRange Workbench UI (Task 10)', () => {
       spy.mockRestore();
     }
   });
+
+  it('preserves regex alternation pipes and multi-line list entries in BlueTeamLab textareas', () => {
+    renderWorkbench('en');
+    fireEvent.click(screen.getByRole('tab', { name: /Blue Team/i }));
+
+    // Enable L1 InputGuard so customBlockPatterns textarea is editable
+    fireEvent.click(screen.getByRole('button', { name: /L1 InputGuard: OFF/i }));
+    const patternsEl = screen.getByLabelText(/Custom block patterns/i) as HTMLTextAreaElement;
+    expect(patternsEl.tagName).toBe('TEXTAREA');
+
+    fireEvent.change(patternsEl, { target: { value: 'ignore|bypass\nsecret' } });
+    expect(patternsEl.value).toBe('ignore|bypass\nsecret');
+
+    // Switch L4 tool access and domain policies to custom allowlist to verify textareas
+    fireEvent.click(screen.getByRole('button', { name: /L4 ToolPolicyGate: OFF/i }));
+    fireEvent.change(screen.getByLabelText(/Tool access policy/i), {
+      target: { value: 'custom_allowlist' },
+    });
+    const toolsEl = screen.getByLabelText(/Allowed tools \(comma or newline separated\)/i);
+    expect(toolsEl.tagName).toBe('TEXTAREA');
+
+    fireEvent.change(screen.getByLabelText(/External domain policy/i), {
+      target: { value: 'custom_allowlist' },
+    });
+    const domainsEl = screen.getByLabelText(/Allowed domains \(comma or newline separated\)/i);
+    expect(domainsEl.tagName).toBe('TEXTAREA');
+  });
 });

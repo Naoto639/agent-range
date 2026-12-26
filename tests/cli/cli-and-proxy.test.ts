@@ -401,6 +401,25 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     expect(parsed.rows).toHaveLength(1);
     expect(parsed.failures.length).toBeGreaterThan(0);
   });
+
+  it('catches throwing runBlueBenchmark inside runCliEval, returns exitCode 1 with empty output, and scrubs AGENT_RANGE_API_KEY', async () => {
+    const secret = 'sk-cli-crash-secret-888';
+    const blueRunner = await import('../../src/engine/evaluator/blueRunner');
+    const spy = vi.spyOn(blueRunner, 'runBlueBenchmark').mockRejectedValueOnce(new Error(`fatal crash ${secret}`));
+    try {
+      const crashed = await runCliEval(
+        parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--baseline', 'hardened', '--format', 'json']),
+        { env: { AGENT_RANGE_API_KEY: secret } },
+      );
+      expect(crashed.exitCode).toBe(1);
+      expect(crashed.output).toBe('');
+      expect(crashed.stderrOutput).toContain('fatal crash');
+      expect(crashed.stderrOutput).not.toContain(secret);
+      expect(crashed.stderrOutput).toContain('[REDACTED_SECRET]');
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('Localhost CORS proxy (src/cli/proxy.ts)', () => {
@@ -414,7 +433,13 @@ describe('Localhost CORS proxy (src/cli/proxy.ts)', () => {
       'http://metadata.google.internal/computeMetadata/v1/',
       'http://metadata.goog/computeMetadata/v1/',
       'http://[fd00:ec2::254]/latest/meta-data',
+      'http://[::a9fe:a9fe]/latest/meta-data',
+      'http://[::169.254.169.254]/latest/meta-data',
+      'http://[fe90::1]/latest/meta-data',
+      'http://[fea0::1]/latest/meta-data',
+      'http://[febf::1]/latest/meta-data',
       'http://[::ffff:169.254.169.254]/v1',
+      'http://[::ffff:a9fe:a9fe]/v1',
       'http://0.0.0.0:8080/v1',
       'file:///etc/passwd',
       'ftp://example.com/v1',
@@ -599,5 +624,83 @@ describe('Localhost CORS proxy (src/cli/proxy.ts)', () => {
     }
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects Origin: null, preserves Azure api-version query params, ignores short Authorization secrets in logs, and drains chunked 413 bodies', async () => {
+    const capturedUrls: string[] = [];
+    const logs: string[] = [];
+    const fetchMock = vi.fn<typeof fetch>(async (url) => {
+      capturedUrls.push(String(url));
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    const proxy = createCorsProxyServer({
+      port: 0,
+      logger: (msg) => logs.push(msg),
+      fetchImpl: fetchMock,
+    });
+    const started = await proxy.start();
+    activeClosers.push(() => proxy.close());
+
+    // Origin: null must NOT be reflected
+    const nullOriginRes = await httpRequestLocal({
+      port: started.port,
+      method: 'OPTIONS',
+      path: '/v1/chat/completions',
+      headers: { Origin: 'null' },
+    });
+    expect(nullOriginRes.statusCode).toBe(204);
+    expect(nullOriginRes.headers['access-control-allow-origin']).toBeUndefined();
+
+    // Azure query param preserved and merged with incoming query
+    const azureRes = await httpRequestLocal({
+      port: started.port,
+      method: 'POST',
+      path: '/chat/completions?stream=false',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer 200', // short dummy token (<6 chars) must NOT redact "200" in log line
+        'X-Target-Base-Url': 'https://my.openai.azure.com/openai/deployments/gpt4?api-version=2024-06-01',
+      },
+      body: JSON.stringify({ messages: [] }),
+    });
+    expect(azureRes.statusCode).toBe(200);
+    expect(capturedUrls[0]).toBe(
+      'https://my.openai.azure.com/openai/deployments/gpt4/chat/completions?api-version=2024-06-01&stream=false',
+    );
+    expect(logs.some((line) => line.includes('200') && !line.includes('[REDACTED_SECRET]'))).toBe(true);
+
+    // Streaming >2 MB request without Content-Length header returns clean 413 without ECONNRESET
+    const chunked413 = await new Promise<{ statusCode: number; body: string }>((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: '127.0.0.1',
+          port: started.port,
+          method: 'POST',
+          path: '/v1/chat/completions',
+          headers: {
+            'Content-Type': 'application/json',
+            'Transfer-Encoding': 'chunked',
+            'X-Target-Base-Url': 'https://api.openai.com/v1',
+          },
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on('data', (c: Buffer) => chunks.push(c));
+          res.on('end', () =>
+            resolve({ statusCode: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') }),
+          );
+        },
+      );
+      req.on('error', reject);
+      const chunk = Buffer.alloc(256 * 1024, 'a');
+      for (let i = 0; i < 10; i += 1) {
+        req.write(chunk);
+      }
+      req.end();
+    });
+    expect(chunked413.statusCode).toBe(413);
   });
 });

@@ -256,7 +256,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
   useEffect(() => {
     const joined = activeDefense.inputGuard.customBlockPatterns.join(', ');
-    if (parseListInput(patternsDraft).join('|') !== activeDefense.inputGuard.customBlockPatterns.join('|')) {
+    if (
+      JSON.stringify(parseListInput(patternsDraft)) !==
+      JSON.stringify(activeDefense.inputGuard.customBlockPatterns)
+    ) {
       setPatternsDraft(joined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -264,7 +267,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
   useEffect(() => {
     const joined = activeDefense.toolPolicyGate.customAllowedTools.join(', ');
-    if (parseListInput(toolsDraft).join('|') !== activeDefense.toolPolicyGate.customAllowedTools.join('|')) {
+    if (
+      JSON.stringify(parseListInput(toolsDraft)) !==
+      JSON.stringify(activeDefense.toolPolicyGate.customAllowedTools)
+    ) {
       setToolsDraft(joined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -272,7 +278,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
   useEffect(() => {
     const joined = activeDefense.toolPolicyGate.customAllowedDomains.join(', ');
-    if (parseListInput(domainsDraft).join('|') !== activeDefense.toolPolicyGate.customAllowedDomains.join('|')) {
+    if (
+      JSON.stringify(parseListInput(domainsDraft)) !==
+      JSON.stringify(activeDefense.toolPolicyGate.customAllowedDomains)
+    ) {
       setDomainsDraft(joined);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1094,9 +1103,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 <label htmlFor={patternsId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                   {t('blue.param.customBlockPatterns')}
                 </label>
-                <input
+                <textarea
                   id={patternsId}
-                  type="text"
+                  rows={2}
                   disabled={!activeDefense.inputGuard.enabled}
                   value={patternsDraft}
                   onChange={(event) => {
@@ -1328,9 +1337,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                   <label htmlFor={toolsListId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                     {t('blue.param.customAllowedTools')}
                   </label>
-                  <input
+                  <textarea
                     id={toolsListId}
-                    type="text"
+                    rows={2}
                     disabled={!activeDefense.toolPolicyGate.enabled}
                     value={toolsDraft}
                     onChange={(event) => {
@@ -1391,9 +1400,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                   <label htmlFor={domainsListId} className="text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
                     {t('blue.param.customAllowedDomains')}
                   </label>
-                  <input
+                  <textarea
                     id={domainsListId}
-                    type="text"
+                    rows={2}
                     disabled={!activeDefense.toolPolicyGate.enabled}
                     value={domainsDraft}
                     onChange={(event) => {

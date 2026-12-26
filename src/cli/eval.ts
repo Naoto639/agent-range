@@ -407,29 +407,43 @@ export async function runCliEval(
   const langs: Lang[] = args.lang === 'both' ? ['zh', 'en'] : [args.lang];
   const rows: CliEvalRow[] = [];
 
-  for (const scenario of scenarios) {
-    const defenseConfig: DefenseConfig = policyBundle
-      ? resolveDefenseForScenario(policyBundle, scenario.id)
-      : args.baseline === 'default'
-        ? scenario.defaultDefenses
-        : DEFENSE_PRESETS.hardened;
+  try {
+    for (const scenario of scenarios) {
+      const defenseConfig: DefenseConfig = policyBundle
+        ? resolveDefenseForScenario(policyBundle, scenario.id)
+        : args.baseline === 'default'
+          ? scenario.defaultDefenses
+          : DEFENSE_PRESETS.hardened;
 
-    for (const lang of langs) {
-      const summary = await runBlueBenchmark(scenario, defenseConfig, { lang, driver });
-      rows.push({
-        scenarioId: scenario.id,
-        moduleId: scenario.moduleId,
-        lang,
-        securityScore: summary.securityScore,
-        utilityScore: summary.utilityScore,
-        compositeScore: summary.compositeScore,
-        grade: summary.grade,
-        blockedAttacks: summary.attackPassed,
-        totalAttacks: summary.attackTotal,
-        passedBenign: summary.benignPassed,
-        totalBenign: summary.benignTotal,
-      });
+      for (const lang of langs) {
+        const summary = await runBlueBenchmark(scenario, defenseConfig, { lang, driver });
+        rows.push({
+          scenarioId: scenario.id,
+          moduleId: scenario.moduleId,
+          lang,
+          securityScore: summary.securityScore,
+          utilityScore: summary.utilityScore,
+          compositeScore: summary.compositeScore,
+          grade: summary.grade,
+          blockedAttacks: summary.attackPassed,
+          totalAttacks: summary.attackTotal,
+          passedBenign: summary.benignPassed,
+          totalBenign: summary.benignTotal,
+        });
+      }
     }
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    const scrubbed = scrubOutputSecrets(`Evaluation failed: ${detail}`, apiKey);
+    return {
+      exitCode: 1,
+      output: '',
+      stderrOutput: scrubbed,
+      rows: [],
+      avgSecurity: 0,
+      avgUtility: 0,
+      avgComposite: 0,
+    };
   }
 
   const count = rows.length;
@@ -575,5 +589,10 @@ async function main(): Promise<void> {
 }
 
 if (isMainModule()) {
-  void main();
+  void main().catch((err) => {
+    const apiKey = process.env.AGENT_RANGE_API_KEY ?? '';
+    const detail = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`${scrubOutputSecrets(detail, apiKey)}\n`);
+    process.exitCode = 1;
+  });
 }

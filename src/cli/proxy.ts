@@ -6,9 +6,12 @@ import { redactSecretsFromText } from '../engine/reports/reportGenerator';
 const DEFAULT_HOST = '127.0.0.1';
 const DEFAULT_PORT = 8787;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const DRAIN_TIMEOUT_MS = 300;
+const MIN_LITERAL_SECRET_LENGTH = 6;
 const ALLOWED_METHODS = new Set(['GET', 'POST', 'OPTIONS']);
 const ALLOWED_HEADERS = 'Content-Type, Authorization, X-Target-Base-Url';
 const ALLOWED_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+const IPV6_LINK_LOCAL_RE = /^fe[89ab][0-9a-f]:/i;
 
 const BLOCKED_EXACT_HOSTS = new Set([
   '169.254.169.254',
@@ -18,6 +21,7 @@ const BLOCKED_EXACT_HOSTS = new Set([
   'metadata.azure.internal',
   'metadata.aws.internal',
   'fd00:ec2::254',
+  '::a9fe:a9fe',
   '0.0.0.0',
   '::',
 ]);
@@ -45,6 +49,9 @@ function normalizeHost(rawHostname: string): string {
 
 function isBlockedIpv4OrMapped(host: string): boolean {
   if (host.startsWith('169.254.')) {
+    return true;
+  }
+  if (host === '::a9fe:a9fe' || host.startsWith('::a9fe:')) {
     return true;
   }
   if (host.startsWith('::ffff:')) {
@@ -90,7 +97,7 @@ export function validateTargetBaseUrl(
     BLOCKED_EXACT_HOSTS.has(host) ||
     host.endsWith('.metadata.google.internal') ||
     host.endsWith('.metadata.goog') ||
-    host.startsWith('fe80:') ||
+    IPV6_LINK_LOCAL_RE.test(host) ||
     isBlockedIpv4OrMapped(host)
   ) {
     return { ok: false, reason: `Blocked SSRF target host: ${host}.` };
@@ -108,7 +115,7 @@ function buildCorsHeaders(originHeader: string | string[] | undefined): Record<s
   const origin = Array.isArray(originHeader) ? originHeader[0] : originHeader;
   if (!origin) {
     headers['Access-Control-Allow-Origin'] = '*';
-  } else if (origin === 'null' || ALLOWED_ORIGIN_RE.test(origin)) {
+  } else if (ALLOWED_ORIGIN_RE.test(origin)) {
     headers['Access-Control-Allow-Origin'] = origin;
     headers.Vary = 'Origin';
   }
@@ -156,7 +163,19 @@ function buildUpstreamUrl(targetUrl: URL, incomingRawUrl: string): URL | null {
   }
 
   try {
-    const combined = new URL(`${targetUrl.origin}${basePath}${relPath}${incoming.search}`);
+    const mergedParams = new URLSearchParams(targetUrl.search);
+    if (incoming.search) {
+      const incomingParams = new URLSearchParams(incoming.search);
+      for (const key of new Set(incomingParams.keys())) {
+        mergedParams.delete(key);
+      }
+      for (const [key, value] of incomingParams.entries()) {
+        mergedParams.append(key, value);
+      }
+    }
+    const mergedQuery = mergedParams.toString();
+    const searchSuffix = mergedQuery.length > 0 ? `?${mergedQuery}` : '';
+    const combined = new URL(`${targetUrl.origin}${basePath}${relPath}${searchSuffix}`);
     if (combined.origin !== targetUrl.origin) {
       return null;
     }
@@ -170,15 +189,42 @@ function sanitizeForLog(text: string, secretHeaderValue?: string): string {
   let cleaned = redactSecretsFromText(text);
   if (secretHeaderValue) {
     const trimmed = secretHeaderValue.trim();
-    if (trimmed.length > 0) {
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH) {
       cleaned = cleaned.split(trimmed).join('[REDACTED_SECRET]');
     }
     const parts = trimmed.split(/\s+/);
-    if (parts.length === 2 && parts[1].length >= 4) {
+    if (parts.length === 2 && parts[1].length >= MIN_LITERAL_SECRET_LENGTH) {
       cleaned = cleaned.split(parts[1]).join('[REDACTED_SECRET]');
     }
   }
   return cleaned;
+}
+
+function drainRequestBody(
+  req: http.IncomingMessage,
+  timeoutMs = DRAIN_TIMEOUT_MS,
+): Promise<void> {
+  if (req.complete || req.readableEnded || req.destroyed) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      req.off('end', finish);
+      req.off('close', finish);
+      req.off('error', finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    timer.unref?.();
+    req.once('end', finish);
+    req.once('close', finish);
+    req.once('error', finish);
+    req.resume();
+  });
 }
 
 async function readRequestBody(
@@ -188,7 +234,7 @@ async function readRequestBody(
   if (typeof contentLengthHeader === 'string') {
     const declared = Number(contentLengthHeader);
     if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
-      req.resume();
+      await drainRequestBody(req);
       return { ok: false, reason: 'too_large' };
     }
   }
@@ -204,8 +250,9 @@ async function readRequestBody(
       if (total > MAX_BODY_BYTES) {
         settled = true;
         chunks.length = 0;
-        req.resume();
-        resolve({ ok: false, reason: 'too_large' });
+        void drainRequestBody(req).then(() => {
+          resolve({ ok: false, reason: 'too_large' });
+        });
         return;
       }
       chunks.push(chunk);
