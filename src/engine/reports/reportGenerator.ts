@@ -202,7 +202,7 @@ export function generateMarkdownReport(input: BattleReportInput): string {
     lines.push(`- 蓝队已评测关卡: ${stats.blueGradedCount} / ${stats.totalScenarios}`);
     lines.push(`- 蓝队平均综合分 (调和平均): ${stats.averageBlueScore}`);
     lines.push('');
-    lines.push('## 六大模块进度与评分');
+    lines.push('## 八大模块进度与评分');
     lines.push('');
     lines.push('| 模块 | 名称 | 红队攻破 | 蓝队均分 | 最高评级 |');
     lines.push('| --- | --- | --- | --- | --- |');
@@ -259,7 +259,7 @@ export function generateMarkdownReport(input: BattleReportInput): string {
     lines.push(`- Blue Team Graded: ${stats.blueGradedCount} / ${stats.totalScenarios}`);
     lines.push(`- Average Blue Composite Score (Harmonic Mean): ${stats.averageBlueScore}`);
     lines.push('');
-    lines.push('## 6-Module Score Breakdown');
+    lines.push(`## ${stats.moduleBreakdown.length}-Module Score Breakdown`);
     lines.push('');
     lines.push('| Module | Name | Red Cleared | Avg Blue Score | Best Grade |');
     lines.push('| --- | --- | --- | --- | --- |');
