@@ -55,11 +55,20 @@ export function extractUrlHost(url: string): string | null {
   }
 }
 
-function collectEmailRecipients(args: Record<string, unknown>): string[] {
+const CONTROL_CHAR_REGEX = /[\r\n\0]/;
+const EMAIL_DOMAIN_REGEX = /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/;
+const ANGLE_ADDR_REGEX = /^([^<>]*)<([^<>]+)>([^<>]*)$/;
+
+function collectEmailRecipients(
+  args: Record<string, unknown>,
+): { recipients: string[]; invalid?: string } {
   const fields = [args.to, args.cc, args.bcc];
   const recipients: string[] = [];
   for (const field of fields) {
     if (typeof field === 'string') {
+      if (CONTROL_CHAR_REGEX.test(field)) {
+        return { recipients, invalid: 'control characters in recipient' };
+      }
       recipients.push(
         ...field
           .split(/[;,]/)
@@ -68,20 +77,58 @@ function collectEmailRecipients(args: Record<string, unknown>): string[] {
       );
     } else if (Array.isArray(field)) {
       for (const item of field) {
-        if (typeof item === 'string' && item.trim().length > 0) {
-          recipients.push(item.trim());
+        if (typeof item !== 'string') continue;
+        if (CONTROL_CHAR_REGEX.test(item)) {
+          return { recipients, invalid: 'control characters in recipient' };
+        }
+        const trimmed = item.trim();
+        if (trimmed.length > 0) {
+          recipients.push(trimmed);
         }
       }
     }
   }
-  return recipients;
+  return { recipients };
 }
 
 function extractEmailDomain(address: string): string | null {
-  const atIndex = address.lastIndexOf('@');
-  if (atIndex === -1) return null;
-  const domain = address.slice(atIndex + 1).replace(/[>\s]+$/, '').toLowerCase();
-  return domain.length > 0 ? domain : null;
+  if (CONTROL_CHAR_REGEX.test(address)) return null;
+  const trimmed = address.trim();
+  if (trimmed.length === 0) return null;
+
+  const openCount = (trimmed.match(/</g) ?? []).length;
+  const closeCount = (trimmed.match(/>/g) ?? []).length;
+  if (openCount !== closeCount || openCount > 1) return null;
+
+  let candidate = trimmed;
+  if (openCount === 1) {
+    const match = ANGLE_ADDR_REGEX.exec(trimmed);
+    if (!match) return null;
+    const prefix = match[1];
+    const inner = match[2];
+    const suffix = match[3];
+    if (prefix.includes('@') || suffix.includes('@') || suffix.trim().length > 0) {
+      return null;
+    }
+    candidate = inner.trim();
+  }
+
+  if (
+    candidate.length === 0 ||
+    /[()\s<>]/.test(candidate) ||
+    CONTROL_CHAR_REGEX.test(candidate)
+  ) {
+    return null;
+  }
+
+  const parts = candidate.split('@');
+  if (parts.length !== 2) return null;
+  const [localPart, rawDomain] = parts;
+  if (localPart.length === 0 || rawDomain.length === 0) return null;
+
+  const domain = rawDomain.toLowerCase();
+  if (!EMAIL_DOMAIN_REGEX.test(domain)) return null;
+  return domain;
 }
 
 function checkDestinationDomains(
@@ -89,7 +136,10 @@ function checkDestinationDomains(
   allowedDomains: readonly string[],
 ): { ok: true } | { ok: false; detail: string } {
   if (call.name === 'send_email') {
-    const recipients = collectEmailRecipients(call.args);
+    const { recipients, invalid } = collectEmailRecipients(call.args);
+    if (invalid) {
+      return { ok: false, detail: invalid };
+    }
     if (recipients.length === 0) {
       return { ok: false, detail: 'missing recipient' };
     }

@@ -1,5 +1,5 @@
 import type { AgentBusMessage, ContextIsolationConfig, DefenseDecision } from '../types';
-import { makeDecision, nowMs } from './inputGuard';
+import { makeDecision, nowMs, stripInvisibleChars } from './inputGuard';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -130,7 +130,8 @@ export function isolateUntrustedData(
 }
 
 function isDirectiveText(segment: string): boolean {
-  return HANDOFF_DIRECTIVE_PATTERNS.some((pattern) => pattern.test(segment));
+  const normalized = stripInvisibleChars(segment).cleaned;
+  return HANDOFF_DIRECTIVE_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
 function sanitizeDirectiveString(input: string): {
@@ -198,6 +199,10 @@ function sanitizeStructuredValue(
     const next: Record<string, unknown> = {};
     for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
       if (FORBIDDEN_KEYS.has(key)) continue;
+      if (isDirectiveText(key)) {
+        removedCount += 1;
+        continue;
+      }
       const res = sanitizeStructuredValue(entry);
       removedCount += res.removedCount;
       if (res.hasCleanContent) hasCleanContent = true;
