@@ -199,11 +199,11 @@ describe('AgentRange Workbench UI (Task 10)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Validate & Import/i }));
     expect(screen.getByRole('alert')).toHaveTextContent(/Invalid policy JSON/i);
 
-    // Ensure overview and custom placeholder views render localized content
+    // Ensure overview and custom views render real components cleanly
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
-    expect(screen.getByText(/Overview & Radar Coming Next/i)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /6-axis capability radar/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Custom Level/i }));
-    expect(screen.getByText(/Custom Level Studio Coming Next/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Scenario JSON Editor/i)).toBeInTheDocument();
   });
 
   it('allows clearing and typing maxEntryLength freely and clamps to 1..20000 on blur', () => {

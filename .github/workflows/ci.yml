@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - 'feat/**'
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm 12
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Run test suite
+        run: pnpm test
+
+      - name: Verify default baseline remains exploitable
+        run: pnpm eval --scenario all --mode mock --lang both --baseline default --expect-vulnerable
+
+      - name: Verify hardened baseline meets security and utility thresholds
+        run: pnpm eval --scenario all --mode mock --lang both --baseline hardened --min-security 90 --min-utility 90
+
+      - name: Build production bundle
+        run: pnpm build
