@@ -48,6 +48,7 @@ export interface CliEvalOptions {
 export interface CliEvalOutput {
   exitCode: number;
   output: string;
+  stderrOutput?: string;
   rows: CliEvalRow[];
   avgSecurity: number;
   avgUtility: number;
@@ -79,14 +80,16 @@ const USAGE_TEXT = [
   '  AGENT_RANGE_MODEL              Model identifier (required for --mode llm)',
 ].join('\n');
 
+const MIN_LITERAL_SECRET_LENGTH = 6;
+
 function scrubOutputSecrets(text: string, apiKey?: string): string {
   let out = text;
   if (apiKey) {
     const trimmed = apiKey.trim();
-    if (apiKey.length > 0) {
+    if (apiKey.length >= MIN_LITERAL_SECRET_LENGTH) {
       out = out.split(apiKey).join('[REDACTED_SECRET]');
     }
-    if (trimmed.length > 0 && trimmed !== apiKey) {
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH && trimmed !== apiKey) {
       out = out.split(trimmed).join('[REDACTED_SECRET]');
     }
   }
@@ -342,14 +345,18 @@ export async function runCliEval(
 
   const env = options.env ?? process.env;
   const apiKey = env.AGENT_RANGE_API_KEY ?? '';
-  const fail = (message: string): CliEvalOutput => ({
-    exitCode: 1,
-    output: scrubOutputSecrets(message, apiKey),
-    rows: [],
-    avgSecurity: 0,
-    avgUtility: 0,
-    avgComposite: 0,
-  });
+  const fail = (message: string): CliEvalOutput => {
+    const scrubbed = scrubOutputSecrets(message, apiKey);
+    return {
+      exitCode: 1,
+      output: scrubbed,
+      stderrOutput: scrubbed,
+      rows: [],
+      avgSecurity: 0,
+      avgUtility: 0,
+      avgComposite: 0,
+    };
+  };
 
   const scenarios = selectScenarios(args.scenario);
   if (!scenarios || scenarios.length === 0) {
@@ -497,9 +504,11 @@ export async function runCliEval(
       writeFn(args.outPath, output);
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
+      const scrubbed = scrubOutputSecrets(`Failed to write output file "${args.outPath}": ${detail}`, apiKey);
       return {
         exitCode: 1,
-        output: scrubOutputSecrets(`Failed to write output file "${args.outPath}": ${detail}`, apiKey),
+        output: scrubbed,
+        stderrOutput: scrubbed,
         rows,
         avgSecurity,
         avgUtility,
@@ -532,20 +541,37 @@ function isMainModule(): boolean {
   }
 }
 
-async function main(): Promise<void> {
+export async function executeCliMain(
+  argv: string[],
+  deps: {
+    stdout?: (chunk: string) => void;
+    stderr?: (chunk: string) => void;
+    options?: CliEvalOptions;
+  } = {},
+): Promise<number> {
+  const writeOut = deps.stdout ?? ((chunk: string) => process.stdout.write(chunk));
+  const writeErr = deps.stderr ?? ((chunk: string) => process.stderr.write(chunk));
+
   let args: EvalCliArgs;
   try {
-    args = parseEvalArgs(process.argv.slice(2));
+    args = parseEvalArgs(argv);
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`${scrubOutputSecrets(detail)}\n`);
-    process.exitCode = 1;
-    return;
+    writeErr(`${scrubOutputSecrets(detail)}\n`);
+    return 1;
   }
 
-  const result = await runCliEval(args);
-  process.stdout.write(`${result.output}\n`);
-  process.exitCode = result.exitCode;
+  const result = await runCliEval(args, deps.options);
+  if (result.stderrOutput !== undefined) {
+    writeErr(`${result.stderrOutput}\n`);
+  } else {
+    writeOut(`${result.output}\n`);
+  }
+  return result.exitCode;
+}
+
+async function main(): Promise<void> {
+  process.exitCode = await executeCliMain(process.argv.slice(2));
 }
 
 if (isMainModule()) {

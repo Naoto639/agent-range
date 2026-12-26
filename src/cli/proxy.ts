@@ -133,8 +133,19 @@ function sendJson(
 }
 
 function buildUpstreamUrl(targetUrl: URL, incomingRawUrl: string): URL | null {
-  const incoming = new URL(incomingRawUrl || '/', 'http://127.0.0.1');
-  if (incoming.pathname.startsWith('//')) {
+  const raw = incomingRawUrl || '/';
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return null;
+  }
+
+  let incoming: URL;
+  try {
+    incoming = new URL(raw, 'http://127.0.0.1');
+  } catch {
+    return null;
+  }
+
+  if (incoming.origin !== 'http://127.0.0.1' || incoming.pathname.startsWith('//')) {
     return null;
   }
 
@@ -144,11 +155,15 @@ function buildUpstreamUrl(targetUrl: URL, incomingRawUrl: string): URL | null {
     relPath = relPath.slice(3);
   }
 
-  const combined = new URL(`${targetUrl.origin}${basePath}${relPath}${incoming.search}`);
-  if (combined.origin !== targetUrl.origin) {
+  try {
+    const combined = new URL(`${targetUrl.origin}${basePath}${relPath}${incoming.search}`);
+    if (combined.origin !== targetUrl.origin) {
+      return null;
+    }
+    return combined;
+  } catch {
     return null;
   }
-  return combined;
 }
 
 function sanitizeForLog(text: string, secretHeaderValue?: string): string {

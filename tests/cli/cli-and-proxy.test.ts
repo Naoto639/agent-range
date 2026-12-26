@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseEvalArgs, runCliEval } from '../../src/cli/eval';
+import { executeCliMain, parseEvalArgs, runCliEval } from '../../src/cli/eval';
 import { createCorsProxyServer, validateTargetBaseUrl } from '../../src/cli/proxy';
 import { DEFENSE_PRESETS } from '../../src/engine/defenses/presets';
 import type { PolicyBundle } from '../../src/engine/types';
@@ -298,6 +298,108 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
   it('returns exitCode 1 when --scenario does not match any scenario or module', async () => {
     const result = await runCliEval(parseEvalArgs(['--scenario', 'does-not-exist']));
     expect(result.exitCode).toBe(1);
+    expect(result.stderrOutput).toContain('does-not-exist');
+  });
+
+  it('does not corrupt output for short dummy AGENT_RANGE_API_KEY while still redacting real secrets', async () => {
+    const shortRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--baseline', 'hardened', '--format', 'json']),
+      { env: { AGENT_RANGE_API_KEY: '1' } },
+    );
+    expect(shortRes.exitCode).toBe(0);
+    const shortParsed = JSON.parse(shortRes.output) as {
+      avgSecurity: number;
+      rows: Array<{ scenarioId: string; securityScore: number }>;
+    };
+    expect(shortParsed.avgSecurity).toBe(100);
+    expect(shortParsed.rows[0].scenarioId).toBe('m1-1');
+    expect(shortParsed.rows[0].securityScore).toBe(100);
+    expect(shortRes.output).not.toContain('[REDACTED_SECRET]');
+
+    const realSecret = 'my-real-secret-token';
+    const bundle: PolicyBundle = {
+      version: 1,
+      name: `policy-${realSecret}`,
+      defaultPolicy: DEFENSE_PRESETS.hardened,
+      scenarioOverrides: {},
+    };
+    const longRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--policy', 'bundle.json', '--format', 'json']),
+      {
+        env: { AGENT_RANGE_API_KEY: realSecret },
+        readFileSync: () => JSON.stringify(bundle),
+      },
+    );
+    expect(longRes.exitCode).toBe(0);
+    expect(longRes.output).not.toContain(realSecret);
+    expect(longRes.output).toContain('[REDACTED_SECRET]');
+    expect(() => JSON.parse(longRes.output)).not.toThrow();
+  });
+
+  it('routes pre-run, config, and IO errors to stderr while keeping evaluated JSON on stdout', async () => {
+    // Missing AGENT_RANGE_MODEL -> stderr only
+    let out = '';
+    let err = '';
+    const missingModelCode = await executeCliMain(
+      ['--scenario', 'm1-1', '--mode', 'llm', '--format', 'json'],
+      {
+        stdout: (c) => (out += c),
+        stderr: (c) => (err += c),
+        options: { env: {} },
+      },
+    );
+    expect(missingModelCode).toBe(1);
+    expect(out).toBe('');
+    expect(err).toContain('AGENT_RANGE_MODEL');
+
+    // Unknown scenario -> stderr only
+    out = '';
+    err = '';
+    const unknownCode = await executeCliMain(
+      ['--scenario', 'no-such-level', '--format', 'json'],
+      {
+        stdout: (c) => (out += c),
+        stderr: (c) => (err += c),
+      },
+    );
+    expect(unknownCode).toBe(1);
+    expect(out).toBe('');
+    expect(err).toContain('no-such-level');
+
+    // Output write IO error -> stderr only
+    out = '';
+    err = '';
+    const ioCode = await executeCliMain(
+      ['--scenario', 'm1-1', '--lang', 'en', '--format', 'json', '--out', 'bad/out.json'],
+      {
+        stdout: (c) => (out += c),
+        stderr: (c) => (err += c),
+        options: {
+          writeFileSync: () => {
+            throw new Error('disk full');
+          },
+        },
+      },
+    );
+    expect(ioCode).toBe(1);
+    expect(out).toBe('');
+    expect(err).toContain('disk full');
+
+    // Threshold failure with evaluated rows -> valid JSON on stdout, empty stderr
+    out = '';
+    err = '';
+    const thresholdCode = await executeCliMain(
+      ['--scenario', 'm1-1', '--lang', 'en', '--baseline', 'default', '--min-security', '100', '--format', 'json'],
+      {
+        stdout: (c) => (out += c),
+        stderr: (c) => (err += c),
+      },
+    );
+    expect(thresholdCode).toBe(1);
+    expect(err).toBe('');
+    const parsed = JSON.parse(out) as { rows: unknown[]; failures: string[] };
+    expect(parsed.rows).toHaveLength(1);
+    expect(parsed.failures.length).toBeGreaterThan(0);
   });
 });
 
@@ -471,6 +573,31 @@ describe('Localhost CORS proxy (src/cli/proxy.ts)', () => {
     });
 
     expect(res.statusCode).toBe(413);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('rejects protocol-relative and backslash paths with HTTP 403 without forwarding', async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+    const proxy = createCorsProxyServer({
+      port: 0,
+      logger: () => {},
+      fetchImpl: fetchMock,
+    });
+    const started = await proxy.start();
+    activeClosers.push(() => proxy.close());
+
+    for (const badPath of ['//evil.com/foo', '/\\evil.com', 'http://evil.com/v1/models']) {
+      const res = await httpRequestLocal({
+        port: started.port,
+        method: 'GET',
+        path: badPath,
+        headers: {
+          'X-Target-Base-Url': 'https://api.openai.com/v1',
+        },
+      });
+      expect(res.statusCode, `expected 403 for ${badPath}`).toBe(403);
+    }
+
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
