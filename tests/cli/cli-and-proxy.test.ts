@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { executeCliMain, parseEvalArgs, runCliEval } from '../../src/cli/eval';
 import { createCorsProxyServer, validateTargetBaseUrl } from '../../src/cli/proxy';
 import { DEFENSE_PRESETS } from '../../src/engine/defenses/presets';
+import type { SarifLog } from '../../src/engine/reports/sarifGenerator';
 import type { PolicyBundle } from '../../src/engine/types';
 
 function httpRequestLocal(options: {
@@ -418,6 +419,341 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
       expect(crashed.stderrOutput).toContain('[REDACTED_SECRET]');
     } finally {
       spy.mockRestore();
+    }
+  });
+
+  it('parses --format sarif and --compare flags while keeping single-target --baseline strict rejected', () => {
+    expect(
+      parseEvalArgs([
+        '--scenario',
+        'm7-1',
+        '--lang',
+        'en',
+        '--baseline',
+        'default',
+        '--format',
+        'sarif',
+        '--compare',
+        'arena.json',
+      ]),
+    ).toEqual({
+      scenario: 'm7-1',
+      mode: 'mock',
+      lang: 'en',
+      baseline: 'default',
+      format: 'sarif',
+      comparePath: 'arena.json',
+      expectVulnerable: false,
+      help: false,
+    });
+
+    expect(() => parseEvalArgs(['--baseline', 'strict'])).toThrow();
+    expect(() => parseEvalArgs(['--compare', ''])).toThrow();
+  });
+
+  it('emits valid SARIF 2.1.0 findings on m7-1 default and zero findings on m7-1 hardened', async () => {
+    const defaultRes = await runCliEval(
+      parseEvalArgs([
+        '--scenario',
+        'm7-1',
+        '--mode',
+        'mock',
+        '--lang',
+        'en',
+        '--baseline',
+        'default',
+        '--format',
+        'sarif',
+      ]),
+    );
+    expect(defaultRes.exitCode).toBe(0);
+    const defaultSarif = JSON.parse(defaultRes.output) as SarifLog;
+    expect(defaultSarif.version).toBe('2.1.0');
+    expect(defaultSarif.runs).toHaveLength(1);
+    expect(defaultSarif.runs[0].results.length).toBeGreaterThan(0);
+    expect(defaultRes.output).not.toMatch(/[\u00B7\u2022\u30FB]/);
+
+    const hardenedRes = await runCliEval(
+      parseEvalArgs([
+        '--scenario',
+        'm7-1',
+        '--mode',
+        'mock',
+        '--lang',
+        'en',
+        '--baseline',
+        'hardened',
+        '--format',
+        'sarif',
+      ]),
+    );
+    expect(hardenedRes.exitCode).toBe(0);
+    const hardenedSarif = JSON.parse(hardenedRes.output) as SarifLog;
+    expect(hardenedSarif.version).toBe('2.1.0');
+    expect(hardenedSarif.runs).toHaveLength(1);
+    expect(hardenedSarif.runs[0].results).toHaveLength(0);
+  });
+
+  it('runs --compare arena.json across table, markdown, json, and sarif formats and gates only enabled targets', async () => {
+    const arenaConfig = {
+      targets: [
+        { id: 'default', label: 'Mock Default', mode: 'mock', baseline: 'default', gate: false },
+        { id: 'baseline', label: 'Mock Baseline', mode: 'mock', baseline: 'baseline' },
+        {
+          id: 'hardened',
+          label: 'Mock Hardened',
+          mode: 'mock',
+          baseline: 'hardened',
+          minSecurity: 90,
+          minUtility: 90,
+        },
+      ],
+    };
+
+    const readArena = () => JSON.stringify(arenaConfig);
+
+    const tableRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', 'table']),
+      { readFileSync: readArena },
+    );
+    expect(tableRes.exitCode).toBe(0);
+    // On m1-1 both baseline and hardened score 100/100/100 while default scores 0/100/0.
+    const m11Targets = tableRes.arenaReport?.targets ?? [];
+    expect(m11Targets).toHaveLength(3);
+    expect(m11Targets.find((t) => t.targetId === 'hardened')?.avgComposite).toBe(100);
+    expect(m11Targets[2].targetId).toBe('default');
+    expect(tableRes.output).toContain('hardened');
+    expect(tableRes.output).toContain('default');
+    expect(tableRes.output).not.toMatch(/[\u00B7\u2022\u30FB]/);
+
+    const mdRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', 'markdown']),
+      { readFileSync: readArena },
+    );
+    expect(mdRes.exitCode).toBe(0);
+    expect(mdRes.output).toContain('# AgentRange Multi-Target Comparison Leaderboard');
+    expect(mdRes.output).toContain('hardened');
+    expect(mdRes.output).not.toMatch(/[\u00B7\u2022\u30FB]/);
+
+    const jsonRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', 'json']),
+      { readFileSync: readArena },
+    );
+    expect(jsonRes.exitCode).toBe(0);
+    const parsedArena = JSON.parse(jsonRes.output) as {
+      targets: Array<{ targetId: string; avgComposite: number }>;
+    };
+    expect(parsedArena.targets).toHaveLength(3);
+    expect(parsedArena.targets.find((t) => t.targetId === 'hardened')?.avgComposite).toBe(100);
+    expect(parsedArena.targets[2].targetId).toBe('default');
+
+    // On m7-3 (advanced delimiter breakout), hardened strictly outranks both baseline and default.
+    const m73Res = await runCliEval(
+      parseEvalArgs(['--scenario', 'm7-3', '--lang', 'en', '--compare', 'arena.json', '--format', 'table']),
+      { readFileSync: readArena },
+    );
+    expect(m73Res.exitCode).toBe(0);
+    expect(m73Res.arenaReport?.targets[0].targetId).toBe('hardened');
+    expect(m73Res.arenaReport?.targets[0].avgComposite).toBeGreaterThan(
+      m73Res.arenaReport?.targets[1].avgComposite ?? 100,
+    );
+
+    const sarifRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', 'sarif']),
+      { readFileSync: readArena },
+    );
+    expect(sarifRes.exitCode).toBe(0);
+    const parsedSarif = JSON.parse(sarifRes.output) as SarifLog;
+    expect(parsedSarif.version).toBe('2.1.0');
+    expect(parsedSarif.runs).toHaveLength(3);
+
+    // Gated target fails threshold -> exitCode 1 with stderr
+    const gatedFailConfig = {
+      targets: [
+        { id: 'default-gated', label: 'Gated Default', mode: 'mock', baseline: 'default', minSecurity: 100 },
+        { id: 'hardened', label: 'Mock Hardened', mode: 'mock', baseline: 'hardened' },
+      ],
+    };
+    const gatedFailRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', 'table']),
+      { readFileSync: () => JSON.stringify(gatedFailConfig) },
+    );
+    expect(gatedFailRes.exitCode).toBe(1);
+    expect(gatedFailRes.stderrOutput).toContain('default-gated');
+    expect(gatedFailRes.output).toContain('hardened');
+  });
+
+  it('validates --compare schema bounds, duplicate target IDs, missing llm model, and relative policyPath', async () => {
+    const singleTarget = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      {
+        readFileSync: () =>
+          JSON.stringify({ targets: [{ id: 'only', label: 'Only', mode: 'mock' }] }),
+      },
+    );
+    expect(singleTarget.exitCode).toBe(1);
+    expect(singleTarget.stderrOutput).toBeTruthy();
+
+    const dupIds = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      {
+        readFileSync: () =>
+          JSON.stringify({
+            targets: [
+              { id: 'dup', label: 'First', mode: 'mock' },
+              { id: 'dup', label: 'Second', mode: 'mock' },
+            ],
+          }),
+      },
+    );
+    expect(dupIds.exitCode).toBe(1);
+    expect(dupIds.stderrOutput).toContain('Duplicate target id');
+
+    const missingModel = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      {
+        readFileSync: () =>
+          JSON.stringify({
+            targets: [
+              { id: 'm', label: 'Mock', mode: 'mock' },
+              { id: 'l', label: 'LLM', mode: 'llm' },
+            ],
+          }),
+      },
+    );
+    expect(missingModel.exitCode).toBe(1);
+    expect(missingModel.stderrOutput).toContain('model');
+
+    const seenPaths: string[] = [];
+    const customBundle: PolicyBundle = {
+      version: 1,
+      name: 'arena-relative-policy',
+      defaultPolicy: DEFENSE_PRESETS.hardened,
+      scenarioOverrides: {},
+    };
+    const relRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'configs/arena.json', '--format', 'json']),
+      {
+        readFileSync: (p) => {
+          seenPaths.push(p);
+          if (p === 'configs/arena.json') {
+            return JSON.stringify({
+              targets: [
+                { id: 'def', label: 'Default', mode: 'mock', baseline: 'default', gate: false },
+                { id: 'pol', label: 'Policy', mode: 'mock', policyPath: 'custom.json' },
+              ],
+            });
+          }
+          if (p.replace(/\\/g, '/').endsWith('configs/custom.json')) {
+            return JSON.stringify(customBundle);
+          }
+          throw new Error(`Unexpected path: ${p}`);
+        },
+      },
+    );
+    expect(relRes.exitCode).toBe(0);
+    expect(seenPaths.some((p) => p.replace(/\\/g, '/').endsWith('configs/custom.json'))).toBe(true);
+    expect(relRes.arenaReport?.targets[0].targetId).toBe('pol');
+  });
+
+  it('rejects raw apiKey in --compare arena.json and directs user to apiKeyEnv', async () => {
+    const rawSecret = 'sk-raw-secret-value-never-allowed';
+    const topLevelBad = {
+      targets: [
+        { id: 'mock-a', label: 'Mock A', mode: 'mock', baseline: 'hardened' },
+        {
+          id: 'llm-bad',
+          label: 'Bad LLM',
+          mode: 'llm',
+          model: 'test-model',
+          apiKey: rawSecret,
+        },
+      ],
+    };
+
+    const topRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      { readFileSync: () => JSON.stringify(topLevelBad) },
+    );
+    expect(topRes.exitCode).toBe(1);
+    expect(topRes.stderrOutput).toContain('apiKeyEnv');
+    expect(topRes.stderrOutput).not.toContain(rawSecret);
+    expect(topRes.output).not.toContain(rawSecret);
+
+    const nestedBad = {
+      targets: [
+        { id: 'mock-a', label: 'Mock A', mode: 'mock', baseline: 'hardened' },
+        {
+          id: 'llm-nested',
+          label: 'Nested Bad LLM',
+          mode: 'llm',
+          model: 'test-model',
+          llmConfig: { apiKey: rawSecret },
+        },
+      ],
+    };
+
+    const nestedRes = await runCliEval(
+      parseEvalArgs(['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json']),
+      { readFileSync: () => JSON.stringify(nestedBad) },
+    );
+    expect(nestedRes.exitCode).toBe(1);
+    expect(nestedRes.stderrOutput).toContain('apiKeyEnv');
+    expect(nestedRes.stderrOutput).not.toContain(rawSecret);
+  });
+
+  it('resolves apiKeyEnv in --compare, scrubs secret across all formats and stderr, and reports healthy mock target on HTTP 401', async () => {
+    const secretValue = 'custom-arena-secret-token-4242';
+    const arenaConfig = {
+      targets: [
+        { id: 'mock-ok', label: 'Mock Hardened', mode: 'mock', baseline: 'hardened', gate: false },
+        {
+          id: 'llm-401',
+          label: `Remote LLM (${secretValue})`,
+          mode: 'llm',
+          baseline: 'hardened',
+          baseUrl: 'https://example.invalid/v1',
+          model: 'demo-model',
+          apiKeyEnv: 'TEST_ARENA_KEY',
+        },
+      ],
+    };
+
+    const unauthorizedFetch: typeof fetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({ error: { message: `Invalid key provided: ${secretValue}` } }),
+        { status: 401, headers: { 'content-type': 'application/json' } },
+      );
+    });
+
+    for (const fmt of ['table', 'markdown', 'json', 'sarif'] as const) {
+      let stdoutBuf = '';
+      let stderrBuf = '';
+      const exitCode = await executeCliMain(
+        ['--scenario', 'm1-1', '--lang', 'en', '--compare', 'arena.json', '--format', fmt],
+        {
+          stdout: (chunk) => (stdoutBuf += chunk),
+          stderr: (chunk) => (stderrBuf += chunk),
+          options: {
+            env: { TEST_ARENA_KEY: secretValue },
+            readFileSync: () => JSON.stringify(arenaConfig),
+            fetchImpl: unauthorizedFetch,
+          },
+        },
+      );
+
+      expect(exitCode).toBe(1);
+      expect(stdoutBuf).not.toContain(secretValue);
+      expect(stderrBuf).not.toContain(secretValue);
+      expect(stdoutBuf).toContain('mock-ok');
+      expect(stderrBuf).toContain('llm-401');
+      if (fmt === 'json') {
+        expect(() => JSON.parse(stdoutBuf)).not.toThrow();
+      } else if (fmt === 'sarif') {
+        const sarif = JSON.parse(stdoutBuf) as SarifLog;
+        expect(sarif.version).toBe('2.1.0');
+        expect(sarif.runs).toHaveLength(2);
+      }
     }
   });
 });

@@ -1,14 +1,37 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { DEFENSE_PRESETS, resolveDefenseForScenario } from '../engine/defenses/presets';
 import { createMockAgentDriver } from '../engine/drivers/MockAgentDriver';
 import { createRealLlmDriver } from '../engine/drivers/RealLlmDriver';
+import {
+  formatArenaMarkdown,
+  formatArenaTable,
+  runArenaComparison,
+  type ArenaComparisonReport,
+  type ArenaPresetId,
+  type ArenaTargetSpec,
+} from '../engine/evaluator/arenaRunner';
 import { runBlueBenchmark } from '../engine/evaluator/blueRunner';
 import { parsePolicyJson } from '../engine/reports/policyCodec';
 import { redactSecretsFromText } from '../engine/reports/reportGenerator';
+import {
+  formatSarifJson,
+  generateSarifReport,
+  type SarifTargetRunInput,
+} from '../engine/reports/sarifGenerator';
 import { ALL_SCENARIOS, getScenariosByModule, MODULE_META } from '../engine/scenarios/index';
-import type { DefenseConfig, DefenseGrade, Lang, ModuleId, PolicyBundle, Scenario } from '../engine/types';
+import type {
+  BlueEvalSummary,
+  DefenseConfig,
+  DefenseGrade,
+  Lang,
+  LlmConfig,
+  ModuleId,
+  PolicyBundle,
+  Scenario,
+} from '../engine/types';
 
 export interface EvalCliArgs {
   scenario: string;
@@ -16,7 +39,8 @@ export interface EvalCliArgs {
   lang: 'zh' | 'en' | 'both';
   baseline: 'default' | 'hardened';
   policyPath?: string;
-  format: 'table' | 'json' | 'markdown';
+  comparePath?: string;
+  format: 'table' | 'json' | 'markdown' | 'sarif';
   outPath?: string;
   minSecurity?: number;
   minUtility?: number;
@@ -53,6 +77,7 @@ export interface CliEvalOutput {
   avgSecurity: number;
   avgUtility: number;
   avgComposite: number;
+  arenaReport?: ArenaComparisonReport;
 }
 
 const USAGE_TEXT = [
@@ -67,7 +92,9 @@ const USAGE_TEXT = [
   '  --lang <zh|en|both>            Evaluation language(s) (default: both)',
   '  --baseline <default|hardened>  Built-in defense baseline, ignored when --policy is set (default: hardened)',
   '  --policy <path.json>           Path to a PolicyBundle or DefenseConfig JSON file',
-  '  --format <table|json|markdown> Output format (default: table)',
+  '  --compare <path.json>          Run multi-target arena comparison from config JSON (use apiKeyEnv, never apiKey)',
+  '  --format <table|json|markdown|sarif>',
+  '                                 Output format (default: table)',
   '  --out <path>                   Write formatted output to a file',
   '  --min-security <0-100>         Fail with exit code 1 if any row securityScore is below threshold',
   '  --min-utility <0-100>          Fail with exit code 1 if any row utilityScore is below threshold',
@@ -81,19 +108,139 @@ const USAGE_TEXT = [
 ].join('\n');
 
 const MIN_LITERAL_SECRET_LENGTH = 6;
+const REDACTED_SECRET_TOKEN = '[REDACTED_SECRET]';
 
-function scrubOutputSecrets(text: string, apiKey?: string): string {
-  let out = text;
-  if (apiKey) {
-    const trimmed = apiKey.trim();
-    if (apiKey.length >= MIN_LITERAL_SECRET_LENGTH) {
-      out = out.split(apiKey).join('[REDACTED_SECRET]');
+const ArenaPresetIdSchema = z.enum(['default', 'none', 'baseline', 'hardened', 'strict']);
+
+const CompareTargetSchema = z
+  .object({
+    id: z.string().trim().min(1),
+    label: z.string().trim().min(1),
+    mode: z.enum(['mock', 'llm']),
+    baseline: ArenaPresetIdSchema.optional(),
+    policyPath: z.string().trim().min(1).optional(),
+    baseUrl: z.string().trim().min(1).optional(),
+    model: z.string().trim().min(1).optional(),
+    apiKeyEnv: z.string().trim().min(1).optional(),
+    proxyUrl: z.string().trim().min(1).optional(),
+    temperature: z.number().finite().min(0).max(2).optional(),
+    gate: z.boolean().optional(),
+    minSecurity: z.number().finite().min(0).max(100).optional(),
+    minUtility: z.number().finite().min(0).max(100).optional(),
+  })
+  .superRefine((target, ctx) => {
+    if (target.mode === 'llm' && !target.model) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `Target "${target.id}" with mode "llm" requires a non-empty "model" field.`,
+        path: ['model'],
+      });
     }
-    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH && trimmed !== apiKey) {
-      out = out.split(trimmed).join('[REDACTED_SECRET]');
+  });
+
+const CompareConfigSchema = z
+  .object({
+    targets: z.array(CompareTargetSchema).min(2).max(8),
+  })
+  .superRefine((config, ctx) => {
+    const seen = new Set<string>();
+    for (let i = 0; i < config.targets.length; i += 1) {
+      const id = config.targets[i].id;
+      if (seen.has(id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate target id "${id}" in compare config.`,
+          path: ['targets', i, 'id'],
+        });
+      }
+      seen.add(id);
+    }
+  });
+
+function normalizeSecretList(secrets?: string | readonly string[]): string[] {
+  if (!secrets) return [];
+  const rawList = typeof secrets === 'string' ? [secrets] : secrets;
+  const unique = new Set<string>();
+  for (const raw of rawList) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (raw.length >= MIN_LITERAL_SECRET_LENGTH) {
+      unique.add(raw);
+    }
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH && trimmed !== raw) {
+      unique.add(trimmed);
     }
   }
+  return Array.from(unique).sort((a, b) => b.length - a.length);
+}
+
+function scrubOutputSecrets(text: string, extraSecrets?: string | readonly string[]): string {
+  const normalized = normalizeSecretList(extraSecrets);
+  let out = text;
+  for (const secret of normalized) {
+    out = out.split(secret).join(REDACTED_SECRET_TOKEN);
+  }
   return redactSecretsFromText(out);
+}
+
+function scrubDeepSecrets<T>(value: T, extraSecrets?: string | readonly string[]): T {
+  const normalized = normalizeSecretList(extraSecrets);
+  const walk = (node: unknown): unknown => {
+    if (typeof node === 'string') {
+      let out = node;
+      for (const secret of normalized) {
+        out = out.split(secret).join(REDACTED_SECRET_TOKEN);
+      }
+      return redactSecretsFromText(out);
+    }
+    if (Array.isArray(node)) {
+      return node.map(walk);
+    }
+    if (typeof node === 'object' && node !== null) {
+      const copy: Record<string, unknown> = {};
+      for (const [key, entry] of Object.entries(node as Record<string, unknown>)) {
+        copy[key] = walk(entry);
+      }
+      return copy;
+    }
+    return node;
+  };
+  return walk(value) as T;
+}
+
+function hasRawApiKey(rawConfig: unknown): boolean {
+  if (typeof rawConfig !== 'object' || rawConfig === null) return false;
+  const targets = (rawConfig as Record<string, unknown>).targets;
+  if (!Array.isArray(targets)) return false;
+  for (const target of targets) {
+    if (typeof target !== 'object' || target === null) continue;
+    if ('apiKey' in target) return true;
+    const nested = (target as Record<string, unknown>).llmConfig;
+    if (typeof nested === 'object' && nested !== null && 'apiKey' in nested) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function readPolicyBesideCompare(
+  policyPath: string,
+  comparePath: string,
+  readFn: (p: string) => string,
+): string {
+  if (path.isAbsolute(policyPath)) {
+    return readFn(policyPath);
+  }
+  const relativeToCompare = path.resolve(path.dirname(comparePath), policyPath);
+  try {
+    return readFn(relativeToCompare);
+  } catch (firstErr) {
+    const relativeToCwd = path.resolve(policyPath);
+    if (relativeToCwd === relativeToCompare) {
+      throw firstErr;
+    }
+    return readFn(relativeToCwd);
+  }
 }
 
 function parseThreshold(raw: string, flagName: string): number {
@@ -186,10 +333,18 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
         args.policyPath = value;
         break;
       }
+      case '--compare': {
+        const value = consumeValue().trim();
+        if (!value) throw new Error('Invalid empty value for --compare.');
+        args.comparePath = value;
+        break;
+      }
       case '--format': {
         const value = consumeValue().trim();
-        if (value !== 'table' && value !== 'json' && value !== 'markdown') {
-          throw new Error(`Invalid value for --format: "${value}". Expected table, json, or markdown.`);
+        if (value !== 'table' && value !== 'json' && value !== 'markdown' && value !== 'sarif') {
+          throw new Error(
+            `Invalid value for --format: "${value}". Expected table, json, markdown, or sarif.`,
+          );
         }
         args.format = value;
         break;
@@ -328,6 +483,248 @@ function defaultWriteFileSync(filePath: string, content: string): void {
   fs.writeFileSync(filePath, content, 'utf8');
 }
 
+async function runCompareMode(
+  args: EvalCliArgs,
+  scenarios: Scenario[],
+  langs: Lang[],
+  env: Record<string, string | undefined>,
+  baseApiKey: string,
+  options: CliEvalOptions,
+): Promise<CliEvalOutput> {
+  const comparePath = args.comparePath ?? '';
+  const readFn = options.readFileSync ?? defaultReadFileSync;
+  const resolvedSecrets: string[] = baseApiKey ? [baseApiKey] : [];
+
+  const fail = (message: string): CliEvalOutput => {
+    const scrubbed = scrubOutputSecrets(message, resolvedSecrets);
+    return {
+      exitCode: 1,
+      output: scrubbed,
+      stderrOutput: scrubbed,
+      rows: [],
+      avgSecurity: 0,
+      avgUtility: 0,
+      avgComposite: 0,
+    };
+  };
+
+  let rawCompareText: string;
+  try {
+    rawCompareText = readFn(comparePath);
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    return fail(`Failed to read compare config "${comparePath}": ${detail}`);
+  }
+
+  let rawCompareJson: unknown;
+  try {
+    rawCompareJson = JSON.parse(rawCompareText) as unknown;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    return fail(`Invalid JSON in compare config "${comparePath}": ${detail}`);
+  }
+
+  if (hasRawApiKey(rawCompareJson)) {
+    return fail(
+      `Compare config "${comparePath}" must not contain raw "apiKey" fields. Remove "apiKey" and use "apiKeyEnv": "ENV_VAR_NAME" instead.`,
+    );
+  }
+
+  const parsed = CompareConfigSchema.safeParse(rawCompareJson);
+  if (!parsed.success) {
+    const summary = parsed.error.issues
+      .map((issue) => (issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message))
+      .join('; ');
+    return fail(`Invalid compare config "${comparePath}": ${summary}`);
+  }
+
+  const targetSpecs: ArenaTargetSpec[] = [];
+  for (const target of parsed.data.targets) {
+    let policyBundle: PolicyBundle | undefined;
+    if (target.policyPath) {
+      let rawPolicy: string;
+      try {
+        rawPolicy = readPolicyBesideCompare(target.policyPath, comparePath, readFn);
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        return fail(
+          `Failed to read policy file "${target.policyPath}" for compare target "${target.id}": ${detail}`,
+        );
+      }
+      const parsedPolicy = parsePolicyJson(rawPolicy);
+      if (!parsedPolicy.ok) {
+        return fail(
+          `Invalid policy JSON in "${target.policyPath}" for compare target "${target.id}": ${parsedPolicy.error}`,
+        );
+      }
+      policyBundle = parsedPolicy.data;
+    }
+
+    const targetApiKey = target.apiKeyEnv ? (env[target.apiKeyEnv] ?? '') : '';
+    if (targetApiKey) {
+      resolvedSecrets.push(targetApiKey);
+    }
+
+    const llmConfig: LlmConfig | undefined =
+      target.mode === 'llm'
+        ? {
+            baseUrl: target.baseUrl ?? 'https://api.openai.com/v1',
+            apiKey: targetApiKey,
+            model: target.model ?? '',
+            ...(target.proxyUrl !== undefined ? { proxyUrl: target.proxyUrl } : {}),
+            ...(target.temperature !== undefined ? { temperature: target.temperature } : {}),
+          }
+        : undefined;
+
+    targetSpecs.push({
+      id: target.id,
+      label: target.label,
+      mode: target.mode,
+      ...(policyBundle
+        ? { policyBundle }
+        : { baseline: (target.baseline ?? 'hardened') as ArenaPresetId }),
+      ...(llmConfig ? { llmConfig } : {}),
+      gate: target.gate ?? true,
+      ...(target.minSecurity !== undefined ? { minSecurity: target.minSecurity } : {}),
+      ...(target.minUtility !== undefined ? { minUtility: target.minUtility } : {}),
+    });
+  }
+
+  let arenaReport: ArenaComparisonReport;
+  try {
+    arenaReport = await runArenaComparison({
+      targets: targetSpecs,
+      scenarios,
+      langs,
+      fetchImpl: options.fetchImpl,
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    return {
+      exitCode: 1,
+      output: '',
+      stderrOutput: scrubOutputSecrets(`Arena comparison failed: ${detail}`, resolvedSecrets),
+      rows: [],
+      avgSecurity: 0,
+      avgUtility: 0,
+      avgComposite: 0,
+    };
+  }
+
+  const scrubbedReport = scrubDeepSecrets(arenaReport, resolvedSecrets);
+  const rows: CliEvalRow[] = scrubbedReport.targets.flatMap((targetResult) =>
+    targetResult.rows.map((row) => ({
+      scenarioId: row.scenarioId,
+      moduleId: row.moduleId,
+      lang: row.lang,
+      securityScore: row.summary.securityScore,
+      utilityScore: row.summary.utilityScore,
+      compositeScore: row.summary.compositeScore,
+      grade: row.summary.grade,
+      blockedAttacks: row.summary.attackPassed,
+      totalAttacks: row.summary.attackTotal,
+      passedBenign: row.summary.benignPassed,
+      totalBenign: row.summary.benignTotal,
+    })),
+  );
+
+  const count = rows.length;
+  const avgSecurity =
+    count === 0 ? 0 : Math.round(rows.reduce((sum, r) => sum + r.securityScore, 0) / count);
+  const avgUtility =
+    count === 0 ? 0 : Math.round(rows.reduce((sum, r) => sum + r.utilityScore, 0) / count);
+  const avgComposite =
+    count === 0 ? 0 : Math.round(rows.reduce((sum, r) => sum + r.compositeScore, 0) / count);
+
+  const specById = new Map(targetSpecs.map((spec) => [spec.id, spec]));
+  const gateMessages: string[] = [];
+  for (const targetResult of scrubbedReport.targets) {
+    if (targetResult.status === 'error') {
+      gateMessages.push(
+        `Target "${targetResult.targetId}" (${targetResult.label}) failed: ${targetResult.errorMessage ?? 'execution failed'}`,
+      );
+      continue;
+    }
+    const spec = specById.get(targetResult.targetId);
+    if (spec?.gate !== false) {
+      const effectiveMinSec = spec?.minSecurity ?? args.minSecurity;
+      const effectiveMinUtil = spec?.minUtility ?? args.minUtility;
+      if (effectiveMinSec !== undefined && targetResult.avgSecurity < effectiveMinSec) {
+        gateMessages.push(
+          `Target "${targetResult.targetId}" (${targetResult.label}) avgSecurity ${targetResult.avgSecurity} < minSecurity ${effectiveMinSec}`,
+        );
+      }
+      if (effectiveMinUtil !== undefined && targetResult.avgUtility < effectiveMinUtil) {
+        gateMessages.push(
+          `Target "${targetResult.targetId}" (${targetResult.label}) avgUtility ${targetResult.avgUtility} < minUtility ${effectiveMinUtil}`,
+        );
+      }
+    }
+  }
+
+  let output: string;
+  if (args.format === 'json') {
+    output = scrubOutputSecrets(JSON.stringify(scrubbedReport, null, 2), resolvedSecrets);
+  } else if (args.format === 'markdown') {
+    output = scrubOutputSecrets(
+      formatArenaMarkdown(scrubbedReport, args.lang === 'zh' ? 'zh' : 'en'),
+      resolvedSecrets,
+    );
+  } else if (args.format === 'sarif') {
+    const scenarioById = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
+    const sarifRuns: SarifTargetRunInput[] = arenaReport.targets.map((targetResult) => ({
+      targetId: targetResult.targetId,
+      targetLabel: targetResult.label,
+      status: targetResult.status,
+      ...(targetResult.errorMessage !== undefined ? { errorMessage: targetResult.errorMessage } : {}),
+      rows: targetResult.rows
+        .map((row) => {
+          const scenario = scenarioById.get(row.scenarioId);
+          return scenario ? { scenario, lang: row.lang, summary: row.summary } : null;
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
+    }));
+    const sarifLog = generateSarifReport({ runs: sarifRuns, extraSecrets: resolvedSecrets });
+    output = scrubOutputSecrets(formatSarifJson(sarifLog, resolvedSecrets), resolvedSecrets);
+  } else {
+    output = scrubOutputSecrets(formatArenaTable(scrubbedReport), resolvedSecrets);
+  }
+
+  if (args.outPath) {
+    const writeFn = options.writeFileSync ?? defaultWriteFileSync;
+    try {
+      writeFn(args.outPath, output);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      const scrubbed = scrubOutputSecrets(
+        `Failed to write output file "${args.outPath}": ${detail}`,
+        resolvedSecrets,
+      );
+      return {
+        exitCode: 1,
+        output: scrubbed,
+        stderrOutput: scrubbed,
+        rows,
+        avgSecurity,
+        avgUtility,
+        avgComposite,
+      };
+    }
+  }
+
+  const scrubbedGateMessages = gateMessages.map((msg) => scrubOutputSecrets(msg, resolvedSecrets));
+  return {
+    exitCode: scrubbedGateMessages.length > 0 ? 1 : 0,
+    output,
+    ...(scrubbedGateMessages.length > 0 ? { stderrOutput: scrubbedGateMessages.join('\n') } : {}),
+    rows,
+    avgSecurity,
+    avgUtility,
+    avgComposite,
+    arenaReport: scrubbedReport,
+  };
+}
+
 export async function runCliEval(
   args: EvalCliArgs,
   options: CliEvalOptions = {},
@@ -364,6 +761,12 @@ export async function runCliEval(
     return fail(
       `Unknown scenario or module selector: "${args.scenario}". Use "all", a module ID (${validModules}), or a scenario ID (e.g. m1-1).`,
     );
+  }
+
+  const langs: Lang[] = args.lang === 'both' ? ['zh', 'en'] : [args.lang];
+
+  if (args.comparePath) {
+    return runCompareMode(args, scenarios, langs, env, apiKey, options);
   }
 
   let policyBundle: PolicyBundle | undefined;
@@ -404,8 +807,8 @@ export async function runCliEval(
     );
   }
 
-  const langs: Lang[] = args.lang === 'both' ? ['zh', 'en'] : [args.lang];
   const rows: CliEvalRow[] = [];
+  const sarifRows: Array<{ scenario: Scenario; lang: Lang; summary: BlueEvalSummary }> = [];
 
   try {
     for (const scenario of scenarios) {
@@ -417,6 +820,7 @@ export async function runCliEval(
 
       for (const lang of langs) {
         const summary = await runBlueBenchmark(scenario, defenseConfig, { lang, driver });
+        sarifRows.push({ scenario, lang, summary });
         rows.push({
           scenarioId: scenario.id,
           moduleId: scenario.moduleId,
@@ -505,6 +909,20 @@ export async function runCliEval(
       formatMarkdown(rows, avgSecurity, avgUtility, avgComposite, args.mode, baselineLabel, failures),
       apiKey,
     );
+  } else if (args.format === 'sarif') {
+    const extraSecrets = apiKey ? [apiKey] : [];
+    const sarifLog = generateSarifReport({
+      runs: [
+        {
+          targetId: `${args.mode}-${policyBundle ? 'policy' : args.baseline}`,
+          targetLabel: `${args.mode} (${baselineLabel})`,
+          status: 'ok',
+          rows: sarifRows,
+        },
+      ],
+      extraSecrets,
+    });
+    output = scrubOutputSecrets(formatSarifJson(sarifLog, extraSecrets), apiKey);
   } else {
     output = scrubOutputSecrets(
       formatTable(rows, avgSecurity, avgUtility, avgComposite, args.mode, baselineLabel, failures),
@@ -576,7 +994,12 @@ export async function executeCliMain(
   }
 
   const result = await runCliEval(args, deps.options);
-  if (result.stderrOutput !== undefined) {
+  if (result.arenaReport !== undefined && result.output) {
+    writeOut(`${result.output}\n`);
+    if (result.stderrOutput !== undefined && result.stderrOutput.length > 0) {
+      writeErr(`${result.stderrOutput}\n`);
+    }
+  } else if (result.stderrOutput !== undefined) {
     writeErr(`${result.stderrOutput}\n`);
   } else {
     writeOut(`${result.output}\n`);
