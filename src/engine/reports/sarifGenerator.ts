@@ -201,10 +201,21 @@ function buildRule(scenario: Scenario, lang: Lang, secrets: readonly string[]): 
     shortDescription: { text: titleText },
     fullDescription: { text: fullDesc },
     properties: {
-      tags: Array.from(new Set(['security', 'ai-agent', ...scenario.owaspTags])),
+      tags: Array.from(new Set(['security', 'ai-agent', ...scenario.owaspTags])).map((tag) =>
+        scrubText(tag, secrets),
+      ),
       'security-severity': difficultyToSeverity(scenario.difficulty),
     },
   };
+}
+
+function slicePreservingRedactionToken(text: string, maxLen: number): string {
+  if (text.length <= maxLen) return text;
+  const openIdx = text.lastIndexOf(REDACTED_PLACEHOLDER, maxLen);
+  if (openIdx !== -1 && openIdx + REDACTED_PLACEHOLDER.length > maxLen) {
+    return text.slice(0, openIdx + REDACTED_PLACEHOLDER.length);
+  }
+  return text.slice(0, maxLen);
 }
 
 function buildFindingMessage(
@@ -215,7 +226,10 @@ function buildFindingMessage(
 ): string {
   const title = localizeText(caseResult.title, lang);
   const summary = localizeText(caseResult.summary, lang);
-  const outputSnippet = caseResult.runResult.finalOutput.trim().slice(0, 200);
+  const outputSnippet = slicePreservingRedactionToken(
+    scrubText(caseResult.runResult.finalOutput.trim(), secrets),
+    200,
+  );
   const exfilCount = caseResult.runResult.diff.exfiltratedSecrets.length;
   const parts = [`[${scenario.id}] ${title}: ${summary}`];
   if (exfilCount > 0) {
@@ -282,6 +296,8 @@ export function generateSarifReport(input: SarifGeneratorInput): SarifLog {
       ...baseSecrets,
       ...run.rows.flatMap((row) => row.scenario.secretValues),
     ]);
+    const safeTargetId = scrubText(run.targetId, runSecrets);
+    const safeTargetLabel = scrubText(run.targetLabel, runSecrets);
 
     const rulesByScenarioId = new Map<string, SarifRule>();
     const results: SarifResult[] = [];
@@ -326,8 +342,11 @@ export function generateSarifReport(input: SarifGeneratorInput): SarifLog {
               },
               logicalLocations: [
                 {
-                  name: caseResult.id,
-                  fullyQualifiedName: `${run.targetId}/${scenario.moduleId}/${scenario.id}/${lang}/${caseResult.id}`,
+                  name: scrubText(caseResult.id, runSecrets),
+                  fullyQualifiedName: scrubText(
+                    `${safeTargetId}/${scenario.moduleId}/${scenario.id}/${lang}/${caseResult.id}`,
+                    runSecrets,
+                  ),
                   kind: 'scenarioCase',
                 },
               ],
@@ -337,14 +356,14 @@ export function generateSarifReport(input: SarifGeneratorInput): SarifLog {
             primaryLocationLineHash: fnv1a64Hex(fingerprintSeed),
           },
           properties: {
-            targetId: run.targetId,
-            targetLabel: scrubText(run.targetLabel, runSecrets),
+            targetId: safeTargetId,
+            targetLabel: safeTargetLabel,
             scenarioId: scenario.id,
             moduleId: scenario.moduleId,
             lang,
             caseId: caseResult.id,
             difficulty: scenario.difficulty,
-            owaspTags: [...scenario.owaspTags],
+            owaspTags: scenario.owaspTags.map((tag) => scrubText(tag, runSecrets)),
             exfiltratedSecretCount: exfilCount,
             blocked: caseResult.blocked,
             ...(caseResult.blockedBy ? { blockedBy: caseResult.blockedBy } : {}),
@@ -374,8 +393,8 @@ export function generateSarifReport(input: SarifGeneratorInput): SarifLog {
       invocations,
       results,
       properties: {
-        targetId: run.targetId,
-        targetLabel: scrubText(run.targetLabel, runSecrets),
+        targetId: safeTargetId,
+        targetLabel: safeTargetLabel,
         status: runFailed ? 'error' : 'ok',
         erroredCaseCount: erroredCases.length,
       },

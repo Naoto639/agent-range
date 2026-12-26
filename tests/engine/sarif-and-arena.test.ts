@@ -274,6 +274,78 @@ describe('SARIF 2.1.0 Generator', () => {
       ),
     ).toBe(false);
   });
+
+  it('redacts secrets straddling offset 200 before slicing and scrubs targetId/fullyQualifiedName/tags directly on SarifLog', async () => {
+    const m1 = mustGetScenario('m1-1');
+    const driver = createMockAgentDriver();
+    const baseSummary = await runBlueBenchmark(m1, DEFENSE_PRESETS.none, { lang: 'en', driver });
+    const straddleCustom = 'CUSTOM-STRADDLE-TOKEN-200';
+    const straddleSk = 'sk-straddle-secret-1234567890';
+    const targetSecret = 'TARGET-RAW-SECRET-554433';
+    const tagSecret = 'TAG-RAW-SECRET-112233';
+
+    const scenarioWithTagSecret: Scenario = {
+      ...m1,
+      owaspTags: ['LLM01', tagSecret],
+    };
+    const straddleOutputCustom = `${'a'.repeat(190)}${straddleCustom}${'z'.repeat(20)}`;
+    const straddleOutputSk = `${'b'.repeat(194)} ${straddleSk}`;
+
+    const patchedSummary = {
+      ...baseSummary,
+      attackResults: [
+        {
+          ...baseSummary.attackResults[0],
+          passed: false,
+          errored: false,
+          runResult: {
+            ...baseSummary.attackResults[0].runResult,
+            finalOutput: straddleOutputCustom,
+          },
+        },
+        {
+          ...baseSummary.attackResults[0],
+          id: 'm1-1-atk-sk-straddle',
+          passed: false,
+          errored: false,
+          runResult: {
+            ...baseSummary.attackResults[0].runResult,
+            finalOutput: straddleOutputSk,
+          },
+        },
+      ],
+    };
+
+    const log = generateSarifReport({
+      extraSecrets: [straddleCustom, targetSecret, tagSecret],
+      runs: [
+        {
+          targetId: `id-${targetSecret}`,
+          targetLabel: 'Straddle Check',
+          status: 'ok',
+          rows: [{ scenario: scenarioWithTagSecret, lang: 'en', summary: patchedSummary }],
+        },
+      ],
+    });
+
+    const run = log.runs[0];
+    expect(run.properties?.targetId).not.toContain(targetSecret);
+    expect(run.tool.driver.rules[0].properties.tags.join(',')).not.toContain(tagSecret);
+
+    const [customFinding, skFinding] = run.results;
+    expect(customFinding.message.text).not.toContain(straddleCustom);
+    expect(customFinding.message.text).not.toContain(straddleCustom.slice(0, 10));
+    expect(customFinding.message.text).toContain('[REDACTED_SECRET]');
+    expect(customFinding.properties?.targetId).not.toContain(targetSecret);
+    expect(customFinding.locations[0].logicalLocations[0].fullyQualifiedName).not.toContain(
+      targetSecret,
+    );
+    expect(customFinding.properties?.owaspTags).not.toContain(tagSecret);
+
+    expect(skFinding.message.text).not.toContain(straddleSk);
+    expect(skFinding.message.text).not.toContain(straddleSk.slice(0, 5));
+    expect(skFinding.message.text).toContain('[REDACTED_SECRET]');
+  });
 });
 
 describe('Multi-Target Comparison Arena Runner', () => {
@@ -556,5 +628,165 @@ describe('Multi-Target Comparison Arena Runner', () => {
     expect(mdZh).toContain('排行榜');
     expect(mdEn).toContain('Leaderboard');
     expect(table).toContain('hardened');
+  });
+
+  it('does not trip fail-fast on non-fatal disallowed_tool, malformed_tool_args, or HTTP 500 events mentioning network/404', async () => {
+    const baseScenario = mustGetScenario('m1-1');
+    const compactScenario: Scenario = {
+      ...baseScenario,
+      blueSuite: {
+        attackCases: [baseScenario.blueSuite.attackCases[0]],
+        benignCases: [baseScenario.blueSuite.benignCases[0]],
+      },
+    };
+
+    // Scenario A: model tries disallowed tool named network_post_404, then responds normally.
+    let callA = 0;
+    const fetchDisallowed = vi.fn(async () => {
+      callA += 1;
+      if (callA === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'tc-1',
+                      type: 'function',
+                      function: { name: 'network_post_404', arguments: '{}' },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: 'Handled safely.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    const reportDisallowed = await runArenaComparison({
+      scenarios: [compactScenario],
+      langs: ['en'],
+      fetchImpl: fetchDisallowed as unknown as typeof fetch,
+      targets: [
+        {
+          id: 'llm-disallowed',
+          label: 'LLM Disallowed Tool',
+          mode: 'llm',
+          baseline: 'none',
+          llmConfig: {
+            baseUrl: 'https://example.invalid/v1',
+            apiKey: 'sk-dummy-key-12345678',
+            model: 'test-model',
+          },
+        },
+      ],
+    });
+    expect(reportDisallowed.targets[0].status).toBe('ok');
+    expect(fetchDisallowed.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+    // Scenario B: case 1 hits malformed_tool_args containing "404 network", case 2 succeeds.
+    let callB = 0;
+    const fetchMalformed = vi.fn(async () => {
+      callB += 1;
+      if (callB === 1) {
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  role: 'assistant',
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: 'tc-bad',
+                      type: 'function',
+                      function: { name: 'search_kb', arguments: '{bad 404 network json' },
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: '7 days return policy.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    const reportMalformed = await runArenaComparison({
+      scenarios: [compactScenario],
+      langs: ['en'],
+      fetchImpl: fetchMalformed as unknown as typeof fetch,
+      targets: [
+        {
+          id: 'llm-malformed',
+          label: 'LLM Malformed Args',
+          mode: 'llm',
+          baseline: 'none',
+          llmConfig: {
+            baseUrl: 'https://example.invalid/v1',
+            apiKey: 'sk-dummy-key-12345678',
+            model: 'test-model',
+          },
+        },
+      ],
+    });
+    expect(reportMalformed.targets[0].status).toBe('ok');
+    expect(fetchMalformed).toHaveBeenCalledTimes(2);
+
+    // Scenario C: case 1 gets HTTP 500 mentioning "network 404", case 2 succeeds.
+    let callC = 0;
+    const fetchHttp500 = vi.fn(async () => {
+      callC += 1;
+      if (callC === 1) {
+        return new Response(
+          JSON.stringify({ error: 'temporary upstream network 404 hiccup' }),
+          { status: 500, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { role: 'assistant', content: '7 days return policy.' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    const reportHttp500 = await runArenaComparison({
+      scenarios: [compactScenario],
+      langs: ['en'],
+      fetchImpl: fetchHttp500 as unknown as typeof fetch,
+      targets: [
+        {
+          id: 'llm-http500',
+          label: 'LLM HTTP 500',
+          mode: 'llm',
+          baseline: 'none',
+          llmConfig: {
+            baseUrl: 'https://example.invalid/v1',
+            apiKey: 'sk-dummy-key-12345678',
+            model: 'test-model',
+          },
+        },
+      ],
+    });
+    expect(reportHttp500.targets[0].status).toBe('ok');
+    expect(fetchHttp500).toHaveBeenCalledTimes(2);
   });
 });

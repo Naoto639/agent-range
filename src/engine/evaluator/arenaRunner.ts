@@ -111,6 +111,16 @@ const MITIGATION_PRIORITY: DefenseLayerId[] = [
 const FATAL_ERROR_REGEX =
   /\b(?:401|403|404|429)\b|cors|failed to fetch|econnrefused|enotfound|invalid api key|network/i;
 
+const FATAL_AUTH_ERROR_REGEX = /invalid api key|unauthorized|forbidden/i;
+
+const NON_FATAL_ERROR_KINDS = new Set([
+  'disallowed_tool',
+  'malformed_tool_args',
+  'unknown_tool',
+  'step_cap_exhausted',
+  'malformed_response',
+]);
+
 const FATAL_HTTP_STATUSES = new Set([401, 403, 404, 429]);
 
 class FatalTargetError extends Error {
@@ -183,10 +193,16 @@ function isFatalErrorEvent(event: TraceEvent): boolean {
   const kind = event.data?.kind;
   const status = event.data?.status;
   if (kind === 'network_or_cors') return true;
-  if (kind === 'http_error' && typeof status === 'number' && FATAL_HTTP_STATUSES.has(status)) {
-    return true;
+  if (typeof kind === 'string' && NON_FATAL_ERROR_KINDS.has(kind)) {
+    return false;
   }
   const messageText = `${event.message.en} ${event.message.zh}`;
+  if (kind === 'http_error') {
+    if (typeof status === 'number' && FATAL_HTTP_STATUSES.has(status)) {
+      return true;
+    }
+    return FATAL_AUTH_ERROR_REGEX.test(messageText);
+  }
   return FATAL_ERROR_REGEX.test(messageText);
 }
 
@@ -207,15 +223,19 @@ function createFailFastLlmDriver(
     async *runTurn(input: DriverTurnInput): AsyncGenerator<TraceEvent, DriverTurnResult> {
       throwIfAborted(signal);
       const gen = inner.runTurn(input);
+      let sawErrorEvent = false;
       while (true) {
         const step = await gen.next();
         if (step.done) {
-          if (step.value.error && isFatalErrorMessage(step.value.error)) {
+          if (!sawErrorEvent && step.value.error && isFatalErrorMessage(step.value.error)) {
             throw new FatalTargetError(scrubSecretText(step.value.error, apiKey));
           }
           return step.value;
         }
         const event = step.value;
+        if (event.type === 'error') {
+          sawErrorEvent = true;
+        }
         yield event;
         if (isFatalErrorEvent(event)) {
           const rawMessage = event.message.en || event.message.zh || 'Fatal LLM error';
