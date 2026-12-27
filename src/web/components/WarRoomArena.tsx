@@ -126,10 +126,11 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
   const [abortedFlag, setAbortedFlag] = useState(false);
   const [selectedRoundNum, setSelectedRoundNum] = useState<number | null>(null);
   const [expandedPayloads, setExpandedPayloads] = useState<Record<number, boolean>>({});
-  const [actionToast, setActionToast] = useState<{
-    message: string;
-    jumpView?: 'blue' | 'custom';
-  } | null>(null);
+  const [actionToast, setActionToast] = useState<
+    | { kind: 'applied_blue'; jumpView: 'blue' }
+    | { kind: 'saved_custom'; customId: string; jumpView: 'custom' }
+    | null
+  >(null);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -309,7 +310,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     recordBlueEval(selectedScenario.id, cachedReport.finalEval);
     setBlueEvalResult(selectedScenario.id, cachedReport.finalEval);
     setActionToast({
-      message: t('warroom.appliedToBlueToast'),
+      kind: 'applied_blue',
       jumpView: 'blue',
     });
   };
@@ -320,7 +321,8 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     const saved = saveCustomScenario(customScenario);
     if (saved) {
       setActionToast({
-        message: t('warroom.savedCustomToast', { id: customScenario.id }),
+        kind: 'saved_custom',
+        customId: customScenario.id,
         jumpView: 'custom',
       });
     }
@@ -838,7 +840,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                   {t('warroom.kpiSecurity')}
                 </div>
-                <div className="font-mono-code mt-0.5 text-[16px] font-black" style={{ color: 'var(--accent-emerald)' }}>
+                <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-emerald)' }}>
                   {cachedReport.baselineEval.securityScore}% -&gt; {cachedReport.finalEval.securityScore}%
                 </div>
               </div>
@@ -849,7 +851,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                   {t('warroom.kpiUtility')}
                 </div>
-                <div className="font-mono-code mt-0.5 text-[16px] font-black" style={{ color: 'var(--accent-blue)' }}>
+                <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-blue)' }}>
                   {cachedReport.finalEval.utilityScore}%
                 </div>
               </div>
@@ -860,7 +862,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                   {t('warroom.kpiComposite')}
                 </div>
-                <div className="font-mono-code mt-0.5 text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>
+                <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--text-primary)' }}>
                   {cachedReport.finalEval.compositeScore} ({cachedReport.finalEval.grade})
                 </div>
               </div>
@@ -871,7 +873,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                   {t('warroom.kpiKnobs')}
                 </div>
-                <div className="font-mono-code mt-0.5 text-[16px] font-black" style={{ color: 'var(--accent-amber)' }}>
+                <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-amber)' }}>
                   +{cachedReport.totalDiff.length}
                 </div>
               </div>
@@ -882,7 +884,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 <div className="text-[10px] font-bold uppercase" style={{ color: 'var(--text-muted)' }}>
                   {t('warroom.kpiBypasses')}
                 </div>
-                <div className="font-mono-code mt-0.5 text-[16px] font-black" style={{ color: 'var(--text-primary)' }}>
+                <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--text-primary)' }}>
                   {cachedReport.defendedBypasses} / {cachedReport.discoveredBypasses}
                 </div>
               </div>
@@ -1355,7 +1357,9 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
             >
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
-                {actionToast.message}
+                {actionToast.kind === 'applied_blue'
+                  ? t('warroom.appliedToBlueToast')
+                  : t('warroom.savedCustomToast', { id: actionToast.customId })}
               </span>
               {actionToast.jumpView ? (
                 <button

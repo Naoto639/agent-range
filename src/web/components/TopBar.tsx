@@ -172,7 +172,7 @@ export function TopBar(): React.ReactElement {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveView(tab.id)}
-              className="pk-parallelogram pk-btn inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[12px] font-bold tracking-[0.02em] sm:px-4"
+              className="pk-parallelogram pk-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold tracking-[0.02em] xl:gap-1.5 xl:px-3.5 xl:text-[12px]"
               style={
                 active
                   ? tab.id === 'warroom' && theme === 'light'
@@ -185,7 +185,7 @@ export function TopBar(): React.ReactElement {
               }
             >
               <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="pk-display whitespace-nowrap text-[13px] leading-none">
+              <span className="pk-display whitespace-nowrap text-[12px] leading-none xl:text-[13px]">
                 {t(tab.labelKey)}
               </span>
             </button>
