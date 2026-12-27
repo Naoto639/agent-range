@@ -135,10 +135,11 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
 
   const cachedReport: WarRoomReport | undefined = warRoomCache[selectedScenario.id];
 
-  // Abort any in-flight duel when switching scenario
+  // Abort any in-flight duel when switching scenario (clear ref BEFORE abort so stale catch ignores it)
   useEffect(() => {
-    abortRef.current?.abort();
+    const prev = abortRef.current;
     abortRef.current = null;
+    prev?.abort();
     setIsRunning(false);
     setLivePhaseText(null);
     setStreamedRounds([]);
@@ -152,7 +153,9 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      abortRef.current?.abort();
+      const prev = abortRef.current;
+      abortRef.current = null;
+      prev?.abort();
     };
   }, []);
 
@@ -193,9 +196,10 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
   };
 
   const handleLaunch = async () => {
-    abortRef.current?.abort();
+    const prevController = abortRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
+    prevController?.abort();
 
     setIsRunning(true);
     setAbortedFlag(false);
@@ -225,6 +229,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
         signal: controller.signal,
         yieldBetweenSteps: () => new Promise((resolve) => setTimeout(resolve, 0)),
         onProgress: (ev: WarRoomProgressEvent) => {
+          if (abortRef.current !== controller || controller.signal.aborted) return;
           setLivePhaseText(localize(ev.message));
           if (ev.completedRound) {
             setStreamedRounds((prev) => [...prev, ev.completedRound!]);
@@ -235,7 +240,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
         },
       });
 
-      if (!controller.signal.aborted) {
+      if (abortRef.current === controller && !controller.signal.aborted) {
         setWarRoomReport(selectedScenario.id, report);
         setStreamedRounds(report.rounds);
         setStreamedTrajectory(report.trajectory);
@@ -252,16 +257,18 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
         }
       }
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        setAbortedFlag(true);
-      } else {
-        setLivePhaseText(err instanceof Error ? err.message : String(err));
+      if (abortRef.current === controller) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          setAbortedFlag(true);
+        } else {
+          setLivePhaseText(err instanceof Error ? err.message : String(err));
+        }
       }
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setIsRunning(false);
       }
-      setIsRunning(false);
     }
   };
 
@@ -310,11 +317,13 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
   const handleSaveCustomLevel = () => {
     if (!cachedReport) return;
     const customScenario = buildCustomScenarioFromWarRoom(selectedScenario, cachedReport);
-    saveCustomScenario(customScenario);
-    setActionToast({
-      message: t('warroom.savedCustomToast', { id: customScenario.id }),
-      jumpView: 'custom',
-    });
+    const saved = saveCustomScenario(customScenario);
+    if (saved) {
+      setActionToast({
+        message: t('warroom.savedCustomToast', { id: customScenario.id }),
+        jumpView: 'custom',
+      });
+    }
   };
 
   const handleExportPolicy = () => {
@@ -344,7 +353,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     if (!cachedReport) return;
     downloadTextFile(
       `agent-range-warroom-${selectedScenario.id}.md`,
-      formatWarRoomMarkdown(cachedReport, lang),
+      formatWarRoomMarkdown(cachedReport, lang, selectedScenario.secretValues),
       'text/markdown;charset=utf-8',
     );
   };
@@ -353,7 +362,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     if (!cachedReport) return;
     downloadTextFile(
       `agent-range-warroom-${selectedScenario.id}.json`,
-      formatWarRoomJson([cachedReport]),
+      formatWarRoomJson([cachedReport], selectedScenario.secretValues),
       'application/json;charset=utf-8',
     );
   };
@@ -886,10 +895,18 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
       {displayedTrajectory.length > 0 ? (
         <WarRoomTrajectoryChart
           trajectory={displayedTrajectory}
-          utilityFloor={utilityFloor}
+          utilityFloor={
+            cachedReport && !isRunning && !abortedFlag
+              ? cachedReport.utilityFloor
+              : utilityFloor
+          }
           activeRound={selectedRoundNum}
           onSelectRound={(r) => setSelectedRoundNum(r)}
-          liveDuelMode={cachedReport?.trajectoryMetricSource === 'live_duel'}
+          liveDuelMode={
+            isRunning
+              ? controllerMode !== 'deterministic' && targetMode === 'llm'
+              : cachedReport?.trajectoryMetricSource === 'live_duel'
+          }
         />
       ) : null}
 
@@ -1170,7 +1187,12 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                               color: 'var(--text-primary)',
                             }}
                           >
-                            {t('warroom.noPatchFound', { floor: utilityFloor })}
+                            {t('warroom.noPatchFound', {
+                              floor:
+                                cachedReport && !isRunning && !abortedFlag
+                                  ? cachedReport.utilityFloor
+                                  : utilityFloor,
+                            })}
                           </div>
                         )}
 

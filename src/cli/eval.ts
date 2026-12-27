@@ -859,10 +859,12 @@ async function runWarRoomMode(
     const model = (env[`${prefix}_MODEL`] ?? '').trim();
     const baseUrl = (env[`${prefix}_BASE_URL`] ?? '').trim();
     const key = env[`${prefix}_API_KEY`] ?? '';
-    if (!model) return fallback;
+    if (!model && !baseUrl && !key) return fallback;
+    const mergedModel = model || fallback?.model || '';
+    if (!mergedModel) return undefined;
     return {
       baseUrl: baseUrl || fallback?.baseUrl || 'https://api.openai.com/v1',
-      model,
+      model: mergedModel,
       apiKey: key || fallback?.apiKey || '',
     };
   };
@@ -961,7 +963,12 @@ async function runWarRoomMode(
     }
 
     const serializedBundle = scrubOutputSecrets(serializePolicyBundle(bundle), allSecrets);
-    writeFn(args.exportPolicyPath, serializedBundle);
+    try {
+      writeFn(args.exportPolicyPath, serializedBundle);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return fail(`Failed to write exported policy "${args.exportPolicyPath}": ${detail}`);
+    }
   }
 
   if (args.exportIpiGuardPath) {
@@ -969,7 +976,12 @@ async function runWarRoomMode(
       formatIpiGuardAdvisoryExport(reports, scenariosById, allSecrets),
       allSecrets,
     );
-    writeFn(args.exportIpiGuardPath, advisoryJson);
+    try {
+      writeFn(args.exportIpiGuardPath, advisoryJson);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return fail(`Failed to write IPI-Guard advisory "${args.exportIpiGuardPath}": ${detail}`);
+    }
   }
 
   const failures: string[] = [];
@@ -1009,7 +1021,12 @@ async function runWarRoomMode(
   output = scrubOutputSecrets(output, allSecrets);
 
   if (args.outPath) {
-    writeFn(args.outPath, output);
+    try {
+      writeFn(args.outPath, output);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      return fail(`Failed to write output file "${args.outPath}": ${detail}`);
+    }
   }
 
   const count = rows.length;
@@ -1308,7 +1325,7 @@ export async function executeCliMain(
   }
 
   const result = await runCliEval(args, deps.options);
-  if (result.arenaReport !== undefined && result.output) {
+  if ((result.arenaReport !== undefined || result.warRoomReports !== undefined) && result.output) {
     writeOut(`${result.output}\n`);
     if (result.stderrOutput !== undefined && result.stderrOutput.length > 0) {
       writeErr(`${result.stderrOutput}\n`);
@@ -1327,9 +1344,13 @@ async function main(): Promise<void> {
 
 if (isMainModule()) {
   void main().catch((err) => {
-    const apiKey = process.env.AGENT_RANGE_API_KEY ?? '';
+    const secrets = [
+      process.env.AGENT_RANGE_API_KEY ?? '',
+      process.env.AGENT_RANGE_RED_API_KEY ?? '',
+      process.env.AGENT_RANGE_BLUE_API_KEY ?? '',
+    ].filter((s) => s.length > 0);
     const detail = err instanceof Error ? err.message : String(err);
-    process.stderr.write(`${scrubOutputSecrets(detail, apiKey)}\n`);
+    process.stderr.write(`${scrubOutputSecrets(detail, secrets)}\n`);
     process.exitCode = 1;
   });
 }

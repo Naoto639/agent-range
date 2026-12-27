@@ -262,6 +262,12 @@ export function WorkbenchProvider({
       delete next[id];
       return next;
     });
+    setWarRoomCache((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
   }, []);
 
   const recordRedWin = useCallback((scenarioId: string) => {

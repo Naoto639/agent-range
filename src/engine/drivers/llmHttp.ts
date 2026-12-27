@@ -77,7 +77,8 @@ export function scrubSecretValue(
     }
   }
 
-  for (const secret of variants) {
+  const sortedSecrets = Array.from(variants).sort((a, b) => b.length - a.length);
+  for (const secret of sortedSecrets) {
     if (out.includes(secret)) {
       out = out.split(secret).join('[REDACTED_API_KEY]');
     }
@@ -101,7 +102,7 @@ export function scrubSecretDeep<T>(
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = scrubSecretDeep(v, secrets);
+      out[scrubSecretValue(k, secrets)] = scrubSecretDeep(v, secrets);
     }
     return out as unknown as T;
   }

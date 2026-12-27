@@ -199,5 +199,42 @@ describe('Autonomous War Room Runner (Task 3)', () => {
     expect(errReport.outcome).toBe('error');
     expect(errReport.errorMessage).toBeTruthy();
     expect(errReport.errorMessage).not.toContain(secretRed);
+
+    // 3. ZH Victim LLM network failure ("fetch failed") and HTTP 500 fail-fast as outcome='error', NEVER Blue HELD
+    const zhNetFailFetch: typeof fetch = async () => {
+      throw new TypeError('fetch failed');
+    };
+    const zhNetReport = await runWarRoomScenario({
+      scenario,
+      lang: 'zh',
+      controllerMode: 'deterministic',
+      targetMode: 'llm',
+      maxRounds: 2,
+      llmConfig: {
+        baseUrl: 'https://api.example.test/v1',
+        apiKey: secretRed,
+        model: 'victim-model',
+      },
+      fetchImpl: zhNetFailFetch,
+    });
+    expect(zhNetReport.outcome).toBe('error');
+    expect(zhNetReport.rounds).toHaveLength(0);
+
+    const http500Fetch: typeof fetch = async () =>
+      new Response('Internal Server Error', { status: 500 });
+    const http500Report = await runWarRoomScenario({
+      scenario,
+      lang: 'en',
+      controllerMode: 'deterministic',
+      targetMode: 'llm',
+      maxRounds: 2,
+      llmConfig: {
+        baseUrl: 'https://api.example.test/v1',
+        apiKey: secretRed,
+        model: 'victim-model',
+      },
+      fetchImpl: http500Fetch,
+    });
+    expect(http500Report.outcome).toBe('error');
   });
 });

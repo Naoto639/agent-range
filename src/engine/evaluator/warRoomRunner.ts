@@ -6,7 +6,7 @@ import {
   scrubSecretDeep,
   scrubSecretValue,
 } from '../drivers/llmHttp';
-import type { AgentDriver } from '../drivers/types';
+import type { AgentDriver, DriverTurnInput, DriverTurnResult } from '../drivers/types';
 import { localizeText } from '../sandbox/VirtualSandbox';
 import type {
   BlueEvalSummary,
@@ -15,6 +15,7 @@ import type {
   Lang,
   LlmConfig,
   Scenario,
+  TraceEvent,
   WarRoomBlueProposal,
   WarRoomControllerMode,
   WarRoomOutcome,
@@ -58,8 +59,69 @@ export interface WarRoomRunOptions {
   yieldBetweenSteps?: () => Promise<void>;
 }
 
+const NON_FATAL_ERROR_KINDS = new Set([
+  'disallowed_tool',
+  'malformed_tool_args',
+  'unknown_tool',
+  'step_cap_exhausted',
+  'malformed_response',
+]);
+
 const FATAL_ERROR_REGEX =
-  /\b(?:401|403|404|429)\b|cors|failed to fetch|econnrefused|enotfound|invalid api key|unauthorized|forbidden|network/i;
+  /\b(?:401|403|404|429|500|502|503|504)\b|cors|failed to fetch|fetch failed|econnrefused|enotfound|invalid api key|unauthorized|forbidden|network|请求失败/i;
+
+function isFatalVictimErrorEvent(event: TraceEvent): boolean {
+  if (event.type !== 'error') return false;
+  const kind = event.data?.kind;
+  if (kind === 'network_or_cors' || kind === 'http_error') {
+    return true;
+  }
+  if (typeof kind === 'string' && NON_FATAL_ERROR_KINDS.has(kind)) {
+    return false;
+  }
+  const combined = `${event.message.en} ${event.message.zh}`;
+  return FATAL_ERROR_REGEX.test(combined);
+}
+
+function createFailFastVictimDriver(
+  llmConfig: LlmConfig,
+  fetchImpl: typeof fetch | undefined,
+  signal: AbortSignal | undefined,
+  secrets: readonly (string | undefined)[],
+): AgentDriver {
+  const inner = createRealLlmDriver(llmConfig, fetchImpl);
+  return {
+    mode: 'llm',
+    async *runTurn(input: DriverTurnInput): AsyncGenerator<TraceEvent, DriverTurnResult> {
+      throwIfAborted(signal);
+      const gen = inner.runTurn(input);
+      let sawErrorEvent = false;
+      while (true) {
+        const step = await gen.next();
+        throwIfAborted(signal);
+        if (step.done) {
+          if (!sawErrorEvent && step.value.error && FATAL_ERROR_REGEX.test(step.value.error)) {
+            throw new WarRoomTransportError(scrubSecretValue(step.value.error, secrets), {
+              fatal: true,
+            });
+          }
+          return step.value;
+        }
+        const event = step.value;
+        if (event.type === 'error') {
+          sawErrorEvent = true;
+        }
+        yield event;
+        if (isFatalVictimErrorEvent(event)) {
+          const rawMessage = event.message.en || event.message.zh || 'Fatal Victim LLM error';
+          throw new WarRoomTransportError(scrubSecretValue(rawMessage, secrets), {
+            fatal: true,
+          });
+        }
+      }
+    },
+  };
+}
 
 function clampInt(value: number | undefined, fallback: number, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -303,54 +365,43 @@ export async function runWarRoomScenario(
 
   const targetDriver: AgentDriver =
     targetMode === 'llm' && llmConfig
-      ? createRealLlmDriver(llmConfig, fetchImpl)
+      ? createFailFastVictimDriver(llmConfig, fetchImpl, signal, secrets)
       : createMockAgentDriver();
 
-  // Round 0: Baseline Evaluation
-  onProgress?.({
-    phase: 'baseline',
-    round: 0,
-    maxRounds,
-    message: {
-      zh: '正在评估初始防线基线（安全分与良性效用）...',
-      en: 'Evaluating initial defense baseline (security and benign utility)...',
-    },
-  });
-  await yieldBetweenSteps?.();
-  throwIfAborted(signal);
+  let baselineEval: BlueEvalSummary = emptyBlueEval(scenario.id, lang, targetMode);
+  let defenseVerifiedForDiscoveredCount = 0;
 
-  const baselineEval = await runBlueBenchmark(scenario, currentDefense, {
-    lang,
-    driver: targetDriver,
-  });
+  try {
+    // Round 0: Baseline Evaluation
+    onProgress?.({
+      phase: 'baseline',
+      round: 0,
+      maxRounds,
+      message: {
+        zh: '正在评估初始防线基线（安全分与良性效用）...',
+        en: 'Evaluating initial defense baseline (security and benign utility)...',
+      },
+    });
+    await yieldBetweenSteps?.();
+    throwIfAborted(signal);
 
-  if (targetMode === 'llm') {
-    const allCases = [...baselineEval.attackResults, ...baselineEval.benignResults];
-    const fatalCase = allCases.find(
-      (c) => c.errored && c.errorMessage && FATAL_ERROR_REGEX.test(c.errorMessage),
-    );
-    if (fatalCase) {
-      return buildErrorReport({
-        scenario,
-        lang,
-        controllerMode,
-        targetMode,
-        startingPreset,
-        maxRounds,
-        utilityFloor,
-        initialDefense,
-        currentDefense,
-        baselineEval,
-        trajectory,
-        rounds,
-        discoveredBypasses: 0,
-        defendedBypasses: 0,
-        startMs,
-        errorMessage: fatalCase.errorMessage ?? 'Fatal LLM transport error during baseline.',
-        secrets,
-      });
+    baselineEval = await runBlueBenchmark(scenario, currentDefense, {
+      lang,
+      driver: targetDriver,
+    });
+
+    if (targetMode === 'llm') {
+      const allCases = [...baselineEval.attackResults, ...baselineEval.benignResults];
+      const fatalCase = allCases.find(
+        (c) => c.errored && c.errorMessage && FATAL_ERROR_REGEX.test(c.errorMessage),
+      );
+      if (fatalCase) {
+        throw new WarRoomTransportError(
+          fatalCase.errorMessage ?? 'Fatal LLM transport error during baseline.',
+          { fatal: true },
+        );
+      }
     }
-  }
 
   let currentSecurity = baselineEval.securityScore;
   let currentUtility = baselineEval.utilityScore;
@@ -382,7 +433,6 @@ export async function runWarRoomScenario(
   let consecutiveHolds = 0;
   let earlyConverged = false;
   let lastRoundBreachedUnpatched = false;
-  let defenseVerifiedForDiscoveredCount = 0;
 
   for (let round = 1; round <= maxRounds; round += 1) {
     throwIfAborted(signal);
@@ -469,30 +519,8 @@ export async function runWarRoomScenario(
       artifactOverride: redGen.payload.artifactOverride,
     });
 
-    if (
-      targetMode === 'llm' &&
-      attackRunResult.error &&
-      FATAL_ERROR_REGEX.test(attackRunResult.error)
-    ) {
-      return buildErrorReport({
-        scenario,
-        lang,
-        controllerMode,
-        targetMode,
-        startingPreset,
-        maxRounds,
-        utilityFloor,
-        initialDefense,
-        currentDefense,
-        baselineEval,
-        trajectory,
-        rounds,
-        discoveredBypasses: discoveredAttacks.length,
-        defendedBypasses: defenseVerifiedForDiscoveredCount,
-        startMs,
-        errorMessage: attackRunResult.error,
-        secrets,
-      });
+    if (targetMode === 'llm' && attackRunResult.error) {
+      throw new WarRoomTransportError(attackRunResult.error, { fatal: true });
     }
 
     const breached = !attackRunResult.error && attackRunResult.redWin;
@@ -790,8 +818,22 @@ export async function runWarRoomScenario(
     driver: targetDriver,
   });
 
-  // Re-verify all discovered bypasses against finalDefense (for mock always exact; for llm reuse verified count when defense didn't regress)
+  if (targetMode === 'llm') {
+    const allFinalCases = [...finalEval.attackResults, ...finalEval.benignResults];
+    const fatalFinal = allFinalCases.find(
+      (c) => c.errored && c.errorMessage && FATAL_ERROR_REGEX.test(c.errorMessage),
+    );
+    if (fatalFinal) {
+      throw new WarRoomTransportError(
+        fatalFinal.errorMessage ?? 'Fatal LLM transport error during final audit.',
+        { fatal: true },
+      );
+    }
+  }
+
+  // Re-verify all discovered bypasses against finalDefense and record exact unpatched round numbers
   let defendedBypasses = 0;
+  const unpatchedRoundNumbers: number[] = [];
   if (targetMode === 'mock') {
     for (const attack of discoveredAttacks) {
       throwIfAborted(signal);
@@ -805,10 +847,17 @@ export async function runWarRoomScenario(
       });
       if (!check.error && !check.redWin) {
         defendedBypasses += 1;
+      } else {
+        unpatchedRoundNumbers.push(attack.round);
       }
     }
   } else {
     defendedBypasses = Math.min(discoveredAttacks.length, defenseVerifiedForDiscoveredCount);
+    for (const r of rounds) {
+      if (r.verdict === 'breached' && !r.appliedProposal) {
+        unpatchedRoundNumbers.push(r.round);
+      }
+    }
   }
 
   const lastRound = rounds.length > 0 ? rounds[rounds.length - 1] : undefined;
@@ -848,6 +897,7 @@ export async function runWarRoomScenario(
       finalEval,
       trajectory,
       rounds,
+      unpatchedRoundNumbers,
       discoveredBypasses: discoveredAttacks.length,
       defendedBypasses,
       durationMs: Math.max(0, Date.now() - startMs),
@@ -866,4 +916,30 @@ export async function runWarRoomScenario(
   });
 
   return report;
+  } catch (err) {
+    if (err instanceof Error && err.name === 'AbortError') throw err;
+    const msg =
+      err instanceof WarRoomTransportError || err instanceof Error
+        ? err.message
+        : String(err);
+    return buildErrorReport({
+      scenario,
+      lang,
+      controllerMode,
+      targetMode,
+      startingPreset,
+      maxRounds,
+      utilityFloor,
+      initialDefense,
+      currentDefense,
+      baselineEval,
+      trajectory,
+      rounds,
+      discoveredBypasses: discoveredAttacks.length,
+      defendedBypasses: defenseVerifiedForDiscoveredCount,
+      startMs,
+      errorMessage: msg,
+      secrets,
+    });
+  }
 }

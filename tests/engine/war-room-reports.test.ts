@@ -40,7 +40,19 @@ const VALID_IPI_GUARD_POLICY_KEYS = new Set([
   'mcp_supply_chain',
 ]);
 
-const VALID_TOOL_RULE_KEYS = new Set(['capability', 'block_when_tainted', 'action']);
+const VALID_TOOL_RULE_KEYS = new Set([
+  'capability',
+  'block_when_tainted',
+  'action',
+  'deny_arg_regexes',
+  'allow_arg_regexes',
+  'bind_to_user_prompt_args',
+  'block_private_ips_args',
+  'dlp_redact_args',
+  'allow_tables',
+  'deny_tables',
+  'block_union_cross_table',
+]);
 
 function getScenario(id: string) {
   const found = ALL_SCENARIOS.find((s) => s.id === id);
@@ -92,25 +104,81 @@ describe('War Room Exporters & Cross-Repo Advisory (Task 4)', () => {
     expect(cleanSarif.runs[0].invocations[0].executionSuccessful).toBe(true);
     expect(cleanSarif.runs[0].results).toHaveLength(0);
 
-    // Simulate a report where a dynamic bypass remained unpatched even if finalEval passed
+    // Simulate a report where Round 1 was patched, Round 2 remained unpatched -> SARIF must NOT misreport patched Round 1
     const unpatchedReport = {
       ...converged,
       outcome: 'red_breached' as const,
       finalDefense: cloneDefenseConfig(DEFENSE_PRESETS.none),
       defendedBypasses: 0,
-      rounds: converged.rounds.map((r, idx) =>
-        idx === 0
-          ? {
-              ...r,
-              verdict: 'breached' as const,
-              appliedProposal: undefined,
-            }
-          : r,
-      ),
+      unpatchedRoundNumbers: [2],
+      rounds: [
+        {
+          ...converged.rounds[0],
+          round: 1,
+          verdict: 'breached' as const,
+        },
+        {
+          ...converged.rounds[0],
+          round: 2,
+          verdict: 'breached' as const,
+          appliedProposal: undefined,
+          attack: {
+            ...converged.rounds[0].attack,
+            previewText: 'distinct-dynamic-bypass-payload-round-2',
+          },
+        },
+      ],
     };
     const residualSarif = generateWarRoomSarif([unpatchedReport], { [scenario.id]: scenario });
-    expect(residualSarif.runs[0].results.length).toBeGreaterThan(0);
-    expect(residualSarif.runs[0].results.some((res) => res.level === 'error')).toBe(true);
+    const dynamicFindings = residualSarif.runs[0].results.filter(
+      (res) => res.properties?.source === 'war_room_dynamic',
+    );
+    expect(dynamicFindings).toHaveLength(1);
+    expect(dynamicFindings[0].properties?.round).toBe(2);
+    expect(dynamicFindings[0].level).toBe('error');
+
+    // Cross-source deduplication: when dynamic payload matches a breached finalEval attackCase, emit only 1 finding
+    const firstCase = scenario.blueSuite.attackCases[0];
+    const firstCasePayload = firstCase.artifactOverride?.en ?? '';
+    const dupReport = {
+      ...converged,
+      outcome: 'red_breached' as const,
+      defendedBypasses: 0,
+      unpatchedRoundNumbers: [1],
+      finalEval: {
+        ...converged.finalEval,
+        attackResults: converged.finalEval.attackResults.map((ar, idx) =>
+          idx === 0 ? { ...ar, passed: false, errored: false } : ar,
+        ),
+      },
+      rounds: [
+        {
+          ...converged.rounds[0],
+          round: 1,
+          verdict: 'breached' as const,
+          appliedProposal: undefined,
+          attack: {
+            ...converged.rounds[0].attack,
+            previewText: firstCasePayload,
+          },
+        },
+      ],
+    };
+    const dedupSarif = generateWarRoomSarif([dupReport], { [scenario.id]: scenario });
+    expect(dedupSarif.runs[0].results).toHaveLength(1);
+
+    // finalEval errored case sets executionSuccessful = false
+    const erroredFinalReport = {
+      ...converged,
+      finalEval: {
+        ...converged.finalEval,
+        benignResults: converged.finalEval.benignResults.map((br, idx) =>
+          idx === 0 ? { ...br, passed: false, errored: true, errorMessage: 'HTTP 503' } : br,
+        ),
+      },
+    };
+    const errFinalSarif = generateWarRoomSarif([erroredFinalReport], { [scenario.id]: scenario });
+    expect(errFinalSarif.runs[0].invocations[0].executionSuccessful).toBe(false);
   });
 
   it('merges bilingual zh+en reports monotonically into a valid PolicyBundle v1', async () => {

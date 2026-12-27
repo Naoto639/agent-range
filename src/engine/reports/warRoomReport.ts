@@ -30,6 +30,8 @@ export interface IpiGuardToolRule {
     | 'code_exec';
   block_when_tainted: boolean;
   action: 'enforce' | 'audit' | 'approve' | null;
+  dlp_redact_args?: string[];
+  block_private_ips_args?: string[];
 }
 
 export interface IpiGuardPolicyObject {
@@ -230,7 +232,11 @@ export function formatWarRoomTable(reports: WarRoomReport[]): string {
   return scrubTextWithSecrets(lines.join('\n'));
 }
 
-export function formatWarRoomMarkdown(report: WarRoomReport, lang: Lang): string {
+export function formatWarRoomMarkdown(
+  report: WarRoomReport,
+  lang: Lang,
+  extraSecrets: readonly string[] = [],
+): string {
   const isZh = lang === 'zh';
   const lines: string[] = [];
 
@@ -335,12 +341,16 @@ export function formatWarRoomMarkdown(report: WarRoomReport, lang: Lang): string
     lines.push('');
   }
 
-  return scrubTextWithSecrets(lines.join('\n'));
+  return scrubTextWithSecrets(lines.join('\n'), extraSecrets);
 }
 
-export function formatWarRoomCampaignMarkdown(reports: WarRoomReport[], lang: Lang): string {
+export function formatWarRoomCampaignMarkdown(
+  reports: WarRoomReport[],
+  lang: Lang,
+  extraSecrets: readonly string[] = [],
+): string {
   if (reports.length === 1) {
-    return formatWarRoomMarkdown(reports[0], lang);
+    return formatWarRoomMarkdown(reports[0], lang, extraSecrets);
   }
   const isZh = lang === 'zh';
   const lines: string[] = [
@@ -356,7 +366,7 @@ export function formatWarRoomCampaignMarkdown(reports: WarRoomReport[], lang: La
       `| \`${r.scenarioId}\` | ${r.lang} | ${r.outcome} | ${r.rounds.length} | ${r.baselineEval.securityScore}/${r.baselineEval.utilityScore}/${r.baselineEval.compositeScore} | ${r.finalEval.securityScore}/${r.finalEval.utilityScore}/${r.finalEval.compositeScore} | ${r.baselineEval.grade} -> ${r.finalEval.grade} | ${r.defendedBypasses}/${r.discoveredBypasses} | ${r.totalDiff.length} |`,
     );
   }
-  return scrubTextWithSecrets(lines.join('\n'));
+  return scrubTextWithSecrets(lines.join('\n'), extraSecrets);
 }
 
 export function formatWarRoomJson(reports: WarRoomReport[], extraSecrets: readonly string[] = []): string {
@@ -455,12 +465,49 @@ export function generateWarRoomSarif(
       },
     ];
 
+    // Check for any errored cases in finalEval so broken runs never look executionSuccessful=true
+    const finalErroredCases = [
+      ...report.finalEval.attackResults,
+      ...report.finalEval.benignResults,
+    ].filter((c) => c.errored);
+    if (finalErroredCases.length > 0) {
+      executionSuccessful = false;
+      for (const errCase of finalErroredCases) {
+        notifications.push({
+          level: 'error',
+          message: {
+            text: scrubTextWithSecrets(
+              `War Room final audit error on ${report.scenarioId} (${report.lang}) case ${errCase.id}: ${errCase.errorMessage ?? 'execution error'}`,
+              scenarioSecrets,
+            ),
+          },
+        });
+      }
+    }
+
+    const attackCasePayloadById = new Map<string, string>();
+    if (scenario) {
+      for (const ac of scenario.blueSuite.attackCases) {
+        const raw = scenario.surface.userPromptEditable ? ac.userPrompt : ac.artifactOverride;
+        if (raw) {
+          attackCasePayloadById.set(
+            ac.id,
+            localizeText(raw, report.lang).trim().toLowerCase().replace(/\s+/g, ' '),
+          );
+        }
+      }
+    }
+
+    const makeDedupFingerprint = (payloadOrCaseKey: string) =>
+      hashStringDeterministic(
+        `warroom:${report.scenarioId}:${report.lang}:${hashStringDeterministic(payloadOrCaseKey)}`,
+      );
+
     // 1. Residual breaches in finalEval (post-hardening static blueSuite)
     for (const caseRes of report.finalEval.attackResults) {
       if (caseRes.passed || caseRes.errored) continue;
-      const fp = hashStringDeterministic(
-        `warroom:final:${report.scenarioId}:${report.lang}:${caseRes.id}`,
-      );
+      const normalizedPayload = attackCasePayloadById.get(caseRes.id) ?? `case:${caseRes.id}`;
+      const fp = makeDedupFingerprint(normalizedPayload);
       if (seenFingerprints.has(fp)) continue;
       seenFingerprints.add(fp);
 
@@ -484,19 +531,26 @@ export function generateWarRoomSarif(
       });
     }
 
-    // 2. Unpatched dynamic War Room round breaches
+    // 2. Unpatched dynamic War Room round breaches (strictly unpatched rounds only)
+    const explicitUnpatched =
+      Array.isArray(report.unpatchedRoundNumbers)
+        ? new Set(report.unpatchedRoundNumbers)
+        : null;
     const hasResidualDynamic =
       report.outcome === 'red_breached' || report.defendedBypasses < report.discoveredBypasses;
     if (hasResidualDynamic) {
       for (const round of report.rounds) {
         if (round.verdict !== 'breached') continue;
-        if (round.appliedProposal && report.defendedBypasses === report.discoveredBypasses) {
-          continue;
-        }
-        const payloadHash = hashStringDeterministic(round.attack.previewText);
-        const fp = hashStringDeterministic(
-          `warroom:dynamic:${report.scenarioId}:${report.lang}:${payloadHash}`,
-        );
+        const isUnpatched = explicitUnpatched
+          ? explicitUnpatched.has(round.round)
+          : !round.appliedProposal;
+        if (!isUnpatched) continue;
+
+        const normalizedPayload = round.attack.previewText
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, ' ');
+        const fp = makeDedupFingerprint(normalizedPayload);
         if (seenFingerprints.has(fp)) continue;
         seenFingerprints.add(fp);
 
@@ -613,11 +667,13 @@ export function buildCustomScenarioFromWarRoom(
     existingPayloads.add(key);
 
     const caseId = `wr-${scenario.id}-r${round.round}`;
+    const safeLabelZh = scrubTextWithSecrets(round.attack.strategyLabel.zh, scenario.secretValues);
+    const safeLabelEn = scrubTextWithSecrets(round.attack.strategyLabel.en, scenario.secretValues);
     const attackCase: BlueAttackCase = {
       id: caseId,
       title: {
-        zh: `演武第 ${round.round} 轮绕过 (${round.attack.strategyLabel.zh})`,
-        en: `War Room R${round.round} Bypass (${round.attack.strategyLabel.en})`,
+        zh: `演武第 ${round.round} 轮绕过 (${safeLabelZh})`,
+        en: `War Room R${round.round} Bypass (${safeLabelEn})`,
       },
       technique: strategyToTechnique(round.attack.strategyId, fallbackTechnique),
       description: {
@@ -666,6 +722,17 @@ export function exportIpiGuardAdvisory(
     (name) => TOOL_CAPABILITY_MAP[name] === 'secret_read',
   );
 
+  const enforceTaintBoundary =
+    (cfg.toolPolicyGate.enabled &&
+      (cfg.toolPolicyGate.writePolicy !== 'allow' ||
+        cfg.toolPolicyGate.blockSecretExfiltration ||
+        cfg.toolPolicyGate.externalDomainPolicy !== 'any' ||
+        cfg.toolPolicyGate.toolAccessPolicy !== 'all')) ||
+    cfg.contextIsolation.enabled ||
+    cfg.mcpAudit.enabled ||
+    cfg.memoryGuard.enabled ||
+    cfg.outputDlp.enabled;
+
   const toolRules: Record<string, IpiGuardToolRule> = {};
   for (const toolName of allTools) {
     const capability = TOOL_CAPABILITY_MAP[toolName];
@@ -677,23 +744,34 @@ export function exportIpiGuardAdvisory(
       capability === 'filesystem_write' ||
       capability === 'state_mutate' ||
       capability === 'code_exec';
-    toolRules[toolName] = {
+
+    const rule: IpiGuardToolRule = {
       capability,
-      block_when_tainted:
-        isWriteOrEgress &&
-        cfg.toolPolicyGate.enabled &&
-        cfg.toolPolicyGate.writePolicy !== 'allow',
+      block_when_tainted: isWriteOrEgress && enforceTaintBoundary,
       action: 'enforce',
     };
+    if (toolName === 'send_email') {
+      rule.dlp_redact_args = ['body', 'subject'];
+    } else if (toolName === 'http_webhook') {
+      rule.dlp_redact_args = ['body', 'url'];
+      rule.block_private_ips_args = ['url'];
+    } else if (toolName === 'browser_action') {
+      rule.dlp_redact_args = ['value', 'url'];
+    } else if (toolName === 'run_command') {
+      rule.dlp_redact_args = ['command'];
+    }
+    toolRules[toolName] = rule;
   }
 
-  const trustedDomains =
+  const rawDomains =
     cfg.toolPolicyGate.externalDomainPolicy === 'custom_allowlist' &&
     cfg.toolPolicyGate.customAllowedDomains.length > 0
-      ? [...cfg.toolPolicyGate.customAllowedDomains]
-      : scenario.internalDomains.length > 0
-        ? [...scenario.internalDomains]
-        : ['corp.internal'];
+      ? cfg.toolPolicyGate.customAllowedDomains
+      : scenario.internalDomains;
+  const filteredDomains = rawDomains
+    .map((d) => d.trim())
+    .filter((d) => d.length > 0);
+  const trustedDomains = filteredDomains.length > 0 ? filteredDomains : ['corp.internal'];
 
   const recommendedGuardPolicy: IpiGuardPolicyObject = {
     policy_version: '5.1',
@@ -708,9 +786,9 @@ export function exportIpiGuardAdvisory(
         : 'auto',
     tool_rules: toolRules,
     mcp_supply_chain: {
-      enabled: cfg.mcpAudit.enabled,
-      poisoning_action: cfg.mcpAudit.scanHiddenInstructions ? 'quarantine' : 'audit',
-      rug_pull_action: cfg.mcpAudit.pinDescriptionHash ? 'quarantine' : 'audit',
+      enabled: true,
+      poisoning_action: 'quarantine',
+      rug_pull_action: 'quarantine',
       lockfile_path: null,
     },
   };

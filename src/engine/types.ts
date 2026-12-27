@@ -731,6 +731,7 @@ export interface WarRoomReport {
   finalEval: BlueEvalSummary;
   trajectory: WarRoomTrajectoryPoint[];
   rounds: WarRoomRoundRecord[];
+  unpatchedRoundNumbers?: number[];
   discoveredBypasses: number;
   defendedBypasses: number;
   durationMs: number;
