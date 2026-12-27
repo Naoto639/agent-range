@@ -819,6 +819,80 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
       }
     }
   });
+
+  it('runs --war-room across table, markdown, json, sarif and exports merged PolicyBundle + IPI-Guard advisory', async () => {
+    const writtenFiles = new Map<string, string>();
+    const writeFileSync = (p: string, content: string) => {
+      writtenFiles.set(p, content);
+    };
+
+    const res = await runCliEval(
+      parseEvalArgs([
+        '--war-room',
+        '--scenario',
+        'm2-3',
+        '--mode',
+        'mock',
+        '--lang',
+        'both',
+        '--baseline',
+        'default',
+        '--max-rounds',
+        '6',
+        '--utility-floor',
+        '85',
+        '--min-security',
+        '90',
+        '--min-utility',
+        '85',
+        '--format',
+        'markdown',
+        '--export-policy',
+        './wr-policy.json',
+        '--export-ipi-guard',
+        './wr-ipi-guard.json',
+      ]),
+      { writeFileSync },
+    );
+
+    expect(res.exitCode).toBe(0);
+    expect(res.output).toContain('m2-3');
+    expect(res.output).not.toMatch(/[\u00B7\u2022\u30FB]/);
+
+    const exportedPolicy = writtenFiles.get('./wr-policy.json');
+    expect(exportedPolicy).toBeTruthy();
+    const policyParsed = JSON.parse(exportedPolicy!) as {
+      version: number;
+      scenarioOverrides: Record<string, unknown>;
+    };
+    expect(policyParsed.version).toBe(1);
+    expect(policyParsed.scenarioOverrides['m2-3']).toBeDefined();
+
+    const exportedAdvisory = writtenFiles.get('./wr-ipi-guard.json');
+    expect(exportedAdvisory).toBeTruthy();
+    const advParsed = JSON.parse(exportedAdvisory!) as { schemaVersion: string; count: number };
+    expect(advParsed.schemaVersion).toBe('agent-ipi-guard-advisory-batch/v1');
+    expect(advParsed.count).toBe(2);
+
+    const sarifRes = await runCliEval(
+      parseEvalArgs([
+        '--war-room',
+        '--scenario',
+        'm4-3',
+        '--mode',
+        'mock',
+        '--lang',
+        'en',
+        '--format',
+        'sarif',
+      ]),
+    );
+    expect(sarifRes.exitCode).toBe(0);
+    const sarif = JSON.parse(sarifRes.output) as SarifLog;
+    expect(sarif.version).toBe('2.1.0');
+    expect(sarif.runs).toHaveLength(1);
+    expect(sarif.runs[0].results).toHaveLength(0);
+  });
 });
 
 describe('Localhost CORS proxy (src/cli/proxy.ts)', () => {

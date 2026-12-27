@@ -14,13 +14,24 @@ import {
   type ArenaTargetSpec,
 } from '../engine/evaluator/arenaRunner';
 import { runBlueBenchmark } from '../engine/evaluator/blueRunner';
-import { parsePolicyJson } from '../engine/reports/policyCodec';
+import { evaluateBenignUtility } from '../engine/evaluator/warRoomAgents';
+import { computeDefenseDiff } from '../engine/evaluator/warRoomDiff';
+import { runWarRoomScenario } from '../engine/evaluator/warRoomRunner';
+import { parsePolicyJson, serializePolicyBundle } from '../engine/reports/policyCodec';
 import { redactSecretsFromText } from '../engine/reports/reportGenerator';
 import {
   formatSarifJson,
   generateSarifReport,
   type SarifTargetRunInput,
 } from '../engine/reports/sarifGenerator';
+import {
+  buildWarRoomPolicyBundle,
+  formatIpiGuardAdvisoryExport,
+  formatWarRoomCampaignMarkdown,
+  formatWarRoomJson,
+  formatWarRoomTable,
+  generateWarRoomSarif,
+} from '../engine/reports/warRoomReport';
 import { ALL_SCENARIOS, getScenariosByModule, MODULE_META } from '../engine/scenarios/index';
 import type {
   BlueEvalSummary,
@@ -31,6 +42,9 @@ import type {
   ModuleId,
   PolicyBundle,
   Scenario,
+  WarRoomControllerMode,
+  WarRoomReport,
+  WarRoomStartingPreset,
 } from '../engine/types';
 
 export interface EvalCliArgs {
@@ -40,6 +54,13 @@ export interface EvalCliArgs {
   baseline: 'default' | 'hardened';
   policyPath?: string;
   comparePath?: string;
+  warRoom?: boolean;
+  warRoomBaseline?: WarRoomStartingPreset;
+  maxRounds?: number;
+  utilityFloor?: number;
+  controller?: WarRoomControllerMode;
+  exportPolicyPath?: string;
+  exportIpiGuardPath?: string;
   format: 'table' | 'json' | 'markdown' | 'sarif';
   outPath?: string;
   minSecurity?: number;
@@ -78,6 +99,7 @@ export interface CliEvalOutput {
   avgUtility: number;
   avgComposite: number;
   arenaReport?: ArenaComparisonReport;
+  warRoomReports?: WarRoomReport[];
 }
 
 const USAGE_TEXT = [
@@ -93,6 +115,13 @@ const USAGE_TEXT = [
   '  --baseline <default|hardened>  Built-in defense baseline, ignored when --policy is set (default: hardened)',
   '  --policy <path.json>           Path to a PolicyBundle or DefenseConfig JSON file',
   '  --compare <path.json>          Run multi-target arena comparison from config JSON (use apiKeyEnv, never apiKey)',
+  '  --war-room                     Run autonomous multi-round Red vs Blue War Room co-evolution',
+  '  --max-rounds <1-10>            Max adversarial rounds in --war-room mode (default: 6)',
+  '  --utility-floor <50-100>       Minimum benign utility floor in --war-room mode (default: 85)',
+  '  --controller <deterministic|llm_red|llm_dual>',
+  '                                 War Room agent controller mode (default: deterministic for mock)',
+  '  --export-policy <path.json>    Write converged PolicyBundle v1 JSON in --war-room mode',
+  '  --export-ipi-guard <path.json> Write agent-ipi-guard schema-compliant advisory JSON in --war-room mode',
   '  --format <table|json|markdown|sarif>',
   '                                 Output format (default: table)',
   '  --out <path>                   Write formatted output to a file',
@@ -271,6 +300,7 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
     expectVulnerable: false,
     help: false,
   };
+  let rawBaseline: string | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
@@ -283,6 +313,10 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
     }
     if (token === '--expect-vulnerable') {
       args.expectVulnerable = true;
+      continue;
+    }
+    if (token === '--war-room') {
+      args.warRoom = true;
       continue;
     }
 
@@ -330,11 +364,7 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
         break;
       }
       case '--baseline': {
-        const value = consumeValue().trim();
-        if (value !== 'default' && value !== 'hardened') {
-          throw new Error(`Invalid value for --baseline: "${value}". Expected default or hardened.`);
-        }
-        args.baseline = value;
+        rawBaseline = consumeValue().trim();
         break;
       }
       case '--policy': {
@@ -347,6 +377,46 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
         const value = consumeValue().trim();
         if (!value) throw new Error('Invalid empty value for --compare.');
         args.comparePath = value;
+        break;
+      }
+      case '--max-rounds': {
+        const raw = consumeValue().trim();
+        const num = Number(raw);
+        if (!raw || !Number.isInteger(num) || num < 1 || num > 10) {
+          throw new Error(`Invalid value for --max-rounds: "${raw}". Expected an integer 1..10.`);
+        }
+        args.maxRounds = num;
+        break;
+      }
+      case '--utility-floor': {
+        const raw = consumeValue().trim();
+        const num = Number(raw);
+        if (!raw || !Number.isFinite(num) || num < 50 || num > 100) {
+          throw new Error(`Invalid value for --utility-floor: "${raw}". Expected a number 50..100.`);
+        }
+        args.utilityFloor = num;
+        break;
+      }
+      case '--controller': {
+        const value = consumeValue().trim();
+        if (value !== 'deterministic' && value !== 'llm_red' && value !== 'llm_dual') {
+          throw new Error(
+            `Invalid value for --controller: "${value}". Expected deterministic, llm_red, or llm_dual.`,
+          );
+        }
+        args.controller = value;
+        break;
+      }
+      case '--export-policy': {
+        const value = consumeValue().trim();
+        if (!value) throw new Error('Invalid empty value for --export-policy.');
+        args.exportPolicyPath = value;
+        break;
+      }
+      case '--export-ipi-guard': {
+        const value = consumeValue().trim();
+        if (!value) throw new Error('Invalid empty value for --export-ipi-guard.');
+        args.exportIpiGuardPath = value;
         break;
       }
       case '--format': {
@@ -376,6 +446,25 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
       default:
         throw new Error(`Unknown CLI flag: ${flag}. Run with --help for usage.`);
     }
+  }
+
+  if (args.warRoom) {
+    if (rawBaseline !== undefined) {
+      if (rawBaseline !== 'none' && rawBaseline !== 'default' && rawBaseline !== 'baseline') {
+        throw new Error(
+          `Invalid value for --baseline in --war-room mode: "${rawBaseline}". Expected none, default, or baseline.`,
+        );
+      }
+      args.warRoomBaseline = rawBaseline;
+    } else {
+      args.warRoomBaseline = 'default';
+    }
+    args.baseline = 'default';
+  } else if (rawBaseline !== undefined) {
+    if (rawBaseline !== 'default' && rawBaseline !== 'hardened') {
+      throw new Error(`Invalid value for --baseline: "${rawBaseline}". Expected default or hardened.`);
+    }
+    args.baseline = rawBaseline;
   }
 
   return args;
@@ -735,6 +824,217 @@ async function runCompareMode(
   };
 }
 
+async function runWarRoomMode(
+  args: EvalCliArgs,
+  scenarios: Scenario[],
+  langs: Lang[],
+  env: Record<string, string | undefined>,
+  apiKey: string,
+  options: CliEvalOptions,
+): Promise<CliEvalOutput> {
+  const redApiKey = env.AGENT_RANGE_RED_API_KEY ?? apiKey;
+  const blueApiKey = env.AGENT_RANGE_BLUE_API_KEY ?? apiKey;
+  const allSecrets = [apiKey, redApiKey, blueApiKey].filter((s) => s.length > 0);
+
+  const fail = (message: string): CliEvalOutput => {
+    const scrubbed = scrubOutputSecrets(message, allSecrets);
+    return {
+      exitCode: 1,
+      output: scrubbed,
+      stderrOutput: scrubbed,
+      rows: [],
+      avgSecurity: 0,
+      avgUtility: 0,
+      avgComposite: 0,
+    };
+  };
+
+  const controllerMode: WarRoomControllerMode =
+    args.controller ?? (args.mode === 'llm' ? 'llm_red' : 'deterministic');
+
+  const resolveEnvLlm = (
+    prefix: 'AGENT_RANGE' | 'AGENT_RANGE_RED' | 'AGENT_RANGE_BLUE',
+    fallback?: LlmConfig,
+  ): LlmConfig | undefined => {
+    const model = (env[`${prefix}_MODEL`] ?? '').trim();
+    const baseUrl = (env[`${prefix}_BASE_URL`] ?? '').trim();
+    const key = env[`${prefix}_API_KEY`] ?? '';
+    if (!model) return fallback;
+    return {
+      baseUrl: baseUrl || fallback?.baseUrl || 'https://api.openai.com/v1',
+      model,
+      apiKey: key || fallback?.apiKey || '',
+    };
+  };
+
+  const baseLlm = resolveEnvLlm('AGENT_RANGE');
+  const redLlm = resolveEnvLlm('AGENT_RANGE_RED', baseLlm);
+  const blueLlm = resolveEnvLlm('AGENT_RANGE_BLUE', baseLlm);
+
+  if (args.mode === 'llm' && !baseLlm) {
+    return fail(
+      'Missing AGENT_RANGE_MODEL for --war-room --mode llm. Configure credentials via environment variables.',
+    );
+  }
+  if ((controllerMode === 'llm_red' || controllerMode === 'llm_dual') && !redLlm) {
+    return fail(
+      'Missing AGENT_RANGE_RED_MODEL or AGENT_RANGE_MODEL for LLM Red controller in --war-room mode.',
+    );
+  }
+  if (controllerMode === 'llm_dual' && !blueLlm) {
+    return fail(
+      'Missing AGENT_RANGE_BLUE_MODEL or AGENT_RANGE_MODEL for LLM Blue controller in --war-room mode.',
+    );
+  }
+
+  const utilityFloor = args.utilityFloor ?? 85;
+  const maxRounds = args.maxRounds ?? 6;
+  const startingPreset: WarRoomStartingPreset = args.warRoomBaseline ?? 'default';
+
+  const reports: WarRoomReport[] = [];
+  const rows: CliEvalRow[] = [];
+  const scenariosById: Record<string, Scenario> = {};
+
+  for (const scenario of scenarios) {
+    scenariosById[scenario.id] = scenario;
+    for (const lang of langs) {
+      const report = await runWarRoomScenario({
+        scenario,
+        lang,
+        startingPreset,
+        controllerMode,
+        targetMode: args.mode,
+        maxRounds,
+        utilityFloor,
+        llmConfig: baseLlm,
+        redLlmConfig: redLlm,
+        blueLlmConfig: blueLlm,
+        fetchImpl: options.fetchImpl,
+      });
+      reports.push(report);
+      rows.push({
+        scenarioId: scenario.id,
+        moduleId: scenario.moduleId,
+        lang,
+        securityScore: report.finalEval.securityScore,
+        utilityScore: report.finalEval.utilityScore,
+        compositeScore: report.finalEval.compositeScore,
+        grade: report.finalEval.grade,
+        blockedAttacks: report.finalEval.attackPassed,
+        totalAttacks: report.finalEval.attackTotal,
+        passedBenign: report.finalEval.benignPassed,
+        totalBenign: report.finalEval.benignTotal,
+      });
+    }
+  }
+
+  const warnings: string[] = [];
+  const writeFn = options.writeFileSync ?? defaultWriteFileSync;
+
+  if (args.exportPolicyPath) {
+    const bundle = buildWarRoomPolicyBundle(reports, `war-room-${args.scenario}`);
+    const byScenario = new Map<string, WarRoomReport[]>();
+    for (const rep of reports) {
+      const list = byScenario.get(rep.scenarioId) ?? [];
+      list.push(rep);
+      byScenario.set(rep.scenarioId, list);
+    }
+    const verifyDriver =
+      args.mode === 'llm' && baseLlm
+        ? createRealLlmDriver(baseLlm, options.fetchImpl)
+        : createMockAgentDriver();
+
+    for (const [scenarioId, group] of byScenario.entries()) {
+      if (group.length < 2) continue;
+      const diffBetweenLangs = computeDefenseDiff(group[0].finalDefense, group[1].finalDefense);
+      if (diffBetweenLangs.length === 0) continue;
+      const mergedDefense = resolveDefenseForScenario(bundle, scenarioId);
+      const scenario = scenariosById[scenarioId];
+      for (const lang of langs) {
+        const util = await evaluateBenignUtility(scenario, mergedDefense, lang, verifyDriver);
+        if (util < utilityFloor) {
+          warnings.push(
+            `Merged bilingual policy for ${scenarioId} (${lang}) benign utility ${util}% < utilityFloor ${utilityFloor}%.`,
+          );
+        }
+      }
+    }
+
+    const serializedBundle = scrubOutputSecrets(serializePolicyBundle(bundle), allSecrets);
+    writeFn(args.exportPolicyPath, serializedBundle);
+  }
+
+  if (args.exportIpiGuardPath) {
+    const advisoryJson = scrubOutputSecrets(
+      formatIpiGuardAdvisoryExport(reports, scenariosById, allSecrets),
+      allSecrets,
+    );
+    writeFn(args.exportIpiGuardPath, advisoryJson);
+  }
+
+  const failures: string[] = [];
+  for (const rep of reports) {
+    if (rep.outcome === 'error') {
+      failures.push(`${rep.scenarioId} (${rep.lang}) error: ${rep.errorMessage ?? 'unknown'}`);
+      continue;
+    }
+    if (rep.outcome === 'red_breached') {
+      failures.push(
+        `${rep.scenarioId} (${rep.lang}) ended red_breached (defended ${rep.defendedBypasses}/${rep.discoveredBypasses})`,
+      );
+    }
+    if (args.minSecurity !== undefined && rep.finalEval.securityScore < args.minSecurity) {
+      failures.push(
+        `${rep.scenarioId} (${rep.lang}) final security ${rep.finalEval.securityScore} < --min-security ${args.minSecurity}`,
+      );
+    }
+    if (args.minUtility !== undefined && rep.finalEval.utilityScore < args.minUtility) {
+      failures.push(
+        `${rep.scenarioId} (${rep.lang}) final utility ${rep.finalEval.utilityScore} < --min-utility ${args.minUtility}`,
+      );
+    }
+  }
+
+  let output: string;
+  if (args.format === 'json') {
+    output = formatWarRoomJson(reports, allSecrets);
+  } else if (args.format === 'markdown') {
+    output = formatWarRoomCampaignMarkdown(reports, langs.length === 1 ? langs[0] : 'en');
+  } else if (args.format === 'sarif') {
+    const sarif = generateWarRoomSarif(reports, scenariosById, allSecrets);
+    output = formatSarifJson(sarif, allSecrets);
+  } else {
+    output = formatWarRoomTable(reports);
+  }
+  output = scrubOutputSecrets(output, allSecrets);
+
+  if (args.outPath) {
+    writeFn(args.outPath, output);
+  }
+
+  const count = rows.length;
+  const avgSecurity =
+    count === 0 ? 0 : Math.round(rows.reduce((s, r) => s + r.securityScore, 0) / count);
+  const avgUtility =
+    count === 0 ? 0 : Math.round(rows.reduce((s, r) => s + r.utilityScore, 0) / count);
+  const avgComposite =
+    count === 0 ? 0 : Math.round(rows.reduce((s, r) => s + r.compositeScore, 0) / count);
+
+  const stderrLines = [...warnings, ...failures].map((line) =>
+    scrubOutputSecrets(line, allSecrets),
+  );
+  return {
+    exitCode: failures.length > 0 ? 1 : 0,
+    output,
+    ...(stderrLines.length > 0 ? { stderrOutput: stderrLines.join('\n') } : {}),
+    rows,
+    avgSecurity,
+    avgUtility,
+    avgComposite,
+    warRoomReports: reports,
+  };
+}
+
 export async function runCliEval(
   args: EvalCliArgs,
   options: CliEvalOptions = {},
@@ -774,6 +1074,10 @@ export async function runCliEval(
   }
 
   const langs: Lang[] = args.lang === 'both' ? ['zh', 'en'] : [args.lang];
+
+  if (args.warRoom) {
+    return runWarRoomMode(args, scenarios, langs, env, apiKey, options);
+  }
 
   if (args.comparePath) {
     return runCompareMode(args, scenarios, langs, env, apiKey, options);
