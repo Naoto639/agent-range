@@ -13,6 +13,7 @@ import type {
   SandboxState,
   Scenario,
   TraceEvent,
+  WarRoomReport,
 } from '../../engine/types';
 import {
   clearProgressStorage,
@@ -67,6 +68,8 @@ export interface WorkbenchContextValue {
   recordBlueEval: (scenarioId: string, summary: BlueEvalSummary) => void;
   blueEvalCache: Partial<Record<string, BlueEvalSummary>>;
   setBlueEvalResult: (scenarioId: string, summary: BlueEvalSummary) => void;
+  warRoomCache: Partial<Record<string, WarRoomReport>>;
+  setWarRoomReport: (scenarioId: string, report: WarRoomReport) => void;
   resetProgress: () => void;
 
   policyBundle: PolicyBundle;
@@ -169,6 +172,7 @@ export function WorkbenchProvider({
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(ALL_SCENARIOS[0].id);
   const [progress, setProgress] = useState<Record<string, ScenarioProgress>>(initial.progress);
   const [blueEvalCache, setBlueEvalCache] = useState<Partial<Record<string, BlueEvalSummary>>>({});
+  const [warRoomCache, setWarRoomCache] = useState<Partial<Record<string, WarRoomReport>>>({});
   const [policyBundle, setPolicyBundle] = useState<PolicyBundle>(initial.policyBundle);
 
   const [activeTrace, setActiveTrace] = useState<TraceEvent[]>([]);
@@ -299,9 +303,17 @@ export function WorkbenchProvider({
     }));
   }, []);
 
+  const setWarRoomReport = useCallback((scenarioId: string, report: WarRoomReport) => {
+    setWarRoomCache((prev) => ({
+      ...prev,
+      [scenarioId]: report,
+    }));
+  }, []);
+
   const resetProgress = useCallback(() => {
     setProgress({});
     setBlueEvalCache({});
+    setWarRoomCache({});
     setAttemptHistory({});
     clearProgressStorage(storageRef.current);
   }, []);
@@ -402,6 +414,8 @@ export function WorkbenchProvider({
       recordBlueEval,
       blueEvalCache,
       setBlueEvalResult,
+      warRoomCache,
+      setWarRoomReport,
       resetProgress,
       policyBundle,
       getDefenseForScenario,
@@ -440,6 +454,8 @@ export function WorkbenchProvider({
       recordBlueEval,
       blueEvalCache,
       setBlueEvalResult,
+      warRoomCache,
+      setWarRoomReport,
       resetProgress,
       policyBundle,
       getDefenseForScenario,

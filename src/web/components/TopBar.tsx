@@ -2,6 +2,7 @@ import React from 'react';
 import {
   BarChart3,
   Cpu,
+  Flame,
   Globe,
   Menu,
   Moon,
@@ -42,6 +43,15 @@ const NAV_TABS: NavTabDef[] = [
     activeStyle: {
       backgroundColor: '#004ed6',
       color: '#ffffff',
+    },
+  },
+  {
+    id: 'warroom',
+    labelKey: 'nav.warroom',
+    icon: Flame,
+    activeStyle: {
+      backgroundColor: '#ffe600',
+      color: '#08080a',
     },
   },
   {
@@ -162,10 +172,12 @@ export function TopBar(): React.ReactElement {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveView(tab.id)}
-              className="pk-parallelogram pk-btn inline-flex shrink-0 items-center gap-1.5 px-4 py-1.5 text-[12px] font-bold tracking-[0.02em] sm:px-5"
+              className="pk-parallelogram pk-btn inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-[12px] font-bold tracking-[0.02em] sm:px-4"
               style={
                 active
-                  ? tab.activeStyle
+                  ? tab.id === 'warroom' && theme === 'light'
+                    ? { backgroundColor: '#0a0a0c', color: '#ffe600' }
+                    : tab.activeStyle
                   : {
                       backgroundColor: 'var(--bg-elevated)',
                       color: 'var(--text-secondary)',

@@ -55,6 +55,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
     setSelectedScenarioId,
     deleteCustomScenario,
     progress,
+    warRoomCache,
     resetProgress,
     setActiveView,
     sidebarOpen,
@@ -221,6 +222,20 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
                   title={t('sidebar.blueGrade', { grade: itemProgress.bestBlueGrade })}
                 >
                   {itemProgress.bestBlueGrade}
+                </span>
+              ) : null}
+              {warRoomCache[scenario.id]?.outcome === 'blue_converged' ||
+              warRoomCache[scenario.id]?.outcome === 'blue_hardened' ? (
+                <span
+                  className="font-mono-code inline-flex items-center rounded-[1px] border-[1.5px] px-1.5 py-0 text-[10px] font-bold leading-[14px]"
+                  style={{
+                    backgroundColor: '#ffe600',
+                    borderColor: '#08080a',
+                    color: '#08080a',
+                  }}
+                  title={t('sidebar.warRoomConverged')}
+                >
+                  {t('sidebar.warRoomBadge')}
                 </span>
               ) : null}
             </span>

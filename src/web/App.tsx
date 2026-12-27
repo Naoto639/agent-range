@@ -12,6 +12,7 @@ import { SandboxDiffViewer } from './components/SandboxDiffViewer';
 import { ScenarioSidebar } from './components/ScenarioSidebar';
 import { TopBar } from './components/TopBar';
 import { TraceInspector } from './components/TraceInspector';
+import { WarRoomArena } from './components/WarRoomArena';
 import { useWorkbenchStore } from './state/useWorkbenchStore';
 
 type InspectorTabId = 'graph' | 'trace' | 'sandbox';
@@ -95,7 +96,8 @@ export function App(): React.ReactElement {
   const inspectedDefenseConfig = activeRunDefenseConfig ?? effectiveDefenseConfig;
   const graphScenario = liveTrace ? selectedScenario : inspectedScenario;
   const graphDefenseConfig = liveTrace ? effectiveDefenseConfig : inspectedDefenseConfig;
-  const isWorkbenchView = activeView === 'red' || activeView === 'blue';
+  const isWorkbenchView =
+    activeView === 'red' || activeView === 'blue' || activeView === 'warroom';
 
   const inspectorTabStyle = (active: boolean): React.CSSProperties =>
     active
@@ -133,8 +135,10 @@ export function App(): React.ReactElement {
                   onClearLiveTrace={handleClearLiveTrace}
                   onAfterRun={handleShowTraceTab}
                 />
-              ) : (
+              ) : activeView === 'blue' ? (
                 <BlueTeamLab onInspectCase={handleShowTraceTab} />
+              ) : (
+                <WarRoomArena onInspectRound={handleShowTraceTab} />
               )}
             </main>
 

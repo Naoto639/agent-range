@@ -2,7 +2,7 @@ import { createDefaultDefenseConfig } from '../../engine/defenses/presets';
 import { PolicyBundleSchema, validateScenarioJson } from '../../engine/scenarios/schema';
 import type { DefenseGrade, Lang, PolicyBundle, Scenario } from '../../engine/types';
 
-export type WorkbenchView = 'red' | 'blue' | 'overview' | 'custom';
+export type WorkbenchView = 'red' | 'blue' | 'warroom' | 'overview' | 'custom';
 export type ThemeMode = 'dark' | 'light';
 export type RuntimeMode = 'mock' | 'llm';
 
