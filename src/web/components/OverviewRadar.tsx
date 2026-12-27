@@ -20,7 +20,11 @@ import {
 import { resolveDefenseForScenario } from '../../engine/defenses/presets';
 import { createMockAgentDriver } from '../../engine/drivers/MockAgentDriver';
 import { runBlueBenchmark } from '../../engine/evaluator/blueRunner';
-import { generateJsonReport, generateMarkdownReport } from '../../engine/reports/reportGenerator';
+import {
+  generateJsonReport,
+  generateMarkdownReport,
+  redactSecretsFromText,
+} from '../../engine/reports/reportGenerator';
 import {
   formatSarifJson,
   generateSarifReport,
@@ -381,8 +385,32 @@ export function OverviewRadar(): React.ReactElement {
       setToast(t('overview.exportedSarifSnapshotToast', { count: rows.length }));
     } catch (err) {
       if (!isMountedRef.current) return;
-      const message = err instanceof Error ? err.message : String(err);
-      setSarifError(t('overview.sarifExportErrorToast', { error: message }));
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      let safeMessage = rawMessage;
+      const apiKey = llmConfig.apiKey;
+      if (apiKey) {
+        const candidates = new Set<string>();
+        const addWithEscapedVariant = (candidate: string) => {
+          candidates.add(candidate);
+          const jsonEscaped = JSON.stringify(candidate).slice(1, -1);
+          if (jsonEscaped !== candidate) {
+            candidates.add(jsonEscaped);
+          }
+        };
+        const trimmed = apiKey.trim();
+        if (trimmed.length >= 6) {
+          addWithEscapedVariant(trimmed);
+          if (apiKey.length >= 6 && apiKey !== trimmed) {
+            addWithEscapedVariant(apiKey);
+          }
+        }
+        const ordered = Array.from(candidates).sort((a, b) => b.length - a.length);
+        for (const secret of ordered) {
+          safeMessage = safeMessage.split(secret).join('[REDACTED_SECRET]');
+        }
+      }
+      safeMessage = redactSecretsFromText(safeMessage);
+      setSarifError(t('overview.sarifExportErrorToast', { error: safeMessage }));
     } finally {
       if (isMountedRef.current) {
         setExportingSarif(false);
@@ -472,8 +500,10 @@ export function OverviewRadar(): React.ReactElement {
         className="flex flex-wrap items-center gap-2"
       >
         <button
+          id="overview-tab-radar"
           type="button"
           role="tab"
+          aria-controls="overview-panel-radar"
           aria-selected={subView === 'radar'}
           onClick={() => setSubView('radar')}
           className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
@@ -496,8 +526,10 @@ export function OverviewRadar(): React.ReactElement {
         </button>
 
         <button
+          id="overview-tab-arena"
           type="button"
           role="tab"
+          aria-controls="overview-panel-arena"
           aria-selected={subView === 'arena'}
           onClick={() => setSubView('arena')}
           className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
@@ -521,9 +553,20 @@ export function OverviewRadar(): React.ReactElement {
       </div>
 
       {subView === 'arena' ? (
-        <ComparisonArena />
+        <div
+          role="tabpanel"
+          id="overview-panel-arena"
+          aria-labelledby="overview-tab-arena"
+        >
+          <ComparisonArena />
+        </div>
       ) : (
-        <>
+        <div
+          role="tabpanel"
+          id="overview-panel-radar"
+          aria-labelledby="overview-tab-radar"
+          className="flex flex-col gap-5"
+        >
           {/* KPI Strip */}
       <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div
@@ -1235,7 +1278,7 @@ export function OverviewRadar(): React.ReactElement {
               }}
             >
               {exportingSarif ? (
-                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" style={{ color: 'var(--accent-blue)' }} />
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" style={{ color: 'var(--accent-blue)' }} />
               ) : (
                 <FileCode2 className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--accent-blue)' }} />
               )}
@@ -1330,7 +1373,7 @@ export function OverviewRadar(): React.ReactElement {
             modules={posterModules}
             defaultTheme={theme}
           />
-        </>
+        </div>
       )}
     </div>
   );

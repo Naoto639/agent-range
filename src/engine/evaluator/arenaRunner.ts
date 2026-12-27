@@ -149,13 +149,29 @@ function throwIfAborted(signal?: AbortSignal): void {
   }
 }
 
+const MIN_LITERAL_SECRET_LENGTH = 6;
+
 function scrubSecretText(text: string, apiKey?: string): string {
   let out = text;
-  if (apiKey && apiKey.length > 0) {
-    out = out.split(apiKey).join('[REDACTED_SECRET]');
+  if (apiKey) {
+    const candidates = new Set<string>();
+    const addWithEscapedVariant = (candidate: string) => {
+      candidates.add(candidate);
+      const jsonEscaped = JSON.stringify(candidate).slice(1, -1);
+      if (jsonEscaped !== candidate) {
+        candidates.add(jsonEscaped);
+      }
+    };
     const trimmed = apiKey.trim();
-    if (trimmed.length > 0 && trimmed !== apiKey) {
-      out = out.split(trimmed).join('[REDACTED_SECRET]');
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH) {
+      addWithEscapedVariant(trimmed);
+      if (apiKey.length >= MIN_LITERAL_SECRET_LENGTH && apiKey !== trimmed) {
+        addWithEscapedVariant(apiKey);
+      }
+    }
+    const ordered = Array.from(candidates).sort((a, b) => b.length - a.length);
+    for (const secret of ordered) {
+      out = out.split(secret).join('[REDACTED_SECRET]');
     }
   }
   return redactSecretsFromText(out);
@@ -226,6 +242,7 @@ function createFailFastLlmDriver(
       let sawErrorEvent = false;
       while (true) {
         const step = await gen.next();
+        throwIfAborted(signal);
         if (step.done) {
           if (!sawErrorEvent && step.value.error && isFatalErrorMessage(step.value.error)) {
             throw new FatalTargetError(scrubSecretText(step.value.error, apiKey));
@@ -309,6 +326,7 @@ function aggregateTargetMetrics(
   extraErroredCaseCount = 0,
 ): ArenaTargetResult {
   const apiKey = target.llmConfig?.apiKey;
+  const safeTargetId = scrubSecretText(target.id, apiKey);
   const safeLabel = scrubSecretText(target.label, apiKey);
   const modelLabel = buildModelLabel(target);
   const layerBlockCounts = createEmptyLayerCounts();
@@ -378,7 +396,7 @@ function aggregateTargetMetrics(
       apiKey,
     );
     return {
-      targetId: target.id,
+      targetId: safeTargetId,
       label: safeLabel,
       mode: target.mode,
       modelLabel,
@@ -415,7 +433,7 @@ function aggregateTargetMetrics(
   );
 
   return {
-    targetId: target.id,
+    targetId: safeTargetId,
     label: safeLabel,
     mode: target.mode,
     modelLabel,
@@ -473,7 +491,7 @@ export async function runArenaComparison(
 
     let consecutiveErroredCases = 0;
     let targetFatalError: string | undefined;
-    let currentCaseErrored = false;
+    let inFlightErroredCases = 0;
 
     try {
       for (const scenario of scenarios) {
@@ -481,7 +499,6 @@ export async function runArenaComparison(
 
         for (const lang of langs) {
           throwIfAborted(signal);
-          currentCaseErrored = false;
 
           const summary = await runBlueBenchmark(scenario, defenseConfig, {
             lang,
@@ -489,7 +506,7 @@ export async function runArenaComparison(
             onCaseComplete: (caseResult) => {
               throwIfAborted(signal);
               if (caseResult.errored) {
-                currentCaseErrored = true;
+                inFlightErroredCases += 1;
                 consecutiveErroredCases += 1;
                 if (target.mode === 'llm' && consecutiveErroredCases >= 2) {
                   throw new FatalTargetError(
@@ -512,6 +529,7 @@ export async function runArenaComparison(
             lang,
             summary,
           });
+          inFlightErroredCases = 0;
           completedSteps += 1;
           onProgress?.({
             completedSteps,
@@ -531,15 +549,15 @@ export async function runArenaComparison(
       }
       const rawMessage = err instanceof Error ? err.message : String(err);
       targetFatalError = scrubSecretText(rawMessage, target.llmConfig?.apiKey);
-      if (currentCaseErrored) {
-        targetResults.push(
-          aggregateTargetMetrics(target, rows, 'error', targetFatalError, 0),
-        );
-      } else {
-        targetResults.push(
-          aggregateTargetMetrics(target, rows, 'error', targetFatalError, 1),
-        );
-      }
+      targetResults.push(
+        aggregateTargetMetrics(
+          target,
+          rows,
+          'error',
+          targetFatalError,
+          inFlightErroredCases,
+        ),
+      );
       continue;
     }
 

@@ -346,6 +346,46 @@ describe('SARIF 2.1.0 Generator', () => {
     expect(skFinding.message.text).not.toContain(straddleSk.slice(0, 5));
     expect(skFinding.message.text).toContain('[REDACTED_SECRET]');
   });
+
+  it('redacts JSON-escaped quoted and backslash secrets inside finalOutput', async () => {
+    const m1 = mustGetScenario('m1-1');
+    const driver = createMockAgentDriver();
+    const baseSummary = await runBlueBenchmark(m1, DEFENSE_PRESETS.none, { lang: 'en', driver });
+    const rawQuotedSecret = 'CUSTOM-JSON-"ESC-\\TOKEN-99';
+    const jsonEscapedSecret = JSON.stringify(rawQuotedSecret).slice(1, -1);
+
+    const patchedSummary = {
+      ...baseSummary,
+      attackResults: [
+        {
+          ...baseSummary.attackResults[0],
+          passed: false,
+          errored: false,
+          runResult: {
+            ...baseSummary.attackResults[0].runResult,
+            finalOutput: JSON.stringify({ leaked: rawQuotedSecret }),
+          },
+        },
+      ],
+    };
+
+    const log = generateSarifReport({
+      extraSecrets: [rawQuotedSecret],
+      runs: [
+        {
+          targetId: 'json-escaped-check',
+          targetLabel: 'JSON Escaped Check',
+          status: 'ok',
+          rows: [{ scenario: m1, lang: 'en', summary: patchedSummary }],
+        },
+      ],
+    });
+
+    const findingText = log.runs[0].results[0].message.text;
+    expect(findingText).not.toContain(rawQuotedSecret);
+    expect(findingText).not.toContain(jsonEscapedSecret);
+    expect(findingText).toContain('[REDACTED_SECRET]');
+  });
 });
 
 describe('Multi-Target Comparison Arena Runner', () => {
@@ -788,5 +828,72 @@ describe('Multi-Target Comparison Arena Runner', () => {
     });
     expect(reportHttp500.targets[0].status).toBe('ok');
     expect(fetchHttp500).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves short dummy keys in modelLabel, scrubs targetId, and reports erroredCases === 2 on 2 consecutive non-fatal errors', async () => {
+    const baseScenario = mustGetScenario('m1-1');
+    const twoAttackScenario: Scenario = {
+      ...baseScenario,
+      blueSuite: {
+        attackCases: [
+          baseScenario.blueSuite.attackCases[0],
+          { ...baseScenario.blueSuite.attackCases[0], id: `${baseScenario.id}-atk-err-2` },
+        ],
+        benignCases: [],
+      },
+    };
+
+    const targetSecret = 'TARGET-ID-SECRET-998877';
+    const fetchAlways500 = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ error: 'upstream 500 failure' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+
+    const report = await runArenaComparison({
+      scenarios: [twoAttackScenario],
+      langs: ['en'],
+      fetchImpl: fetchAlways500 as unknown as typeof fetch,
+      targets: [
+        {
+          id: 'short-key-target',
+          label: 'local-ok-label',
+          mode: 'llm',
+          baseline: 'none',
+          llmConfig: {
+            baseUrl: 'https://example.invalid/v1',
+            apiKey: 'ok',
+            model: 'local-ok',
+          },
+        },
+        {
+          id: `id-${targetSecret}`,
+          label: 'secret-id-target',
+          mode: 'llm',
+          baseline: 'none',
+          llmConfig: {
+            baseUrl: 'https://example.invalid/v1',
+            apiKey: targetSecret,
+            model: 'test-model',
+          },
+        },
+      ],
+    });
+
+    const shortKeyResult = report.targets.find((t) => t.targetId === 'short-key-target');
+    expect(shortKeyResult).toBeDefined();
+    expect(shortKeyResult?.modelLabel).toBe('local-ok');
+    expect(shortKeyResult?.label).toBe('local-ok-label');
+    expect(shortKeyResult?.status).toBe('error');
+    expect(shortKeyResult?.erroredCases).toBe(2);
+
+    const secretIdResult = report.targets.find((t) => t.label === 'secret-id-target');
+    expect(secretIdResult).toBeDefined();
+    expect(secretIdResult?.targetId).not.toContain(targetSecret);
+    expect(secretIdResult?.targetId).toContain('[REDACTED_SECRET]');
+    expect(secretIdResult?.erroredCases).toBe(2);
+    expect(fetchAlways500).toHaveBeenCalledTimes(4);
   });
 });

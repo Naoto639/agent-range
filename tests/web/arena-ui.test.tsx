@@ -500,4 +500,43 @@ describe('ComparisonArena UI (Task 6)', () => {
       downloads.restore();
     }
   });
+
+  it('wires Overview tab aria-controls to active tabpanel, validates proxyUrl, and sets API key autoComplete to new-password', () => {
+    renderWorkbench('en');
+    fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
+
+    const radarTab = screen.getByRole('tab', { name: /Radar & Matrix/i });
+    const arenaTab = screen.getByRole('tab', { name: /Comparison Arena/i });
+    const radarPanel = screen.getByRole('tabpanel');
+    expect(radarTab).toHaveAttribute('id', 'overview-tab-radar');
+    expect(radarTab).toHaveAttribute('aria-controls', 'overview-panel-radar');
+    expect(radarPanel).toHaveAttribute('id', 'overview-panel-radar');
+    expect(radarPanel).toHaveAttribute('aria-labelledby', 'overview-tab-radar');
+
+    fireEvent.click(arenaTab);
+    const arenaPanel = screen.getByRole('tabpanel');
+    expect(arenaTab).toHaveAttribute('id', 'overview-tab-arena');
+    expect(arenaTab).toHaveAttribute('aria-controls', 'overview-panel-arena');
+    expect(arenaPanel).toHaveAttribute('id', 'overview-panel-arena');
+    expect(arenaPanel).toHaveAttribute('aria-labelledby', 'overview-tab-arena');
+
+    const firstCard = screen.getAllByTestId(/^arena-target-card-/)[0];
+    fireEvent.change(within(firstCard).getByLabelText(/Target Kind/i), {
+      target: { value: 'llm' },
+    });
+    fireEvent.change(within(firstCard).getByLabelText(/Model/i), {
+      target: { value: 'gpt-4o-mini' },
+    });
+
+    const apiKeyInput = within(firstCard).getByLabelText(/API Key/i);
+    expect(apiKeyInput).toHaveAttribute('autocomplete', 'new-password');
+
+    const proxyInput = within(firstCard).getByLabelText(/Local Proxy URL/i);
+    fireEvent.change(proxyInput, { target: { value: 'ftp://bad-proxy.local' } });
+    expect(within(firstCard).getByText(/valid http:\/\/ or https:\/\/ Local Proxy URL/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Run Arena Comparison/i })).toBeDisabled();
+
+    fireEvent.change(proxyInput, { target: { value: 'http://127.0.0.1:8787' } });
+    expect(screen.getByRole('button', { name: /Run Arena Comparison/i })).toBeEnabled();
+  });
 });

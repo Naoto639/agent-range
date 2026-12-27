@@ -462,6 +462,7 @@ export const ZH_MESSAGES = {
   'arena.apiKeyField': 'API Key（仅内存）',
   'arena.proxyUrlField': '本地代理 URL（可选）',
   'arena.errorInvalidBaseUrl': '请输入合法的 http:// 或 https:// 接口地址。',
+  'arena.errorInvalidProxyUrl': '请输入合法的 http:// 或 https:// 本地代理地址，或留空。',
   'arena.errorMissingModel': '请填写真实大模型名称。',
   'arena.errorFileRead': '读取策略 JSON 文件失败。',
   'arena.scopeModuleLabel': '评测范围',

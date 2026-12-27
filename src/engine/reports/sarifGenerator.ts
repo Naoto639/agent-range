@@ -145,13 +145,20 @@ function fnv1a64Hex(input: string): string {
 function normalizeSecrets(values: readonly string[] | undefined): string[] {
   if (!values || values.length === 0) return [];
   const unique = new Set<string>();
+  const addWithEscapedVariant = (candidate: string) => {
+    unique.add(candidate);
+    const jsonEscaped = JSON.stringify(candidate).slice(1, -1);
+    if (jsonEscaped !== candidate) {
+      unique.add(jsonEscaped);
+    }
+  };
   for (const raw of values) {
     if (typeof raw !== 'string') continue;
     const trimmed = raw.trim();
     if (trimmed.length >= 6) {
-      unique.add(trimmed);
+      addWithEscapedVariant(trimmed);
       if (raw.length >= 6 && raw !== trimmed) {
-        unique.add(raw);
+        addWithEscapedVariant(raw);
       }
     }
   }

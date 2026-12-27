@@ -464,6 +464,7 @@ export const EN_MESSAGES: Record<I18nKey, string> = {
   'arena.apiKeyField': 'API Key (Memory Only)',
   'arena.proxyUrlField': 'Local Proxy URL (Optional)',
   'arena.errorInvalidBaseUrl': 'Enter a valid http:// or https:// Base URL.',
+  'arena.errorInvalidProxyUrl': 'Enter a valid http:// or https:// Local Proxy URL, or leave it blank.',
   'arena.errorMissingModel': 'Enter a model name for this Real LLM target.',
   'arena.errorFileRead': 'Failed to read the selected policy JSON file.',
   'arena.scopeModuleLabel': 'Module Scope',

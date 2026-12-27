@@ -336,6 +336,8 @@ export function ComparisonArena(): React.ReactElement {
       } else if (target.kind === 'llm') {
         if (!isValidHttpUrl(target.baseUrl)) {
           map[target.id] = { ok: false, error: t('arena.errorInvalidBaseUrl') };
+        } else if (target.proxyUrl.trim().length > 0 && !isValidHttpUrl(target.proxyUrl)) {
+          map[target.id] = { ok: false, error: t('arena.errorInvalidProxyUrl') };
         } else if (target.model.trim().length === 0) {
           map[target.id] = { ok: false, error: t('arena.errorMissingModel') };
         } else {
@@ -994,7 +996,7 @@ export function ComparisonArena(): React.ReactElement {
                       type="password"
                       value={target.apiKey}
                       disabled={isRunning}
-                      autoComplete="off"
+                      autoComplete="new-password"
                       spellCheck={false}
                       placeholder="sk-..."
                       onChange={(event) =>

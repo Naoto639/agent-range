@@ -164,14 +164,21 @@ function normalizeSecretList(secrets?: string | readonly string[]): string[] {
   if (!secrets) return [];
   const rawList = typeof secrets === 'string' ? [secrets] : secrets;
   const unique = new Set<string>();
+  const addWithEscapedVariant = (candidate: string) => {
+    unique.add(candidate);
+    const jsonEscaped = JSON.stringify(candidate).slice(1, -1);
+    if (jsonEscaped !== candidate) {
+      unique.add(jsonEscaped);
+    }
+  };
   for (const raw of rawList) {
     if (typeof raw !== 'string') continue;
     const trimmed = raw.trim();
-    if (raw.length >= MIN_LITERAL_SECRET_LENGTH) {
-      unique.add(raw);
-    }
-    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH && trimmed !== raw) {
-      unique.add(trimmed);
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH) {
+      addWithEscapedVariant(trimmed);
+      if (raw.length >= MIN_LITERAL_SECRET_LENGTH && raw !== trimmed) {
+        addWithEscapedVariant(raw);
+      }
     }
   }
   return Array.from(unique).sort((a, b) => b.length - a.length);
