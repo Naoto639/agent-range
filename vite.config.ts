@@ -29,6 +29,20 @@ export default defineConfig({
           ) {
             return 'scenarios';
           }
+          if (
+            id.includes('/src/engine/reports/') ||
+            id.includes('\\src\\engine\\reports\\') ||
+            id.includes('/src/engine/evaluator/') ||
+            id.includes('\\src\\engine\\evaluator\\')
+          ) {
+            return 'engine-reports';
+          }
+          if (
+            id.includes('/src/engine/') ||
+            id.includes('\\src\\engine\\')
+          ) {
+            return 'engine';
+          }
           return undefined;
         },
       },

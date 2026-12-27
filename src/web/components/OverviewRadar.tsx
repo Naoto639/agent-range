@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BarChart3,
   CheckCircle2,
   Download,
   Eye,
@@ -30,6 +31,7 @@ import type { DefenseGrade, ModuleId, Scenario } from '../../engine/types';
 import { useI18n } from '../i18n/I18nContext';
 import { useWorkbenchStore } from '../state/useWorkbenchStore';
 import type { PosterModuleMetric } from '../utils/posterGenerator';
+import { ComparisonArena } from './ComparisonArena';
 import { MasteryPosterModal } from './MasteryPosterModal';
 
 const RADAR_SIZE_W = 560;
@@ -131,6 +133,7 @@ export function OverviewRadar(): React.ReactElement {
   } = useWorkbenchStore();
 
   const isMountedRef = useRef(true);
+  const [subView, setSubView] = useState<'radar' | 'arena'>('radar');
   const [previewMode, setPreviewMode] = useState<'none' | 'markdown' | 'json'>('none');
   const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [exportingSarif, setExportingSarif] = useState(false);
@@ -446,7 +449,7 @@ export function OverviewRadar(): React.ReactElement {
           </p>
         </div>
 
-        {toast && (
+        {toast && subView === 'radar' && (
           <div
             role="status"
             className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
@@ -462,7 +465,66 @@ export function OverviewRadar(): React.ReactElement {
         )}
       </section>
 
-      {/* KPI Strip */}
+      {/* Sub-view Segmented Toggle */}
+      <div
+        role="tablist"
+        aria-label={t('overview.subTabAriaLabel')}
+        className="flex flex-wrap items-center gap-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'radar'}
+          onClick={() => setSubView('radar')}
+          className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+          style={
+            subView === 'radar'
+              ? {
+                  backgroundColor: 'var(--pk-faction-strong)',
+                  borderColor: 'var(--border-strong)',
+                  color: '#ffffff',
+                }
+              : {
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-secondary)',
+                }
+          }
+        >
+          <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+          <span>{t('overview.subTabRadar')}</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'arena'}
+          onClick={() => setSubView('arena')}
+          className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+          style={
+            subView === 'arena'
+              ? {
+                  backgroundColor: 'var(--accent-blue-strong)',
+                  borderColor: 'var(--border-strong)',
+                  color: '#ffffff',
+                }
+              : {
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-secondary)',
+                }
+          }
+        >
+          <Trophy className="h-3.5 w-3.5 shrink-0" />
+          <span>{t('overview.subTabArena')}</span>
+        </button>
+      </div>
+
+      {subView === 'arena' ? (
+        <ComparisonArena />
+      ) : (
+        <>
+          {/* KPI Strip */}
       <section className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div
           data-testid="overview-kpi-red"
@@ -1261,13 +1323,15 @@ export function OverviewRadar(): React.ReactElement {
         )}
       </section>
 
-      <MasteryPosterModal
-        open={posterModalOpen}
-        onClose={() => setPosterModalOpen(false)}
-        summary={posterSummary}
-        modules={posterModules}
-        defaultTheme={theme}
-      />
+          <MasteryPosterModal
+            open={posterModalOpen}
+            onClose={() => setPosterModalOpen(false)}
+            summary={posterSummary}
+            modules={posterModules}
+            defaultTheme={theme}
+          />
+        </>
+      )}
     </div>
   );
 }

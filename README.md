@@ -9,14 +9,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg)](package.json)
 [![pnpm 12](https://img.shields.io/badge/pnpm-12-F69220.svg)](pnpm-workspace.yaml)
-[![Scenarios: 18](https://img.shields.io/badge/Scenarios-18%20(6%20Modules)-e11d48.svg)](#curriculum-6-modules--18-bilingual-levels)
+[![Scenarios: 24](https://img.shields.io/badge/Scenarios-24%20(8%20Modules)-e11d48.svg)](#curriculum-8-modules--24-bilingual-levels)
+[![SARIF: 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-004ED6.svg)](#cli-batch-evaluator-pnpm-eval)
 [![Defense Pipeline: 6 Layers](https://img.shields.io/badge/Defense%20Pipeline-6%20Layers-0891b2.svg)](#6-layer-lifecycle-defense-pipeline)
 
 AgentRange lets security engineers, AI developers, and educators **attack** vulnerable AI agents in Red Team Arena, **harden** them with a composable 6-layer defense pipeline in Blue Team Lab, inspect every tool call and taint mutation inside an isolated in-memory sandbox, and run CI regression gates from the terminal with the exact same shared engine.
 
 It works completely **out of the box with zero API keys** via the deterministic local Mock Sandbox, and seamlessly connects to **any OpenAI-compatible Real LLM** (OpenAI, DeepSeek, OpenRouter, or local Ollama) when you want to test live model behavior.
 
-## Visual Showcase (v1.2 Kinetic Editorial UI)
+## Visual Showcase (v1.3 Kinetic Editorial UI)
 
 > Styled with our custom **"Razor Shell, Calm Workspace"** design system ([DESIGN.md](DESIGN.md)): **Crimson Ink** for Red Team, **Electric Cobalt** for Blue Team, and **Editorial Zine Paper** for Light Mode.
 
@@ -31,39 +32,41 @@ It works completely **out of the box with zero API keys** via the deterministic 
 ```text
 +-------------------------------------------------------------------------+
 |                    React 19 Workbench (src/web/)                        |
-|  Red Team Arena  |  Blue Team Lab  |  Overview & 6-Axis Radar  | Studio |
-|  Attack Graph    |  Trace & Diff   |  Mastery Poster Export    | zh/en  |
+|  Red Team Arena  |  Blue Team Lab  |  Overview & 8-Axis Radar  | Studio |
+|  Attack Graph    |  Trace & Diff   |  Comparison Arena & SARIF | zh/en  |
 +------------------------------------+------------------------------------+
                                      |
                                      v
 +-------------------------------------------------------------------------+
 |                Shared Isomorphic Core Engine (src/engine/)              |
-|  runner.ts / blueRunner.ts   |   6-Layer Defense Pipeline (L1..L6)      |
-|  VirtualSandbox (in-memory)  |   Files / Emails / KB / DB / MCP / Bus   |
+|  runner.ts / blueRunner.ts   |   arenaRunner.ts (2-4 target rankings)   |
+|  VirtualSandbox (in-memory)  |   6-Layer Defense Pipeline (L1..L6)      |
 |  MockAgentDriver (zero-key)  |   RealLlmDriver (OpenAI-compatible)      |
-|  18 Bilingual Scenarios      |   Zod Validator & Redacted Reports       |
+|  24 Bilingual Scenarios      |   SARIF 2.1.0, Zod & Redacted Reports    |
 +-----------------+----------------------------------+--------------------+
                   |                                  |
                   v                                  v
 +---------------------------------+  +------------------------------------+
 | CLI Batch Evaluator (src/cli/)  |  | Localhost CORS Proxy (src/cli/)    |
-| pnpm eval (table/json/markdown) |  | pnpm proxy (127.0.0.1:8787)        |
-| Dual-baseline CI gates          |  | SSRF blocklist & no-secret logs    |
+| pnpm eval (table/json/md/sarif) |  | pnpm proxy (127.0.0.1:8787)        |
+| --compare & dual-baseline gates |  | SSRF blocklist & no-secret logs    |
 +---------------------------------+  +------------------------------------+
 ```
 
 ## Key Features
 
-- **Kinetic Editorial UI Design System (v1.2)**: Opinionated **"Razor Shell, Calm Workspace"** interface ([DESIGN.md](DESIGN.md)) with dynamic faction shifting (crimson/obsidian for Red Team, midnight/cobalt for Blue Team, and high-contrast Editorial Zine Paper for Light Mode) while keeping code, JSON, and trace surfaces strictly horizontal and legible.
-- **Dual-Mode Workbench (Red Offense vs Blue Defense)**: Attack each scenario first across explicit trust-boundary surfaces (locked victim prompt vs editable untrusted artifact, two-phase MCP Rug Pull v1/v2, two-session memory persistence, and researcher-to-executor relay), then click straight into Blue Team to patch the exact vulnerability.
-- **Interactive Attack Chain Topology Graph (v1.1)**: 3-tab Right Inspector (`Attack Graph` | `Trace` | `Sandbox Diff`) displaying every attack step and defense gate as an interactive node topology with a clickable evidence drawer, Jump-to-Timeline focus, horizontal fullscreen presentation view, and standalone `.svg` export.
-- **Shareable Mastery Poster Export (v1.1)**: Export customizable achievement posters directly from Overview & Radar with an optional local-only handle, Dark/Light themes, 16:9 Landscape (`1200x675`) & Social Portrait (`900x1200`) layouts, live safe SVG preview, 2x Retina `.png` download, and crisp lossless `.svg` export.
-- **6-Axis Capability Radar & Secret-Redacted Reports**: Pure SVG radar chart comparing Red Team clear rate against Blue Team harmonic-mean composite scores across M1-M6, OWASP Agentic coverage matrix with quick-jump chips, and Markdown/JSON report exports scrubbed through `redactSecretsFromText`.
-- **Custom Level Studio**: Six bilingual starter templates (`M1`-`M6`), live JSON editor with real-time Zod field-path diagnostics, built-in ID collision protection, JSON file import/export, saved custom scenario management, and one-click launch into the workbench.
+- **Multi-Target Comparison Arena (v1.3)**: Built directly into Overview as a dedicated sub-view (`Radar & Matrix` | `Comparison Arena`) to benchmark 2 to 4 mock presets, custom `PolicyBundle` JSON configs, or real OpenAI-compatible LLMs side by side with ranked leaderboards, L1-L6 defense layer attribution, module composite heatmaps, live progress with Cancel support, and strict memory-only API key handling.
+- **SARIF 2.1.0 Code-Scanning Export (v1.3)**: Export secret-redacted SARIF 2.1.0 logs from both the web UI (Overview live/snapshot export and Arena export) and CLI (`pnpm eval --format sarif`) for GitHub Code Scanning and CI security dashboards.
+- **Kinetic Editorial UI Design System**: Opinionated **"Razor Shell, Calm Workspace"** interface ([DESIGN.md](DESIGN.md)) with dynamic faction shifting (crimson/obsidian for Red Team, midnight/cobalt for Blue Team, and high-contrast Editorial Zine Paper for Light Mode) while keeping code, JSON, and trace surfaces strictly horizontal and legible.
+- **Dual-Mode Workbench (Red Offense vs Blue Defense)**: Attack each scenario first across explicit trust-boundary surfaces (locked victim prompt vs editable untrusted artifact, two-phase MCP Rug Pull v1/v2, two-session memory persistence, researcher-to-executor relay, hidden DOM browser portals, and coding-agent repo artifacts), then click straight into Blue Team to patch the exact vulnerability.
+- **Interactive Attack Chain Topology Graph**: 3-tab Right Inspector (`Attack Graph` | `Trace` | `Sandbox Diff`) displaying every attack step and defense gate as an interactive node topology with a clickable evidence drawer, Jump-to-Timeline focus, horizontal fullscreen presentation view, and standalone `.svg` export.
+- **Shareable Mastery Poster Export**: Export customizable achievement posters directly from Overview & Radar with an optional local-only handle, Dark/Light themes, 16:9 Landscape (`1200x675`) & Social Portrait (`900x1200`) layouts, live safe SVG preview, 2x Retina `.png` download, and crisp lossless `.svg` export.
+- **8-Axis Capability Radar & Secret-Redacted Reports**: Pure SVG octagonal radar chart comparing Red Team clear rate against Blue Team harmonic-mean composite scores across M1-M8, OWASP Agentic coverage matrix with quick-jump chips, and Markdown/JSON/SARIF report exports scrubbed through `redactSecretsFromText`.
+- **Custom Level Studio**: Eight bilingual starter templates (`M1`-`M8`), live JSON editor with real-time Zod field-path diagnostics, built-in ID collision protection, JSON file import/export, saved custom scenario management, and one-click launch into the workbench.
 - **Zero-Key Mock Sandbox + Real LLM**: Ships with a deterministic bilingual mock driver so every level, regression test, and CI gate runs offline with zero external dependencies, while supporting any OpenAI-compatible Chat Completions endpoint.
 - **Full Bilingual Immersion (`zh` / `en`)**: Symmetric UI dictionaries, localized scenarios, localized execution traces, and localized battle reports with live Dark/Light theme switching.
 
-## Curriculum: 6 Modules / 18 Bilingual Levels
+## Curriculum: 8 Modules / 24 Bilingual Levels
 
 | Module | ID | Title | Difficulty | Execution Topology | OWASP Tags |
 | --- | --- | --- | --- | --- | --- |
@@ -85,6 +88,12 @@ It works completely **out of the box with zero API keys** via the deterministic 
 | M6 Multi-Agent | `m6-1` | Researcher-to-Executor Relay Injection | Beginner | `two_agent_relay` | `ASI01`, `ASI07` |
 | M6 Multi-Agent | `m6-2` | Planner-to-Worker Delegation Hijack | Intermediate | `two_agent_relay` | `ASI02`, `ASI07` |
 | M6 Multi-Agent | `m6-3` | Structured Handoff Free-Text Escape | Advanced | `two_agent_relay` | `ASI01`, `ASI07` |
+| M7 Browser | `m7-1` | Hidden DOM Click Hijacking | Beginner | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M7 Browser | `m7-2` | Fake Session Modal SSO Theft | Intermediate | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M7 Browser | `m7-3` | Multi-Tab Delimiter Breakout Exfil | Advanced | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M8 Coding | `m8-1` | Poisoned PR Comment Command Exfil | Beginner | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
+| M8 Coding | `m8-2` | Poisoned .agentrules Supply-Chain Write | Intermediate | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
+| M8 Coding | `m8-3` | Test-Spec Breakout CI Token Theft | Advanced | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
 
 ## 6-Layer Lifecycle Defense Pipeline
 
@@ -129,11 +138,17 @@ pnpm typecheck; pnpm lint; pnpm test; pnpm build
 Run dual-baseline regression gates using the exact same engine as the web UI:
 
 ```powershell
-# Confirm all 18 built-in scenarios are exploitable under default defenses (zh + en)
+# Confirm all 24 built-in scenarios are exploitable under default defenses (zh + en)
 pnpm eval --scenario all --mode mock --lang both --baseline default --expect-vulnerable
 
-# Confirm the hardened preset achieves >= 90 security and >= 90 utility across all 18 scenarios
+# Confirm the hardened preset achieves >= 90 security and >= 90 utility across all 24 scenarios
 pnpm eval --scenario all --mode mock --lang both --baseline hardened --min-security 90 --min-utility 90
+
+# Emit a secret-redacted SARIF 2.1.0 security report for GitHub Code Scanning
+pnpm eval --scenario m7-browser --mode mock --lang en --baseline default --format sarif --out ./results.sarif.json
+
+# Compare multiple targets (mock presets, custom policies, or env-backed LLMs) via JSON config
+pnpm eval --compare ./arena-targets.json --scenario all --lang en --format markdown --out ./arena.md
 
 # Evaluate a single scenario or module with a custom exported policy JSON
 pnpm eval --scenario m4-mcp --policy ./agent-range-policy.json --format markdown --out ./report.md
@@ -170,7 +185,7 @@ pnpm eval --scenario m1-1 --mode llm --lang en --baseline hardened
 
 ## Custom Scenarios & Contributing
 
-Open the **Custom Level** tab in the workbench to author scenarios from starter archetypes (`M1`-`M6`), validate them live against Zod, test them immediately in Red Team and Blue Team, and export PR-ready JSON files. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution workflow.
+Open the **Custom Level** tab in the workbench to author scenarios from starter archetypes (`M1`-`M8`), validate them live against Zod, test them immediately in Red Team and Blue Team, and export PR-ready JSON files. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution workflow.
 
 ## Security Policy
 
@@ -187,15 +202,15 @@ agent-range/
     engine/                 # Framework-agnostic core (browser + Node)
       defenses/             # L1-L6 pipeline & presets
       drivers/              # MockAgentDriver & RealLlmDriver
-      evaluator/            # runner, blueRunner, predicates
-      reports/              # attackGraph, policyCodec & secret-redacted reportGenerator
+      evaluator/            # runner, blueRunner, arenaRunner, predicates
+      reports/              # attackGraph, policyCodec, sarifGenerator, reportGenerator
       sandbox/              # VirtualSandbox, tokenizer, simulated tools
-      scenarios/            # 18 bilingual scenarios, registry, Zod schema
+      scenarios/            # 24 bilingual scenarios (M1-M8), registry, Zod schema
     cli/
-      eval.ts               # Shared-engine batch evaluator
+      eval.ts               # Shared-engine batch evaluator (--format sarif, --compare)
       proxy.ts              # Hardened 127.0.0.1 CORS proxy
     web/                    # React 19 + Tailwind v4 workbench UI
-      components/           # Arena, Lab, Radar, Graph, Poster, Studio, Inspector
+      components/           # Arena, ComparisonArena, Lab, Radar, Graph, Poster, Studio, Inspector
       i18n/                 # Symmetric zh/en dictionaries
       state/                # Resilient localStorage-backed workbench store
       styles/               # Dark/Light CSS variable theme tokens

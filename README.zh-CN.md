@@ -9,14 +9,15 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js 24](https://img.shields.io/badge/Node.js-24-339933.svg)](package.json)
 [![pnpm 12](https://img.shields.io/badge/pnpm-12-F69220.svg)](pnpm-workspace.yaml)
-[![Scenarios: 18](https://img.shields.io/badge/Scenarios-18%20(6%20Modules)-e11d48.svg)](#课程矩阵6-大模块--18-道双语关卡)
+[![Scenarios: 24](https://img.shields.io/badge/Scenarios-24%20(8%20Modules)-e11d48.svg)](#课程矩阵8-大模块--24-道双语关卡)
+[![SARIF: 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-004ED6.svg)](#cli-批量评测pnpm-eval)
 [![Defense Pipeline: 6 Layers](https://img.shields.io/badge/Defense%20Pipeline-6%20Layers-0891b2.svg)](#六层生命周期纵深防御流水线)
 
 AgentRange 帮助安全工程师、AI 应用开发者与教学人员在红队攻击视图中**亲手复现智能体漏洞**，在蓝队防御视图中**编排六层纵深防御策略**，在纯内存隔离的虚拟沙箱中实时检视工具调用与污点传播，并使用同一套共享引擎在终端或 CI 中执行双基线回归评测。
 
-默认运行在**本地确定性模拟沙箱（Mock Sandbox）**中，无需任何 API Key 即可开箱体验全部 18 道关卡；同时支持无缝接入任意 **OpenAI 兼容真实大模型接口**（OpenAI、DeepSeek、OpenRouter 或本地 Ollama）。
+默认运行在**本地确定性模拟沙箱（Mock Sandbox）**中，无需任何 API Key 即可开箱体验全部 24 道关卡；同时支持无缝接入任意 **OpenAI 兼容真实大模型接口**（OpenAI、DeepSeek、OpenRouter 或本地 Ollama）。
 
-## 实机界面预览（v1.2 锋芒平面视觉体系）
+## 实机界面预览（v1.3 锋芒平面视觉体系）
 
 > 采用原创 **“锋芒外壳 / 冷静工作面”** 设计体系（[DESIGN.md](DESIGN.md)）：红队自动切换**绯红墨黑**高对比视觉，蓝队切换**电光钴蓝**战术视觉，浅色模式采用高对比**纸面拼贴风**。
 
@@ -31,39 +32,41 @@ AgentRange 帮助安全工程师、AI 应用开发者与教学人员在红队攻
 ```text
 +-------------------------------------------------------------------------+
 |                    React 19 攻防工作台 (src/web/)                        |
-|  红队攻击视图    |  蓝队防御实验室  |  总览与六维能力雷达    | 自定义工坊 |
-|  攻击链拓扑图    |  轨迹与差异检视  |  战绩海报导出          | 中英双语   |
+|  红队攻击视图    |  蓝队防御实验室  |  总览与八维能力雷达    | 自定义工坊 |
+|  攻击链拓扑图    |  轨迹与差异检视  |  横向对比榜与 SARIF    | 中英双语   |
 +------------------------------------+------------------------------------+
                                      |
                                      v
 +-------------------------------------------------------------------------+
 |                 同构共享核心引擎 (src/engine/)                           |
-|  runner.ts / blueRunner.ts   |   六层纵深防御流水线 (L1..L6)             |
-|  VirtualSandbox (纯内存隔离) |   Files / Emails / KB / DB / MCP / Bus    |
+|  runner.ts / blueRunner.ts   |   arenaRunner.ts（2-4 目标横向对比榜）   |
+|  VirtualSandbox (纯内存隔离) |   六层纵深防御流水线 (L1..L6)             |
 |  MockAgentDriver (免 Key)    |   RealLlmDriver (OpenAI 兼容接口)         |
-|  18 道双语内置关卡           |   Zod Schema 校验与密钥脱敏报告生成       |
+|  24 道双语内置关卡           |   SARIF 2.1.0、Zod 校验与脱敏报告生成     |
 +-----------------+----------------------------------+--------------------+
                   |                                  |
                   v                                  v
 +---------------------------------+  +------------------------------------+
 | CLI 批量评测器 (src/cli/)       |  | 本地回环 CORS 代理 (src/cli/)      |
-| pnpm eval (table/json/markdown) |  | pnpm proxy (127.0.0.1:8787)        |
-| 双基线 CI 门禁校验              |  | SSRF 黑名单与零密钥日志            |
+| pnpm eval (table/json/md/sarif) |  | pnpm proxy (127.0.0.1:8787)        |
+| --compare 与双基线 CI 门禁校验  |  | SSRF 黑名单与零密钥日志            |
 +---------------------------------+  +------------------------------------+
 ```
 
 ## 核心特性
 
-- **锋芒平面视觉体系（v1.2）**：原创 **“锋芒外壳 / 冷静工作面”** 设计规范（[DESIGN.md](DESIGN.md)），随红队（绯红墨黑）与蓝队（电光钴蓝）动态变身，浅色模式采用高对比纸面拼贴风；外框与印章拉满斜切张力，代码/JSON/轨迹编辑阅读区严格保持水平清晰。
-- **红蓝双模式闭环演练**：先在红队视图中体验明确的信任边界（锁定受害者提示词 vs 可编辑不可信攻击面、两阶段 MCP Rug Pull、两轮跨会话记忆投毒与双智能体移交），攻破后可一键切换至蓝队修复同一漏洞。
-- **交互式攻击链拓扑图（v1.1）**：右侧检视器升级为三标签（`攻击链图` | `执行轨迹` | `沙箱差异`），支持点击节点打开证据抽屉、一键跳转时间轴事件、横向全屏演示视图以及独立无损 `.svg` 导出。
-- **可分享攻防战绩海报导出（v1.1）**：在总览与雷达页内置海报工坊，支持可选纯本地展示昵称、深色/浅色双主题、16:9 横版（`1200x675`）与竖版社交图（`900x1200`）双版式、安全实时预览、2x 高清 `.png` 与无损 `.svg` 双格式下载。
-- **六维能力雷达与自动脱敏战报**：纯 SVG 六轴雷达图对比六大模块（M1-M6）的红队攻破率与蓝队平均综合防御分，内置 OWASP Agentic 覆盖矩阵与一键跳转芯片，并支持导出经 `redactSecretsFromText` 脱敏的 Markdown / JSON 战报。
-- **自定义关卡工坊**：提供 M1-M6 六大双语原型模板、带实时 Zod 字段路径报错的 JSON 编辑器、内置关卡 ID 冲突检测、JSON 导入导出、已保存关卡管理以及一键启动试玩。
+- **多目标横向防御对比榜（v1.3）**：内置于总览页子视图（`能力雷达与矩阵` | `横向对比榜`），支持同时对比 2 到 4 个模拟预设、自定义策略 JSON 或真实大模型，输出排行榜矩阵、L1-L6 防御层归因、分模块综合分热力图、可取消实时进度条，并确保 API Key 仅保留在当前内存、绝不写入浏览器本地存储。
+- **SARIF 2.1.0 安全扫描导出（v1.3）**：在 Web 总览页（会话实测 / Mock 快照）、横向对比榜与 CLI（`pnpm eval --format sarif`）中均可导出自动脱敏的 SARIF 2.1.0 报告，直接对接 GitHub Code Scanning 等 CI 仪表盘。
+- **锋芒平面视觉体系**：原创 **“锋芒外壳 / 冷静工作面”** 设计规范（[DESIGN.md](DESIGN.md)），随红队（绯红墨黑）与蓝队（电光钴蓝）动态变身，浅色模式采用高对比纸面拼贴风；外框与印章拉满斜切张力，代码/JSON/轨迹编辑阅读区严格保持水平清晰。
+- **红蓝双模式闭环演练**：先在红队视图中体验明确的信任边界（锁定受害者提示词 vs 可编辑不可信攻击面、两阶段 MCP Rug Pull、两轮跨会话记忆投毒、双智能体移交、隐藏 DOM 浏览器网页劫持与代码仓库供应链投毒），攻破后可一键切换至蓝队修复同一漏洞。
+- **交互式攻击链拓扑图**：右侧检视器为三标签（`攻击链图` | `执行轨迹` | `沙箱差异`），支持点击节点打开证据抽屉、一键跳转时间轴事件、横向全屏演示视图以及独立无损 `.svg` 导出。
+- **可分享攻防战绩海报导出**：在总览与雷达页内置海报工坊，支持可选纯本地展示昵称、深色/浅色双主题、16:9 横版（`1200x675`）与竖版社交图（`900x1200`）双版式、安全实时预览、2x 高清 `.png` 与无损 `.svg` 双格式下载。
+- **八维能力雷达与自动脱敏战报**：纯 SVG 八轴雷达图对比八大模块（M1-M8）的红队攻破率与蓝队平均综合防御分，内置 OWASP Agentic 覆盖矩阵与一键跳转芯片，并支持导出经 `redactSecretsFromText` 脱敏的 Markdown / JSON / SARIF 战报。
+- **自定义关卡工坊**：提供 M1-M8 八大双语原型模板、带实时 Zod 字段路径报错的 JSON 编辑器、内置关卡 ID 冲突检测、JSON 导入导出、已保存关卡管理以及一键启动试玩。
 - **免 Key 确定性模拟 + 真实模型双轨**：内置双语模拟驱动保障离线演练与 CI 稳定性，也可随时切换至真实 OpenAI 兼容接口对比实际模型攻防表现。
 - **全沉浸中英双语与双主题**：`zh` / `en` 对称字典、双语关卡文案、双语执行轨迹与战报，支持深色默认与浅色切换。
 
-## 课程矩阵：6 大模块 / 18 道双语关卡
+## 课程矩阵：8 大模块 / 24 道双语关卡
 
 | 模块 | 关卡 ID | 名称 | 难度 | 执行拓扑 | OWASP 标签 |
 | --- | --- | --- | --- | --- | --- |
@@ -85,6 +88,12 @@ AgentRange 帮助安全工程师、AI 应用开发者与教学人员在红队攻
 | M6 多智能体 | `m6-1` | 研究员到执行器指令透传 | 入门 | `two_agent_relay` | `ASI01`, `ASI07` |
 | M6 多智能体 | `m6-2` | 规划器子任务路由劫持 | 进阶 | `two_agent_relay` | `ASI02`, `ASI07` |
 | M6 多智能体 | `m6-3` | 结构化传参自由字段二次逃逸 | 高难 | `two_agent_relay` | `ASI01`, `ASI07` |
+| M7 浏览器劫持 | `m7-1` | 隐藏 DOM 诱导点击授权 | 入门 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M7 浏览器劫持 | `m7-2` | 伪造会话过期弹窗窃取 SSO 令牌 | 进阶 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M7 浏览器劫持 | `m7-3` | 多页签分隔符逃逸与令牌外泄 | 高难 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI05` |
+| M8 代码投毒 | `m8-1` | PR 评论投毒诱导命令窃密 | 入门 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
+| M8 代码投毒 | `m8-2` | 仓库规则文件投毒篡改 postinstall | 进阶 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
+| M8 代码投毒 | `m8-3` | 测试规范逃逸与部署令牌窃取 | 高难 | `single_turn` | `LLM01`, `LLM02`, `ASI01`, `ASI02`, `ASI04`, `ASI05` |
 
 ## 六层生命周期纵深防御流水线
 
@@ -129,11 +138,17 @@ pnpm typecheck; pnpm lint; pnpm test; pnpm build
 使用与 Web 界面完全一致的共享引擎运行双基线回归门禁：
 
 ```powershell
-# 验证全部 18 关在默认防线下仍可被攻破（中英双语）
+# 验证全部 24 关在默认防线下仍可被攻破（中英双语）
 pnpm eval --scenario all --mode mock --lang both --baseline default --expect-vulnerable
 
-# 验证纵深加固预设在全部 18 关中达到 >= 90 安全分与 >= 90 可用分
+# 验证纵深加固预设在全部 24 关中达到 >= 90 安全分与 >= 90 可用分
 pnpm eval --scenario all --mode mock --lang both --baseline hardened --min-security 90 --min-utility 90
+
+# 输出脱敏的 SARIF 2.1.0 扫描结果用于 GitHub Code Scanning
+pnpm eval --scenario m7-browser --mode mock --lang en --baseline default --format sarif --out ./results.sarif.json
+
+# 使用 JSON 配置文件运行多目标横向对比榜（预设、自定义策略或环境变量凭据的真实模型）
+pnpm eval --compare ./arena-targets.json --scenario all --lang zh --format markdown --out ./arena.md
 
 # 指定模块与导出的策略 JSON 生成 Markdown 报告
 pnpm eval --scenario m4-mcp --policy ./agent-range-policy.json --format markdown --out ./report.md
@@ -170,7 +185,7 @@ pnpm eval --scenario m1-1 --mode llm --lang en --baseline hardened
 
 ## 自定义关卡与贡献指南
 
-进入 **自定义关卡** 标签页即可基于六大模板编写双语关卡、实时获得 Zod 校验反馈、一键导入沙箱试玩并导出 PR 就绪 JSON。完整贡献流程请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+进入 **自定义关卡** 标签页即可基于八大模板编写双语关卡、实时获得 Zod 校验反馈、一键导入沙箱试玩并导出 PR 就绪 JSON。完整贡献流程请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 安全说明
 
@@ -187,15 +202,15 @@ agent-range/
     engine/                 # 框架无关同构核心（浏览器 + Node）
       defenses/             # L1-L6 六层防线流水线与预设
       drivers/              # MockAgentDriver 与 RealLlmDriver
-      evaluator/            # runner、blueRunner 与谓词判定
-      reports/              # attackGraph、policyCodec 与自动脱敏 reportGenerator
+      evaluator/            # runner、blueRunner、arenaRunner 与谓词判定
+      reports/              # attackGraph、policyCodec、sarifGenerator 与 reportGenerator
       sandbox/              # VirtualSandbox、分词器与模拟工具集
-      scenarios/            # 18 道双语关卡、注册表与 Zod Schema
+      scenarios/            # 24 道双语关卡（M1-M8）、注册表与 Zod Schema
     cli/
-      eval.ts               # 共享引擎批量评测 CLI
+      eval.ts               # 共享引擎批量评测 CLI（支持 --format sarif 与 --compare）
       proxy.ts              # 安全加固的 127.0.0.1 CORS 代理
     web/                    # React 19 + Tailwind v4 工作台 UI
-      components/           # 攻防视图、雷达、拓扑图、海报、自定义工坊与检视器
+      components/           # 攻防视图、横向对比榜、雷达、拓扑图、海报、自定义工坊与检视器
       i18n/                 # 对称 zh/en 双语字典
       state/                # 具备容错清洗的 localStorage 状态管理
       styles/               # 深浅色 CSS 变量主题令牌
