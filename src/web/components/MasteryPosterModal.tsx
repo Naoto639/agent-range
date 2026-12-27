@@ -399,7 +399,7 @@ export function MasteryPosterModal({
                   type="button"
                   disabled={exportingPng}
                   onClick={() => void handleDownloadPng()}
-                  className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex w-full items-center justify-center gap-2 border-[1.5px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex w-full items-center justify-center gap-2 border-[1.5px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.04em] disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
                     backgroundColor: '#004ED6',
                     borderColor: 'var(--border-strong)',
@@ -407,7 +407,7 @@ export function MasteryPosterModal({
                   }}
                 >
                   {exportingPng ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none shrink-0" />
                   ) : (
                     <Download className="h-3.5 w-3.5 shrink-0" />
                   )}

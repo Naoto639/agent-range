@@ -1421,7 +1421,7 @@ export function AttackChainGraph({
                 <button
                   type="button"
                   onClick={handleExportSvg}
-                  className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
+                  className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
                   style={{
                     backgroundColor: 'var(--pk-faction-strong)',
                     borderColor: 'var(--pk-faction-strong)',

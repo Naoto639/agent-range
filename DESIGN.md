@@ -37,13 +37,13 @@ Loaded in `index.html` with graceful local fallbacks:
 | `--text-primary` | `#F8F8FA` | `#F2F7FF` | `#F8F8FA` | `#0A0A0C` |
 | `--text-secondary` | `#D4D4DC` | `#C7DAFA` | `#D4D4DF` | `#27272F` |
 | `--text-muted` | `#9A9AA8` | `#87A8DB` | `#9A9AAC` | `#52525E` |
-| `--pk-faction` | `#E60012` | `#0066FF` | `#E60012` | `#C40010` / `#004ED6` |
-| `--pk-faction-strong` | `#C40010` | `#004ED6` | `#C40010` | `#C40010` / `#004ED6` |
+| `--pk-faction` | `#E60012` | `#0066FF` | `#E60012` | `#B3000F` / `#004ED6` |
+| `--pk-faction-strong` | `#C40010` | `#004ED6` | `#C40010` | `#B3000F` / `#004ED6` |
 | `--pk-faction-ink` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
 | `--pk-shadow-ink` | `#000000` | `#02060F` | `#000000` | `#0A0A0C` |
-| `--accent-red` | `#FF3B4E` | `#FF6B7A` | `#FF3B4E` | `#C40010` |
+| `--accent-red` | `#FF3B4E` | `#FF6B7A` | `#FF3B4E` | `#B3000F` |
 | `--accent-blue` | `#00D8FF` | `#00E5FF` | `#00D8FF` | `#004ED6` |
-| `--accent-emerald` | `#00D68F` | `#00D68F` | `#00D68F` | `#047857` |
+| `--accent-emerald` | `#00D68F` | `#00D68F` | `#00D68F` | `#065F46` |
 | `--accent-amber` | `#FFE600` | `#FFB800` | `#FFE600` | `#92400E` |
 | `--tag-on-accent` | `#08080A` | `#050A14` | `#08080A` | `#FFFFFF` |
 

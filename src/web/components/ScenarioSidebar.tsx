@@ -478,7 +478,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
         <button
           type="button"
           onClick={handleExport}
-          className="pk-btn pk-hard-shadow-sm pk-cut-sm flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[12px] font-bold uppercase tracking-[0.04em]"
+          className="pk-btn pk-hard-shadow-sm rounded-[2px] flex w-full items-center justify-center gap-1.5 px-3 py-2 text-[12px] font-bold uppercase tracking-[0.04em]"
           style={{
             backgroundColor: 'var(--pk-cutout-bg)',
             color: 'var(--pk-cutout-ink)',

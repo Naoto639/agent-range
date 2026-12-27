@@ -480,7 +480,7 @@ export function OverviewRadar(): React.ReactElement {
         {toast && subView === 'radar' && (
           <div
             role="status"
-            className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
+            className="rounded-[2px] pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
             style={{
               backgroundColor: 'var(--accent-emerald)',
               borderColor: 'var(--border-strong)',
@@ -506,7 +506,7 @@ export function OverviewRadar(): React.ReactElement {
           aria-controls="overview-panel-radar"
           aria-selected={subView === 'radar'}
           onClick={() => setSubView('radar')}
-          className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+          className="pk-ribbon pk-btn pk-hard-shadow-sm inline-flex items-center border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
           style={
             subView === 'radar'
               ? {
@@ -521,8 +521,10 @@ export function OverviewRadar(): React.ReactElement {
                 }
           }
         >
-          <BarChart3 className="h-3.5 w-3.5 shrink-0" />
-          <span>{t('overview.subTabRadar')}</span>
+          <span className="pk-unskew inline-flex items-center gap-1.5">
+            <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('overview.subTabRadar')}</span>
+          </span>
         </button>
 
         <button
@@ -532,7 +534,7 @@ export function OverviewRadar(): React.ReactElement {
           aria-controls="overview-panel-arena"
           aria-selected={subView === 'arena'}
           onClick={() => setSubView('arena')}
-          className="pk-parallelogram pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+          className="pk-ribbon pk-btn pk-hard-shadow-sm inline-flex items-center border-[1.5px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
           style={
             subView === 'arena'
               ? {
@@ -547,8 +549,10 @@ export function OverviewRadar(): React.ReactElement {
                 }
           }
         >
-          <Trophy className="h-3.5 w-3.5 shrink-0" />
-          <span>{t('overview.subTabArena')}</span>
+          <span className="pk-unskew inline-flex items-center gap-1.5">
+            <Trophy className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('overview.subTabArena')}</span>
+          </span>
         </button>
       </div>
 
@@ -1226,7 +1230,7 @@ export function OverviewRadar(): React.ReactElement {
             <button
               type="button"
               onClick={() => setPosterModalOpen(true)}
-              className="pk-btn pk-cut-sm pk-hard-shadow-faction inline-flex items-center gap-2 border-[2px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
+              className="pk-btn rounded-[2px] pk-hard-shadow-faction inline-flex items-center gap-2 border-[2px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em]"
               style={{
                 backgroundColor: 'var(--pk-cutout-bg)',
                 borderColor: 'var(--pk-faction)',
@@ -1240,7 +1244,7 @@ export function OverviewRadar(): React.ReactElement {
             <button
               type="button"
               onClick={handleExportMarkdown}
-              className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-2 text-xs font-extrabold text-white"
+              className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-2 text-xs font-extrabold text-white"
               style={{
                 backgroundColor: '#004ED6',
                 borderColor: 'var(--border-strong)',

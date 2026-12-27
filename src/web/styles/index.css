@@ -168,29 +168,29 @@
   --text-primary: #0a0a0c;
   --text-secondary: #27272f;
   --text-muted: #52525e;
-  --pk-faction: #c40010;
-  --pk-faction-strong: #c40010;
-  --pk-faction-bright: #c40010;
-  --pk-faction-text: #c40010;
+  --pk-faction: #b3000f;
+  --pk-faction-strong: #b3000f;
+  --pk-faction-bright: #b3000f;
+  --pk-faction-text: #b3000f;
   --pk-faction-ink: #ffffff;
-  --pk-faction-soft: rgba(196, 0, 16, 0.09);
-  --pk-faction-border: #c40010;
+  --pk-faction-soft: rgba(179, 0, 15, 0.09);
+  --pk-faction-border: #b3000f;
   --pk-shadow-ink: #0a0a0c;
-  --pk-focus: #c40010;
+  --pk-focus: #b3000f;
   --pk-cutout-bg: #0a0a0c;
   --pk-cutout-ink: #f6f2e9;
-  --accent-red: #c40010;
-  --accent-red-strong: #c40010;
-  --accent-red-soft: rgba(196, 0, 16, 0.09);
-  --accent-red-border: #c40010;
+  --accent-red: #b3000f;
+  --accent-red-strong: #b3000f;
+  --accent-red-soft: rgba(179, 0, 15, 0.09);
+  --accent-red-border: #b3000f;
   --accent-blue: #004ed6;
   --accent-blue-strong: #004ed6;
   --accent-blue-soft: rgba(0, 78, 214, 0.09);
   --accent-blue-border: #004ed6;
-  --accent-emerald: #047857;
-  --accent-emerald-strong: #047857;
-  --accent-emerald-soft: rgba(4, 120, 87, 0.1);
-  --accent-emerald-border: #047857;
+  --accent-emerald: #065f46;
+  --accent-emerald-strong: #065f46;
+  --accent-emerald-soft: rgba(6, 95, 70, 0.1);
+  --accent-emerald-border: #065f46;
   --accent-amber: #92400e;
   --accent-amber-strong: #92400e;
   --accent-amber-soft: rgba(255, 230, 0, 0.28);
@@ -410,6 +410,15 @@ pre,
   box-shadow: none;
 }
 
+.pk-ribbon.pk-btn:hover:not(:disabled) {
+  transform: skewX(-8deg) translate(-1px, -1px);
+}
+
+.pk-ribbon.pk-btn:active:not(:disabled) {
+  transform: skewX(-8deg) translate(2px, 2px);
+  box-shadow: none;
+}
+
 @keyframes pk-stamp-in {
   0% {
     opacity: 0;
@@ -468,5 +477,10 @@ pre,
   .pk-btn:hover:not(:disabled),
   .pk-btn:active:not(:disabled) {
     transform: none;
+  }
+
+  .pk-ribbon.pk-btn:hover:not(:disabled),
+  .pk-ribbon.pk-btn:active:not(:disabled) {
+    transform: skewX(-8deg);
   }
 }

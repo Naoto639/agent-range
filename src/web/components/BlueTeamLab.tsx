@@ -535,7 +535,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             type="button"
             disabled={isRunning}
             onClick={() => void handleRunBenchmark()}
-            className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex shrink-0 items-center gap-2 border-[1.5px] px-5 py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex shrink-0 items-center gap-2 border-[1.5px] px-5 py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
             style={{
               backgroundColor: 'var(--pk-faction-strong)',
               borderColor: 'var(--pk-faction-strong)',
@@ -727,7 +727,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               <button
                 type="button"
                 onClick={() => applyImportedJson(importRaw)}
-                className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
+                className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
                 style={{
                   backgroundColor: 'var(--pk-faction-strong)',
                   borderColor: 'var(--pk-faction-strong)',

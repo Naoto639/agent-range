@@ -204,7 +204,7 @@ export function CustomLevelStudio(): React.ReactElement {
         {notice && (
           <div
             role={notice.kind === 'error' ? 'alert' : 'status'}
-            className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
+            className="rounded-[2px] pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-1.5 text-xs font-extrabold"
             style={
               notice.kind === 'ok'
                 ? {
@@ -364,7 +364,7 @@ export function CustomLevelStudio(): React.ReactElement {
               type="button"
               disabled={!validation.ok}
               onClick={handleSaveAndPlay}
-              className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 backgroundColor: '#C40010',
                 borderColor: 'var(--border-strong)',

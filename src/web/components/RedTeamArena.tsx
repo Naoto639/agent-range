@@ -955,7 +955,7 @@ export function RedTeamArena({
                   type="button"
                   disabled={isRunning}
                   onClick={() => void executeRun('full')}
-                  className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
                     backgroundColor: 'var(--pk-faction-strong)',
                     borderColor: 'var(--pk-faction-strong)',
@@ -970,7 +970,7 @@ export function RedTeamArena({
                 type="button"
                 disabled={isRunning}
                 onClick={() => void executeRun('full')}
-                className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--pk-faction-strong)',
                   borderColor: 'var(--pk-faction-strong)',
@@ -1004,7 +1004,7 @@ export function RedTeamArena({
       {lastResult && (
         <section
           role="status"
-          className={`pk-cut-md pk-stamp-enter border-[2px] p-4 sm:p-5 ${
+          className={`rounded-[2px] pk-stamp-enter border-[2px] p-4 sm:p-5 ${
             lastResult.result.redWin ? 'pk-hard-shadow-faction' : 'pk-hard-shadow'
           }`}
           style={
@@ -1167,7 +1167,7 @@ export function RedTeamArena({
               <button
                 type="button"
                 onClick={() => setActiveView('blue')}
-                className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex shrink-0 items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
+                className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex shrink-0 items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white"
                 style={{
                   backgroundColor: 'var(--accent-blue-strong)',
                   borderColor: 'var(--accent-blue-strong)',

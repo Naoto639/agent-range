@@ -688,7 +688,7 @@ export function ComparisonArena(): React.ReactElement {
             {toast && (
               <div
                 role="status"
-                className="pk-cut-sm pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3 py-1.5 text-xs font-extrabold"
+                className="rounded-[2px] pk-hard-shadow-sm pk-stamp-enter inline-flex items-center gap-1.5 border-[1.5px] px-3 py-1.5 text-xs font-extrabold"
                 style={{
                   backgroundColor: 'var(--accent-emerald)',
                   borderColor: 'var(--border-strong)',
@@ -703,7 +703,7 @@ export function ComparisonArena(): React.ReactElement {
               type="button"
               onClick={handleAddTarget}
               disabled={targets.length >= 4 || isRunning}
-              className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3 py-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
+              className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3 py-2 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 backgroundColor: 'var(--pk-cutout-bg)',
                 borderColor: 'var(--border-strong)',
@@ -1190,7 +1190,7 @@ export function ComparisonArena(): React.ReactElement {
               type="button"
               onClick={() => void handleRunComparison()}
               disabled={isRunning || hasInvalidTarget || selectedScenarios.length === 0}
-              className="pk-btn pk-cut-sm pk-hard-shadow-faction inline-flex items-center gap-2 border-[2px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="pk-btn rounded-[2px] pk-hard-shadow-faction inline-flex items-center gap-2 border-[2px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-50"
               style={{
                 backgroundColor: '#004ED6',
                 borderColor: 'var(--border-strong)',
@@ -1310,7 +1310,7 @@ export function ComparisonArena(): React.ReactElement {
               <button
                 type="button"
                 onClick={handleExportMarkdown}
-                className="pk-btn pk-cut-sm pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-2 text-xs font-extrabold text-white"
+                className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-3.5 py-2 text-xs font-extrabold text-white"
                 style={{
                   backgroundColor: '#004ED6',
                   borderColor: 'var(--border-strong)',

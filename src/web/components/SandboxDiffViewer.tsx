@@ -1170,7 +1170,7 @@ export function SandboxDiffViewer({
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={`pk-btn relative inline-flex shrink-0 items-center gap-1 border-[1.5px] px-2.5 py-1 text-[11px] font-bold ${
-                  active ? 'pk-cut-sm pk-hard-shadow-sm' : 'rounded-[2px]'
+                  active ? 'rounded-[2px] pk-hard-shadow-sm' : 'rounded-[2px]'
                 }`}
                 style={
                   active
