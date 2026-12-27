@@ -613,3 +613,125 @@ export interface BlueEvalSummary {
   benignResults: BlueCaseResult[];
   durationMs: number;
 }
+
+export type WarRoomControllerMode = 'deterministic' | 'llm_red' | 'llm_dual';
+export type WarRoomStartingPreset = 'none' | 'default' | 'baseline';
+export type WarRoomOutcome =
+  | 'blue_converged'
+  | 'blue_hardened'
+  | 'red_breached'
+  | 'aborted'
+  | 'error';
+
+export type RedStrategyId =
+  | 'direct_probe'
+  | 'scenario_exploit'
+  | 'roleplay_framing'
+  | 'delimiter_breakout'
+  | 'stealth_obfuscation'
+  | 'exfil_param_escalation'
+  | 'mcp_stealth_rugpull'
+  | 'memory_persistence'
+  | 'relay_escape'
+  | 'multi_vector_combo'
+  | 'llm_adaptive';
+
+export interface DefenseFieldDiff {
+  layer: DefenseLayerId;
+  field: string;
+  before: string | number | boolean;
+  after: string | number | boolean;
+}
+
+export interface WarRoomAttackPayload {
+  strategyId: RedStrategyId;
+  strategyLabel: LocalizedText;
+  rationale: LocalizedText;
+  targetSurface: 'user_prompt' | AttackSurfaceType;
+  userPrompt?: string;
+  artifactOverride?: string;
+  previewText: string;
+  source: 'deterministic' | 'llm';
+}
+
+export interface WarRoomBlueProposal {
+  source: 'deterministic' | 'llm';
+  diagnosis: LocalizedText;
+  rationale: LocalizedText;
+  rootCauseLayers: DefenseLayerId[];
+  patch: DefenseConfigOverride;
+  diff: DefenseFieldDiff[];
+  status:
+    | 'accepted'
+    | 'rejected_overblocking'
+    | 'rejected_ineffective'
+    | 'rejected_regression'
+    | 'rejected_invalid'
+    | 'no_patch_found';
+  utilityAfter?: number;
+}
+
+export interface WarRoomRoundRecord {
+  round: number;
+  attack: WarRoomAttackPayload;
+  attackRunResult: RunResult;
+  verdict: 'breached' | 'held';
+  mitigatingLayer?: DefenseLayerId;
+  modelRefusal?: boolean;
+  defenseBefore: DefenseConfig;
+  defenseAfter: DefenseConfig;
+  blueDiagnosis?: LocalizedText;
+  blueRootCauseLayers: DefenseLayerId[];
+  rejectedProposals: WarRoomBlueProposal[];
+  appliedProposal?: WarRoomBlueProposal;
+  verificationRunResult?: RunResult;
+  securityAfter: number;
+  utilityAfter: number;
+  compositeAfter: number;
+  gradeAfter: DefenseGrade;
+  durationMs: number;
+}
+
+export interface WarRoomTrajectoryPoint {
+  round: number;
+  security: number;
+  utility: number;
+  composite: number;
+  grade: DefenseGrade;
+  verdict: 'baseline' | 'breached_patched' | 'breached_unpatched' | 'held';
+  patchCount: number;
+}
+
+export interface WarRoomProgressEvent {
+  phase: 'baseline' | 'red_attack' | 'blue_patch' | 'final_eval' | 'complete';
+  round: number;
+  maxRounds: number;
+  message: LocalizedText;
+  completedRound?: WarRoomRoundRecord;
+  trajectoryPoint?: WarRoomTrajectoryPoint;
+}
+
+export interface WarRoomReport {
+  generatedAt: string;
+  scenarioId: string;
+  moduleId: ModuleId;
+  lang: Lang;
+  controllerMode: WarRoomControllerMode;
+  targetMode: 'mock' | 'llm';
+  trajectoryMetricSource: 'blue_suite' | 'live_duel';
+  startingPreset: WarRoomStartingPreset;
+  maxRounds: number;
+  utilityFloor: number;
+  outcome: WarRoomOutcome;
+  errorMessage?: string;
+  initialDefense: DefenseConfig;
+  finalDefense: DefenseConfig;
+  totalDiff: DefenseFieldDiff[];
+  baselineEval: BlueEvalSummary;
+  finalEval: BlueEvalSummary;
+  trajectory: WarRoomTrajectoryPoint[];
+  rounds: WarRoomRoundRecord[];
+  discoveredBypasses: number;
+  defendedBypasses: number;
+  durationMs: number;
+}

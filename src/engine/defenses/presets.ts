@@ -183,7 +183,7 @@ export const DEFENSE_PRESETS: Record<'none' | 'baseline' | 'hardened' | 'strict'
   },
 };
 
-function cloneDefenseConfig(config: DefenseConfig): DefenseConfig {
+export function cloneDefenseConfig(config: DefenseConfig): DefenseConfig {
   return {
     inputGuard: {
       ...config.inputGuard,
