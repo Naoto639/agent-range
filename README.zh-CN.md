@@ -55,6 +55,7 @@ AgentRange 帮助安全工程师、AI 应用开发者与教学人员在红队攻
 
 ## 核心特性
 
+- **红蓝自主对抗演武场 War Room（v1.4）**：独立顶栏 5 号标签页（`红蓝演武`），红方依据上轮拦截反馈逐轮自适应升级攻击策略，蓝方诊断失守根因并验证**最小 L1-L6 手术式补丁**（强制通过良性效用下限与零回归门禁，拒绝用 `customBlockPatterns` 过拟合）。支持**零 Key 自动对抗**、**LLM 红方 vs 自动蓝方**与**全 LLM 双智体演武**（分角色 API Key 仅存内存），内置纯 SVG 共演化轨迹图、任意回合联动右侧攻击链拓扑/Trace/沙箱差异检视、一键应用至蓝队实验室、保存绕过为自定义回归关卡、导出 SARIF 2.1.0 / Markdown / JSON 战报与严格兼容 `agent-ipi-guard` Schema 的策略建议包，并同步提供终端命令 `pnpm eval --war-room`。
 - **多目标横向防御对比榜（v1.3）**：内置于总览页子视图（`能力雷达与矩阵` | `横向对比榜`），支持同时对比 2 到 4 个模拟预设、自定义策略 JSON 或真实大模型，输出排行榜矩阵、L1-L6 防御层归因、分模块综合分热力图、可取消实时进度条，并确保 API Key 仅保留在当前内存、绝不写入浏览器本地存储。
 - **SARIF 2.1.0 安全扫描导出（v1.3）**：在 Web 总览页（会话实测 / Mock 快照）、横向对比榜与 CLI（`pnpm eval --format sarif`）中均可导出自动脱敏的 SARIF 2.1.0 报告，直接对接 GitHub Code Scanning 等 CI 仪表盘。
 - **锋芒平面视觉体系**：原创 **“锋芒外壳 / 冷静工作面”** 设计规范（[DESIGN.md](DESIGN.md)），随红队（绯红墨黑）与蓝队（电光钴蓝）动态变身，浅色模式采用高对比纸面拼贴风；外框与印章拉满斜切张力，代码/JSON/轨迹编辑阅读区严格保持水平清晰。
@@ -149,6 +150,9 @@ pnpm eval --scenario m7-browser --mode mock --lang en --baseline default --forma
 
 # 使用 JSON 配置文件运行多目标横向对比榜（预设、自定义策略或环境变量凭据的真实模型）
 pnpm eval --compare ./arena-targets.json --scenario all --lang zh --format markdown --out ./arena.md
+
+# 运行多轮红蓝自主对抗演武并导出收敛 PolicyBundle 与 agent-ipi-guard 策略建议包
+pnpm eval --war-room --scenario all --mode mock --lang both --min-security 90 --min-utility 85 --export-policy ./warroom-policy.json --export-ipi-guard ./ipi-guard-advisory.json
 
 # 指定模块与导出的策略 JSON 生成 Markdown 报告
 pnpm eval --scenario m4-mcp --policy ./agent-range-policy.json --format markdown --out ./report.md

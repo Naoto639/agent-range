@@ -11,7 +11,7 @@ AgentRange rejects generic blue-slate AI dashboard templates in favor of bold, e
 - **Dynamic Faction Transformation (`data-faction`)**:
   - **Red Team (`data-faction="red"`, Crimson Ink)**: Obsidian ink (`#08080A`) + Crimson (`#E60012`) + stark white cutouts + Signal Yellow (`#FFE600`) + subtle halftone dot field.
   - **Blue Team (`data-faction="blue"`, Electric Cobalt)**: Midnight navy (`#050A14`) + Electric Cobalt (`#0066FF` / `#00E5FF`) + crisp shard diagonals + Tactical Emerald (`#00D68F`).
-  - **Overview & Custom Studio (`data-faction="clash"`)**: Obsidian editorial backdrop staging Red Offense vs Blue Defense in direct graphic contrast.
+  - **Overview, War Room & Custom Studio (`data-faction="clash"`)**: Obsidian editorial backdrop staging Red Offense vs Blue Defense in direct graphic contrast.
   - **Light Mode (`data-theme="light"`)**: Editorial Zine Paper (`#F6F2E9`) + stark `#FFFFFF` work panels + solid `#0A0A0C` borders and hard offset ink shadows.
 - **Razor Shell, Calm Workspace**:
   - Slanted parallelogram tabs, clipped corners, solid hard offset shadows, and bold condensed display headings frame the chrome, CTAs, verdict stamps, attack graph, and shareable posters.
@@ -60,5 +60,6 @@ All primary CTA fills (`#C40010`, `#004ED6`, `#047857`) achieve `>= 5.3:1` with 
    - Trust Boundary panels use bold striped/clipped header bars (`TRUSTED VICTIM PROMPT [LOCKED]` vs `UNTRUSTED ATTACK SURFACE [EDITABLE]`) while keeping textarea content 100% horizontal and crisp.
 3. **Inspectors (`AttackChainGraph`, `TraceInspector`, `SandboxDiffViewer`)**:
    - Right Inspector uses crisp angular tab bar, sharp left-rail event cards, and kinetic editorial SVG graph styling (clipped chamfered node polygons, bold angled kind-tags, crisp dark/light obsidian & paper palettes in `attackGraph.ts`).
-4. **Overview, Radar & Poster (`OverviewRadar`, `MasteryPosterModal`, `posterGenerator.ts`, `CustomLevelStudio`)**:
-   - Kinetic 6-axis radar chart with sharp dark/white contrasting rings, crimson offense & electric cobalt defense overlapping shards, and high-contrast dual-theme editorial shareable posters (landscape `1200x675` & portrait `900x1200`).
+4. **War Room, Overview, Radar & Poster (`WarRoomArena`, `WarRoomTrajectoryChart`, `OverviewRadar`, `MasteryPosterModal`, `posterGenerator.ts`, `CustomLevelStudio`)**:
+   - Dedicated 5th TopBar `War Room` tab (`#FFE600` / `#08080A` dark clash cutout, `#0A0A0C` / `#FFE600` light clash cutout) pairing split Red Offense vs Blue Defense round cards, pure SVG co-evolution trajectory charts, and surgical patch diff chips alongside the shared ScenarioSidebar and 3-tab Right Inspector.
+   - Kinetic 8-axis radar chart with sharp dark/white contrasting rings, crimson offense & electric cobalt defense overlapping shards, and high-contrast dual-theme editorial shareable posters (landscape `1200x675` & portrait `900x1200`).

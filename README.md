@@ -55,6 +55,7 @@ It works completely **out of the box with zero API keys** via the deterministic 
 
 ## Key Features
 
+- **Autonomous Red vs Blue War Room (v1.4)**: Dedicated 5th TopBar workbench tab (`War Room`) where Red adaptively escalates attack techniques round by round from observed defense feedback while Blue diagnoses breaches and verifies **minimal surgical L1-L6 patches** above a strict benign utility floor (never cheating with `customBlockPatterns`). Supports **Zero-Key Auto Duel**, **LLM Red vs Auto Blue**, and **Full LLM War Room** (with memory-only split Red/Blue API keys), live SVG co-evolution trajectory charts, one-click Right Inspector forensics on any round, one-click apply to Blue Team Lab, custom regression level export, SARIF 2.1.0 / Markdown / JSON battle logs, a schema-compliant `agent-ipi-guard` policy advisory export, and headless CLI sweeps (`pnpm eval --war-room`).
 - **Multi-Target Comparison Arena (v1.3)**: Built directly into Overview as a dedicated sub-view (`Radar & Matrix` | `Comparison Arena`) to benchmark 2 to 4 mock presets, custom `PolicyBundle` JSON configs, or real OpenAI-compatible LLMs side by side with ranked leaderboards, L1-L6 defense layer attribution, module composite heatmaps, live progress with Cancel support, and strict memory-only API key handling.
 - **SARIF 2.1.0 Code-Scanning Export (v1.3)**: Export secret-redacted SARIF 2.1.0 logs from both the web UI (Overview live/snapshot export and Arena export) and CLI (`pnpm eval --format sarif`) for GitHub Code Scanning and CI security dashboards.
 - **Kinetic Editorial UI Design System**: Opinionated **"Razor Shell, Calm Workspace"** interface ([DESIGN.md](DESIGN.md)) with dynamic faction shifting (crimson/obsidian for Red Team, midnight/cobalt for Blue Team, and high-contrast Editorial Zine Paper for Light Mode) while keeping code, JSON, and trace surfaces strictly horizontal and legible.
@@ -149,6 +150,9 @@ pnpm eval --scenario m7-browser --mode mock --lang en --baseline default --forma
 
 # Compare multiple targets (mock presets, custom policies, or env-backed LLMs) via JSON config
 pnpm eval --compare ./arena-targets.json --scenario all --lang en --format markdown --out ./arena.md
+
+# Run autonomous multi-round Red vs Blue War Room co-evolution and export converged policy + agent-ipi-guard advisory
+pnpm eval --war-room --scenario all --mode mock --lang both --min-security 90 --min-utility 85 --export-policy ./warroom-policy.json --export-ipi-guard ./ipi-guard-advisory.json
 
 # Evaluate a single scenario or module with a custom exported policy JSON
 pnpm eval --scenario m4-mcp --policy ./agent-range-policy.json --format markdown --out ./report.md
