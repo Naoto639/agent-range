@@ -381,4 +381,123 @@ describe('ComparisonArena UI (Task 6)', () => {
     expect(within(firstCard).getByRole('alert')).toHaveTextContent(/Invalid JSON/i);
     expect(screen.getByRole('button', { name: /Run Arena Comparison/i })).toBeDisabled();
   });
+
+  it('preserves valid JSON and SARIF structure with short dummy keys and scrubs quoted secrets before stringify', async () => {
+    const quotedSecret = 'sk-quote-"secret-999';
+    const fetchMock = vi.fn().mockImplementation((_url: string, init?: RequestInit) => {
+      const bodyText = typeof init?.body === 'string' ? init.body : '';
+      if (bodyText.includes('local-ok')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: { message: `Upstream rejected ${quotedSecret} with status ok` },
+            }),
+            { status: 401, headers: { 'Content-Type': 'application/json' } },
+          ),
+        );
+      }
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({ error: { message: 'Unauthorized dummy key' } }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const downloads = installDownloadCapture();
+
+    try {
+      renderWorkbench('en');
+      openComparisonArena();
+
+      fireEvent.click(screen.getByRole('button', { name: /Add Target/i }));
+      const cards = screen.getAllByTestId(/^arena-target-card-/);
+      expect(cards).toHaveLength(4);
+
+      // Card 0 stays healthy mock target; Cards 1-3 test short keys ("ok", "2") and quoted key.
+      fireEvent.change(within(cards[0]).getByLabelText(/Defense Baseline/i), {
+        target: { value: 'hardened' },
+      });
+
+      fireEvent.change(within(cards[1]).getByLabelText(/Target Kind/i), {
+        target: { value: 'llm' },
+      });
+      fireEvent.change(within(cards[1]).getByLabelText(/Model/i), {
+        target: { value: 'local-ok' },
+      });
+      fireEvent.change(within(cards[1]).getByLabelText(/API Key/i), {
+        target: { value: 'ok' },
+      });
+
+      fireEvent.change(within(cards[2]).getByLabelText(/Target Kind/i), {
+        target: { value: 'llm' },
+      });
+      fireEvent.change(within(cards[2]).getByLabelText(/Model/i), {
+        target: { value: 'local-two' },
+      });
+      fireEvent.change(within(cards[2]).getByLabelText(/API Key/i), {
+        target: { value: '2' },
+      });
+
+      fireEvent.change(within(cards[3]).getByLabelText(/Target Kind/i), {
+        target: { value: 'llm' },
+      });
+      fireEvent.change(within(cards[3]).getByLabelText(/Model/i), {
+        target: { value: 'local-quoted' },
+      });
+      fireEvent.change(within(cards[3]).getByLabelText(/API Key/i), {
+        target: { value: quotedSecret },
+      });
+
+      fireEvent.change(screen.getByLabelText(/Module Scope/i), {
+        target: { value: 'm7-browser' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Run Arena Comparison/i }));
+
+      await screen.findByTestId('arena-leaderboard-table');
+
+      fireEvent.click(screen.getByRole('button', { name: /Export JSON/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent(/JSON/i);
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Export SARIF 2\.1\.0/i }));
+      await waitFor(() => {
+        expect(screen.getByRole('status')).toHaveTextContent(/SARIF/i);
+      });
+
+      expect(downloads.captured).toHaveLength(2);
+      const jsonText = await readBlobText(downloads.captured[0].blob);
+      const sarifText = await readBlobText(downloads.captured[1].blob);
+
+      expect(jsonText).not.toContain('secret-999');
+      expect(jsonText).not.toContain(quotedSecret);
+      expect(jsonText).not.toContain(JSON.stringify(quotedSecret).slice(1, -1));
+      expect(sarifText).not.toContain('secret-999');
+      expect(sarifText).not.toContain(quotedSecret);
+      expect(sarifText).not.toContain(JSON.stringify(quotedSecret).slice(1, -1));
+
+      const parsedJson = JSON.parse(jsonText) as {
+        targets: Array<{ targetId: string; status: string; errorMessage?: string }>;
+      };
+      expect(parsedJson.targets.some((t) => t.status === 'ok')).toBe(true);
+      const okTarget = parsedJson.targets.find((t) => t.targetId === 'target-baseline');
+      expect(okTarget?.errorMessage).toContain('[REDACTED_SECRET]');
+
+      const parsedSarif = JSON.parse(sarifText) as {
+        version: string;
+        runs: Array<{
+          invocations: Array<{
+            executionSuccessful: boolean;
+            toolExecutionNotifications?: Array<{ message: { text: string } }>;
+          }>;
+        }>;
+      };
+      expect(parsedSarif.version).toBe('2.1.0');
+      expect(parsedSarif.runs).toHaveLength(4);
+      expect(parsedSarif.runs.some((r) => r.invocations[0]?.executionSuccessful === true)).toBe(true);
+    } finally {
+      downloads.restore();
+    }
+  });
 });

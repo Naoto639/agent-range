@@ -80,17 +80,61 @@ const DEFAULT_POLICY_JSON = serializePolicyBundle({
   scenarioOverrides: {},
 });
 
-function scrubWithSecrets(text: string, secrets: readonly string[]): string {
-  let out = text;
-  for (const raw of secrets) {
-    if (!raw) continue;
-    out = out.split(raw).join('[REDACTED_SECRET]');
+const MIN_LITERAL_SECRET_LENGTH = 6;
+
+function normalizeLiteralSecrets(values: readonly string[]): string[] {
+  const unique = new Set<string>();
+  const addWithEscapedVariant = (candidate: string) => {
+    unique.add(candidate);
+    const jsonEscaped = JSON.stringify(candidate).slice(1, -1);
+    if (jsonEscaped !== candidate) {
+      unique.add(jsonEscaped);
+    }
+  };
+  for (const raw of values) {
+    if (typeof raw !== 'string') continue;
     const trimmed = raw.trim();
-    if (trimmed.length > 0 && trimmed !== raw) {
-      out = out.split(trimmed).join('[REDACTED_SECRET]');
+    if (trimmed.length >= MIN_LITERAL_SECRET_LENGTH) {
+      addWithEscapedVariant(trimmed);
+      if (raw.length >= MIN_LITERAL_SECRET_LENGTH && raw !== trimmed) {
+        addWithEscapedVariant(raw);
+      }
     }
   }
+  return Array.from(unique).sort((a, b) => b.length - a.length);
+}
+
+function scrubWithSecrets(text: string, secrets: readonly string[]): string {
+  let out = text;
+  for (const secret of normalizeLiteralSecrets(secrets)) {
+    out = out.split(secret).join('[REDACTED_SECRET]');
+  }
   return redactSecretsFromText(out);
+}
+
+function scrubDeep<T>(value: T, secrets: readonly string[]): T {
+  const normalized = normalizeLiteralSecrets(secrets);
+  const visit = (node: unknown): unknown => {
+    if (typeof node === 'string') {
+      let out = node;
+      for (const secret of normalized) {
+        out = out.split(secret).join('[REDACTED_SECRET]');
+      }
+      return redactSecretsFromText(out);
+    }
+    if (Array.isArray(node)) {
+      return node.map(visit);
+    }
+    if (typeof node === 'object' && node !== null) {
+      const out: Record<string, unknown> = {};
+      for (const [key, entry] of Object.entries(node as Record<string, unknown>)) {
+        out[key] = visit(entry);
+      }
+      return out;
+    }
+    return node;
+  };
+  return visit(value) as T;
 }
 
 function downloadTextFile(filename: string, content: string, mime: string): void {
@@ -519,7 +563,7 @@ export function ComparisonArena(): React.ReactElement {
   const handleExportJson = () => {
     if (!report) return;
     const dateStamp = report.generatedAt.slice(0, 10);
-    const json = scrubWithSecrets(JSON.stringify(report, null, 2), collectAllSecrets);
+    const json = JSON.stringify(scrubDeep(report, collectAllSecrets), null, 2);
     downloadTextFile(
       `agent-range-arena-${dateStamp}.json`,
       json,
@@ -544,10 +588,7 @@ export function ComparisonArena(): React.ReactElement {
       }),
     }));
     const sarifLog = generateSarifReport({ runs, extraSecrets: collectAllSecrets });
-    const sarifJson = scrubWithSecrets(
-      formatSarifJson(sarifLog, collectAllSecrets),
-      collectAllSecrets,
-    );
+    const sarifJson = formatSarifJson(sarifLog, collectAllSecrets);
     downloadTextFile(
       `agent-range-arena-${dateStamp}.sarif.json`,
       sarifJson,
