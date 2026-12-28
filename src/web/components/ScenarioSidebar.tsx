@@ -49,6 +49,7 @@ function formatLevelCode(scenario: Scenario): string {
 export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React.ReactElement {
   const { t, localize } = useI18n();
   const {
+    activeView,
     allScenarios,
     selectedScenarioId,
     selectedScenario,
@@ -61,6 +62,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
     sidebarOpen,
     setSidebarOpen,
   } = useWorkbenchStore();
+  const isBlueFaction = activeView === 'blue';
 
   const [expandedModules, setExpandedModules] = useState<Record<ModuleId, boolean>>(() => {
     const initial: Record<ModuleId, boolean> = {
@@ -264,16 +266,12 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
   const sidebarBody = (
     <aside
       aria-label={t('sidebar.title')}
-      className="flex h-full w-72 shrink-0 flex-col border-r-[1.5px]"
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderColor: 'var(--border-strong)',
-      }}
+      className="ke-chrome-drawer flex h-full w-72 shrink-0 flex-col border-r-[1.5px]"
     >
       <div
-        className="flex items-center justify-between border-b-[2px] px-3 py-2.5 lg:hidden"
+        className="ke-chrome-header flex items-center justify-between border-b-[2px] px-3 py-2.5 lg:hidden"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
+          backgroundColor: isBlueFaction ? undefined : 'var(--bg-elevated)',
           borderColor: 'var(--pk-faction)',
         }}
       >
@@ -298,10 +296,10 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
       </div>
 
       <div
-        className="border-b-[1.5px] px-3.5 py-3"
+        className="ke-chrome-header border-b-[1.5px] px-3.5 py-3"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-strong)',
+          backgroundColor: isBlueFaction ? undefined : 'var(--bg-elevated)',
+          borderColor: isBlueFaction ? 'var(--ke-blue-glass-border)' : 'var(--border-strong)',
         }}
       >
         <div className="mb-1.5 flex items-baseline justify-between gap-2">
@@ -312,28 +310,30 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
             {t('sidebar.progress')}
           </span>
           <span
-            className="pk-display font-mono-code italic text-[24px] leading-none"
-            style={{ color: 'var(--text-primary)' }}
+            className={`font-mono-code leading-none ${
+              isBlueFaction
+                ? 'text-[26px] font-extralight tracking-tight'
+                : 'pk-display italic text-[24px]'
+            }`}
+            style={{
+              color: isBlueFaction ? 'var(--ke-blue-metric-ink)' : 'var(--text-primary)',
+              fontFamily: isBlueFaction ? 'var(--font-tidal)' : undefined,
+            }}
           >
             {redPct}%
           </span>
         </div>
         <div
-          className="h-2.5 w-full overflow-hidden rounded-none border-[1.5px]"
-          style={{
-            backgroundColor: 'var(--bg-canvas)',
-            borderColor: 'var(--border-strong)',
-          }}
+          className="ke-meter"
           role="progressbar"
           aria-valuenow={redPct}
           aria-valuemin={0}
           aria-valuemax={100}
         >
           <div
-            className="h-full rounded-none transition-all duration-300"
+            className="ke-meter-fill"
             style={{
               width: `${redPct}%`,
-              background: 'linear-gradient(90deg, var(--accent-red-strong), var(--accent-blue-strong))',
             }}
           />
         </div>
@@ -371,12 +371,18 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
                 aria-expanded={expanded}
                 className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors"
                 style={{
-                  backgroundColor: expanded ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                  backgroundColor: expanded
+                    ? isBlueFaction
+                      ? 'var(--ke-blue-active-tab-bg)'
+                      : 'var(--bg-elevated)'
+                    : 'transparent',
                 }}
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="pk-display pk-cut-sm shrink-0 px-1.5 py-0.5 text-[11px] leading-none"
+                    className={`pk-display shrink-0 px-1.5 py-0.5 text-[11px] leading-none ${
+                      isBlueFaction ? 'rounded-[3px]' : 'pk-cut-sm'
+                    }`}
                     style={
                       expanded
                         ? {
@@ -430,7 +436,7 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
                 <div
                   className="border-t"
                   style={{
-                    backgroundColor: 'var(--bg-surface)',
+                    backgroundColor: isBlueFaction ? 'var(--ke-blue-row-bg)' : 'var(--bg-surface)',
                     borderColor: 'var(--border-subtle)',
                   }}
                 >
@@ -485,10 +491,10 @@ export function ScenarioSidebar({ onExportReport }: ScenarioSidebarProps): React
       </div>
 
       <div
-        className="space-y-2 border-t-[1.5px] p-3"
+        className="ke-chrome-header space-y-2 border-t-[1.5px] p-3"
         style={{
-          backgroundColor: 'var(--bg-elevated)',
-          borderColor: 'var(--border-strong)',
+          backgroundColor: isBlueFaction ? undefined : 'var(--bg-elevated)',
+          borderColor: isBlueFaction ? 'var(--ke-blue-glass-border)' : 'var(--border-strong)',
         }}
       >
         <button

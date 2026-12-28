@@ -1,65 +1,59 @@
 # AgentRange Design System (`DESIGN.md`)
 
-**Visual Identity**: Kinetic Editorial UI — **"Razor Shell, Calm Workspace"** (`Crimson Ink` Red Team × `Electric Cobalt` Blue Team + `Editorial Zine Paper` Light Mode).
+**Visual Identity**: Kinetic Editorial UI v5 ("7 Visual Media Paradigms: Razor Shell, Calm Workspace") — **Red Team (`Rebellion Cutout` 无方卡撕纸剪报) × Blue Team (`Tidal Glass` 深海极光液态磨砂玻璃) × War Room (红蓝跨媒介交锋) + Dual-Polarity Light Mode (`Editorial Newsprint` / `Glacier Lagoon`)**.
 
 ---
 
-## 1. Design Philosophy
+## 1. v5 Cross-Media Visual Philosophy
 
-AgentRange rejects generic blue-slate AI dashboard templates in favor of bold, editorial-punk tactical precision:
+AgentRange abandons homogeneous dark rectangular card-grid templates by giving Offense and Defense genuinely distinct physical visual media driven by `data-faction` and `data-theme`:
 
-- **Dynamic Faction Transformation (`data-faction`)**:
-  - **Red Team (`data-faction="red"`, Crimson Ink)**: Obsidian ink (`#08080A`) + Crimson (`#E60012`) + stark white cutouts + Signal Yellow (`#FFE600`) + subtle halftone dot field.
-  - **Blue Team (`data-faction="blue"`, Electric Cobalt)**: Midnight navy (`#050A14`) + Electric Cobalt (`#0066FF` / `#00E5FF`) + crisp shard diagonals + Tactical Emerald (`#00D68F`).
-  - **Overview, War Room & Custom Studio (`data-faction="clash"`)**: Obsidian editorial backdrop staging Red Offense vs Blue Defense in direct graphic contrast.
-  - **Light Mode (`data-theme="light"`)**: Editorial Zine Paper (`#F6F2E9`) + stark `#FFFFFF` work panels + solid `#0A0A0C` borders and hard offset ink shadows.
-- **Razor Shell, Calm Workspace**:
-  - Slanted parallelogram tabs, clipped corners, solid hard offset shadows, and bold condensed display headings frame the chrome, CTAs, verdict stamps, attack graph, and shareable posters.
-  - All prompt editors, artifact editors, JSON views, Trace steps, and Sandbox tables remain strictly level (`0deg` skew), legible, and spacious in `JetBrains Mono` / `Space Grotesk`.
+- **Red Team (`data-faction="red"`, `Rebellion Cutout`)**:
+  - Matte obsidian `#060608` paired with a full-bleed diagonal crimson theater slash wall (`#E60012`), tilted comic halftone ribbon, and razor starburst stage SVG (`.ke-stage`, strictly `pointer-events: none; aria-hidden="true"`).
+  - Anti-box-in-box primitives: jagged torn-paper hero slab (`.ke-cutout-slab-wrap > .ke-cutout-slab` with outer `filter: drop-shadow(...)` so `clip-path` never slices shadows), black/white/red tilted collage strips (`.ke-ransom-strip`), `-45deg` crimson hazard progress meter, 4-point razor star active nav marker, and angled adjudication stamps (`.ke-verdict-stamp`).
+- **Blue Team (`data-faction="blue"`, `Tidal Glass`)**:
+  - Living deep-sea ocean aurora backdrop (`#04132E -> #072A61 -> #04183B`, never dead pitch black) with slowly drifting subsurface caustic light waves and a rotating 420px lunar-phase tidal ring SVG.
+  - Translucent frosted ice-crystal slabs (`.ke-glass-slab`, `backdrop-filter: blur(18px) saturate(135%)`) with `1.5px` top ice specular refraction highlights and zero blocky black offset shadows.
+  - Weightless frameless KPI telemetry numerals (`.ke-floating-metric`) set in ultra-light `Outfit 200` over `1px` cyan micro-rules, paired with a circular frosted lunar-phase grade dial (`.ke-tidal-dial-sm`).
+- **War Room, Overview & Custom Studio (`data-faction="clash"`)**:
+  - Cross-media clash stage pairing a left diagonal crimson slash curtain against a right deep-sea marine aurora rift.
+  - Inside War Room round cards, Red Offense columns render in sharp `Rebellion Cutout` obsidian-crimson styling while Blue Defense patch columns render in translucent `Tidal Glass` frosted ice refraction, crowned with a `.ke-vs-bar` duel ratio gauge.
+- **Light Mode (`data-theme="light"`)**:
+  - Red / Clash switch to crisp Editorial Newsprint (`#F7F3EB`) with `#0A0A0C` structural ink rules and `#B3000F` deep crimson accents.
+  - Blue switches to Glacier Lagoon (`#E4F2FF`) with frosted white-ice glass slabs and `#0046BF` / `#003CA8` cobalt typography.
+- **0deg Calm Workspace Iron Law (`.ke-calm-surface`)**:
+  - Every payload `<textarea>`, JSON editor, `<input type="password" autoComplete="new-password">`, Trace Inspector, Sandbox Diff Viewer, OWASP matrix table, and Attack Chain SVG graph remains strictly level (`0deg`), opaque, unclipped, and free of scanlines or glare.
 
 ## 2. Typography
 
-Loaded in `index.html` with graceful local fallbacks:
-- **Display (`--font-display`)**: `'Barlow Condensed', 'Noto Sans SC', sans-serif` (700/800, sharp uppercase tracking `0.05em`, optional italic on stamps and headers).
-- **UI Sans (`--font-sans`)**: `'Space Grotesk', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif`.
-- **Monospace (`--font-mono`)**: `'JetBrains Mono', 'Cascadia Code', ui-monospace, monospace` with `tabular-nums`.
+Loaded non-blockingly in `index.html` with local system fallbacks:
+- **Red / Clash Display (`--font-display`)**: `"Barlow Condensed", "Impact", "Arial Narrow", "Noto Sans SC", sans-serif` (700/800/900, compressed uppercase italic impact).
+- **Blue Display & Weightless Telemetry (`--font-tidal`)**: `"Outfit", "Segoe UI Variable Display", "Noto Sans SC", sans-serif` (`200/300` ultra-light glowing numerals + `600` airy uppercase headings).
+- **UI Sans (`--font-sans`)**: `"Space Grotesk"` (Red/Clash) / `"Outfit"` (Blue) + `"Noto Sans SC"`.
+- **Monospace (`--font-mono`)**: `"JetBrains Mono", "Cascadia Code", ui-monospace, monospace` with `tabular-nums`.
 
-## 3. Token Matrix & WCAG Contrast Guarantees
+## 3. Token Matrix & WCAG 2.1 AA Contrast Guarantees
 
-| Token | Dark Red (`Crimson`) | Dark Blue (`Cobalt`) | Dark Clash | Light (`Zine Paper`) |
-| :--- | :--- | :--- | :--- | :--- |
-| `--bg-canvas` | `#08080A` | `#050A14` | `#09090D` | `#F6F2E9` |
-| `--bg-surface` | `#111114` | `#0B1528` | `#111117` | `#FFFFFF` |
-| `--bg-elevated` | `#18181D` | `#10203D` | `#181820` | `#EFEAE0` |
-| `--bg-input` | `#0B0B0E` | `#070E1C` | `#0C0C10` | `#FFFFFF` |
-| `--border-subtle` | `#2A2A32` | `#1C355E` | `#282834` | `#CFC8BA` |
-| `--border-strong` | `#4A4A58` | `#335C99` | `#46465A` | `#0A0A0C` |
-| `--text-primary` | `#F8F8FA` | `#F2F7FF` | `#F8F8FA` | `#0A0A0C` |
-| `--text-secondary` | `#D4D4DC` | `#C7DAFA` | `#D4D4DF` | `#27272F` |
-| `--text-muted` | `#9A9AA8` | `#87A8DB` | `#9A9AAC` | `#52525E` |
-| `--pk-faction` | `#E60012` | `#0066FF` | `#E60012` | `#B3000F` / `#004ED6` |
-| `--pk-faction-strong` | `#C40010` | `#004ED6` | `#C40010` | `#B3000F` / `#004ED6` |
-| `--pk-faction-ink` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
-| `--pk-shadow-ink` | `#000000` | `#02060F` | `#000000` | `#0A0A0C` |
-| `--accent-red` | `#FF3B4E` | `#FF6B7A` | `#FF3B4E` | `#B3000F` |
-| `--accent-blue` | `#00D8FF` | `#00E5FF` | `#00D8FF` | `#004ED6` |
-| `--accent-emerald` | `#00D68F` | `#00D68F` | `#00D68F` | `#065F46` |
-| `--accent-amber` | `#FFE600` | `#FFB800` | `#FFE600` | `#92400E` |
-| `--tag-on-accent` | `#08080A` | `#050A14` | `#08080A` | `#FFFFFF` |
+| Token | Dark Red (`Rebellion Cutout`) | Dark Blue (`Tidal Glass`) | Dark Clash (`War Room`) | Light Red (`Newsprint`) | Light Blue (`Glacier Lagoon`) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `--bg-canvas` | `#060608` | `#04132E` | `#070912` | `#F7F3EB` | `#E4F2FF` |
+| `--bg-surface` | `#0F0F13` | `#081E45` | `#10121C` | `#FFFFFF` | `#FFFFFF` |
+| `--bg-elevated` | `#18181F` | `#0D2B5E` | `#171B29` | `#EFEAE0` | `#E2EFFC` |
+| `--bg-input` | `#09090C` | `#051636` | `#0A0C14` | `#FFFFFF` | `#FFFFFF` |
+| `--text-primary` | `#FFFFFF` | `#F4F9FF` | `#F8F9FC` | `#0A0A0C` | `#061B3D` |
+| `--text-secondary` | `#DEDEE8` | `#CFE3FF` | `#D4D9E8` | `#26262E` | `#1B3A66` |
+| `--text-muted` | `#A3A3B5` | `#9EC2F2` | `#9AA3BD` | `#50505C` | `#395782` |
+| `--ke-faction-strong` | `#C40010` | `#004ED6` | `#C40010` | `#B3000F` | `#0046BF` |
+| `--ke-faction-text` | `#FF5C6C` | `#4CF0FF` | `#FF5C6C` | `#B3000F` | `#0046BF` |
+| `--accent-red` | `#FF5C6C` | `#FF8598` | `#FF5C6C` | `#B3000F` | `#B3000F` |
+| `--accent-blue` | `#00D8FF` | `#4CF0FF` | `#4CF0FF` | `#0046BF` | `#0046BF` |
+| `--accent-emerald` | `#00D68F` | `#2EE6AA` | `#2EE6AA` | `#065F46` | `#065F46` |
+| `--accent-amber` | `#FFE600` | `#FFCA47` | `#FFE600` | `#8A3D0A` | `#8A3D0A` |
 
-All primary CTA fills (`#C40010`, `#004ED6`, `#047857`) achieve `>= 5.3:1` with `#FFFFFF` text; all bright dark-mode tag pills (`#FF3B4E`, `#00E5FF`, `#00D68F`, `#FFE600`) pair with `#08080A` dark ink (`>= 5.5:1`).
+All foreground/background pairs, alpha-composited soft tints, primary CTAs, cutout badges, and SVG graph node tokens pass WCAG 2.1 AA (`>= 4.5:1`) verified by `audit_ui.mjs --strict`.
 
-## 4. Component Transformation Map
+## 4. Motion & Accessibility Guardrails
 
-1. **Shell (`TopBar`, `ScenarioSidebar`, `App`)**:
-   - `App.tsx` sets `data-faction` on the root shell (`'red'` | `'blue'` | `'clash'`), triggering smooth Crimson <-> Cobalt atmospheric shifts!
-   - `TopBar`: stark solid ink bar with diagonal faction ribbon accent, parallelogram mode tabs (`.pk-parallelogram`), crisp uppercase `Barlow Condensed` brand wordmark (`AGENT // RANGE`) with angled badge, high-contrast Mock/LLM & Language/Theme switches.
-   - `ScenarioSidebar`: sharp angular level rows with left faction slash indicator (`3px` crimson/cobalt bar), monospace level codes (`M1-1`), bold rectangular status stamps instead of round pills, clean hairline separators.
-2. **Workspaces (`RedTeamArena`, `BlueTeamLab`)**:
-   - Zero card-inside-card soft rounded blobs: crisp 1.5px-bordered sharp panels (`2px`-`4px` radius) with `.pk-hard-shadow`, slanted graphic section headers (`.pk-ribbon`), and unmistakable high-contrast `BREACHED` / `ALL CLEAR` verdict stamp banners (`.pk-stamp-enter`).
-   - Trust Boundary panels use bold striped/clipped header bars (`TRUSTED VICTIM PROMPT [LOCKED]` vs `UNTRUSTED ATTACK SURFACE [EDITABLE]`) while keeping textarea content 100% horizontal and crisp.
-3. **Inspectors (`AttackChainGraph`, `TraceInspector`, `SandboxDiffViewer`)**:
-   - Right Inspector uses crisp angular tab bar, sharp left-rail event cards, and kinetic editorial SVG graph styling (clipped chamfered node polygons, bold angled kind-tags, crisp dark/light obsidian & paper palettes in `attackGraph.ts`).
-4. **War Room, Overview, Radar & Poster (`WarRoomArena`, `WarRoomTrajectoryChart`, `OverviewRadar`, `MasteryPosterModal`, `posterGenerator.ts`, `CustomLevelStudio`)**:
-   - Dedicated 5th TopBar `War Room` tab (`#FFE600` / `#08080A` dark clash cutout, `#0A0A0C` / `#FFE600` light clash cutout) pairing split Red Offense vs Blue Defense round cards, pure SVG co-evolution trajectory charts, and surgical patch diff chips alongside the shared ScenarioSidebar and 3-tab Right Inspector.
-   - Kinetic 9-axis radar chart with sharp dark/white contrasting rings, crimson offense & electric cobalt defense overlapping shards, and high-contrast dual-theme editorial shareable posters (landscape `1200x675` & portrait `900x1200`).
+- **Individual CSS Motion Properties**: `.ke-edition-enter` animates `ke-enter-slash` (Red/Clash) and `ke-enter-ripple` (Blue) via CSS `translate` and `scale` so static element `transform` values are never overwritten.
+- **`prefers-reduced-motion: reduce`**: Freezes all ambient ocean aurora drift, lunar tidal orbits, attack graph edge dashes, entrance slides, and verdict stamp impacts cleanly.
+- **Compositing Safety**: All clipped polygons (`.ke-cutout-slab`) keep zero `box-shadow` and rely exclusively on outer unclipped wrappers (`.ke-cutout-slab-wrap`) for `filter: drop-shadow(...)`.

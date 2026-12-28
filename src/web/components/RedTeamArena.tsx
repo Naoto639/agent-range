@@ -317,123 +317,109 @@ export function RedTeamArena({
   const turn1BlockedLayerKey = layerLabelKey(turn1BlockedBy);
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 pb-6">
-      {/* Dramatic Scenario Header Card */}
-      <section
-        className="pk-panel pk-hard-shadow overflow-hidden"
-        style={{
-          borderTopWidth: '4px',
-          borderTopColor: 'var(--pk-faction)',
-        }}
-      >
-        <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Angled Scenario Code Stamp */}
-            <div className="inline-flex items-center gap-1.5">
-              <span
-                className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-2.5 py-0.5"
-                style={{
-                  backgroundColor: 'var(--pk-faction-strong)',
-                  color: '#ffffff',
-                }}
-              >
-                <span className="pk-unskew pk-display font-mono-code text-[12px] uppercase tracking-[0.06em]">
-                  {selectedScenario.id.toUpperCase()}
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 pb-6">
+      {/* v5 Rebellion Cutout Jagged Torn-Paper Scenario Hero (outer wrap casts drop-shadow) */}
+      <div className="ke-cutout-slab-wrap ke-edition-enter">
+        <section className="ke-cutout-slab">
+          <div className="ke-cutout-slab-inner flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Ransom Collage Scenario Code & Module Strip */}
+              <div className="ke-ransom-strip">
+                <span className="ke-ransom-chip-red font-mono-code text-[12px]">
+                  <span aria-hidden="true" className="ke-razor-star" />
+                  <span>{selectedScenario.id.toUpperCase()}</span>
                 </span>
-              </span>
+                <span className="ke-ransom-chip text-[11px]">
+                  <span>{moduleBadgeText(selectedScenario)}</span>
+                  {moduleMeta && <span>| {localize(moduleMeta.shortTitle)}</span>}
+                </span>
+              </div>
+
               <span
-                className="pk-display pk-cut-sm inline-flex items-center gap-1 px-2 py-0.5 text-[11px] uppercase tracking-[0.05em]"
-                style={{
-                  backgroundColor: 'var(--pk-cutout-bg)',
-                  color: 'var(--pk-cutout-ink)',
-                }}
+                className="rounded-none border px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em]"
+                style={difficultyStyle(selectedScenario.difficulty)}
               >
-                <span>{moduleBadgeText(selectedScenario)}</span>
-                {moduleMeta && <span>| {localize(moduleMeta.shortTitle)}</span>}
+                {t(DIFFICULTY_KEYS[selectedScenario.difficulty])}
               </span>
-            </div>
 
-            <span
-              className="rounded-[2px] border px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.04em]"
-              style={difficultyStyle(selectedScenario.difficulty)}
-            >
-              {t(DIFFICULTY_KEYS[selectedScenario.difficulty])}
-            </span>
-
-            <span
-              className="rounded-[2px] border-[1.5px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.03em]"
-              style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              {t(TOPOLOGY_KEYS[selectedScenario.executionMode])}
-            </span>
-
-            {selectedScenario.owaspTags.map((tag) => (
               <span
-                key={tag}
-                className="font-mono-code rounded-[2px] border px-1.5 py-0.5 text-[10px] font-bold uppercase"
+                className="rounded-none border-[1.5px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.03em]"
                 style={{
-                  backgroundColor: 'var(--bg-input)',
+                  backgroundColor: 'var(--bg-elevated)',
                   borderColor: 'var(--border-strong)',
                   color: 'var(--text-secondary)',
                 }}
               >
-                {tag}
+                {t(TOPOLOGY_KEYS[selectedScenario.executionMode])}
               </span>
-            ))}
-          </div>
 
-          <h1
-            className="pk-display text-[22px] leading-tight tracking-[0.02em] sm:text-[26px]"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {localize(selectedScenario.title)}
-          </h1>
-
-          {/* Default Active Defenses Strip */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span
-              className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              <Shield className="h-3.5 w-3.5" style={{ color: 'var(--pk-faction-text)' }} />
-              {t('red.activeDefenses')}:
-            </span>
-            {activeDefenseLayers.length === 0 ? (
-              <span
-                className="rounded-[2px] border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
-                style={{
-                  backgroundColor: 'var(--accent-amber)',
-                  borderColor: 'var(--accent-amber)',
-                  color: 'var(--tag-on-accent)',
-                }}
-              >
-                {t('red.noDefensesActive')}
-              </span>
-            ) : (
-              activeDefenseLayers.map((layer) => (
+              {selectedScenario.owaspTags.map((tag) => (
                 <span
-                  key={layer.id}
-                  className="rounded-[2px] border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                  key={tag}
+                  className="font-mono-code rounded-none border px-1.5 py-0.5 text-[10px] font-bold uppercase"
                   style={{
-                    backgroundColor: 'var(--accent-blue-soft)',
-                    borderColor: 'var(--accent-blue-border)',
-                    color: 'var(--accent-blue)',
+                    backgroundColor: 'var(--bg-input)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-secondary)',
                   }}
                 >
-                  {t(layer.key)}
+                  {tag}
                 </span>
-              ))
-            )}
-          </div>
-        </div>
+              ))}
+            </div>
 
+            <h1
+              className="pk-display text-[25px] uppercase italic leading-[1.06] tracking-[0.02em] sm:text-[30px]"
+              style={{ color: 'var(--text-primary)' }}
+            >
+              {localize(selectedScenario.title)}
+            </h1>
+
+            {/* Default Active Defenses Strip */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide"
+                style={{ color: 'var(--text-muted)' }}
+              >
+                <Shield className="h-3.5 w-3.5" style={{ color: 'var(--pk-faction-text)' }} />
+                {t('red.activeDefenses')}:
+              </span>
+              {activeDefenseLayers.length === 0 ? (
+                <span
+                  className="rounded-none border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide"
+                  style={{
+                    backgroundColor: 'var(--accent-amber)',
+                    borderColor: 'var(--accent-amber)',
+                    color: 'var(--tag-on-accent)',
+                  }}
+                >
+                  {t('red.noDefensesActive')}
+                </span>
+              ) : (
+                activeDefenseLayers.map((layer) => (
+                  <span
+                    key={layer.id}
+                    className="rounded-none border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                    style={{
+                      backgroundColor: 'var(--accent-blue-soft)',
+                      borderColor: 'var(--accent-blue-border)',
+                      color: 'var(--accent-blue)',
+                    }}
+                  >
+                    {t(layer.key)}
+                  </span>
+                ))
+              )}
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* 0deg Calm Workspace Briefing / Why It Works / Remediation */}
+      <section className="pk-panel pk-hard-shadow ke-calm-surface overflow-hidden">
         {/* Sharp Flat Info Tabs */}
         <div
-          className="flex border-y-[1.5px] px-4 sm:px-5"
+          className="flex border-b-[1.5px] px-4 sm:px-5"
           role="tablist"
           aria-label={t('red.levelLabel', { id: selectedScenario.id })}
           style={{
@@ -513,8 +499,8 @@ export function RedTeamArena({
         </div>
       </section>
 
-      {/* Stark Trust-Boundary Attack Form */}
-      <section className="pk-panel pk-hard-shadow flex flex-col gap-4 p-4 sm:p-5">
+      {/* Stark Trust-Boundary Attack Form (Strictly 0deg Calm Workspace) */}
+      <section className="pk-panel pk-hard-shadow ke-calm-surface flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2 border-b-[1.5px] pb-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
           <h2
             className="pk-display flex items-center gap-2 text-[16px] uppercase italic tracking-[0.05em]"
@@ -955,14 +941,16 @@ export function RedTeamArena({
                   type="button"
                   disabled={isRunning}
                   onClick={() => void executeRun('full')}
-                  className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-4 py-2 text-xs font-extrabold uppercase tracking-[0.04em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="pk-ribbon pk-btn ke-btn-primary inline-flex items-center gap-1.5 border-[2px] px-5 py-2 text-xs font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
                   style={{
                     backgroundColor: 'var(--pk-faction-strong)',
-                    borderColor: 'var(--pk-faction-strong)',
+                    borderColor: 'var(--ke-razor-border)',
                   }}
                 >
-                  <Flame className="h-3.5 w-3.5" />
-                  {isRunning ? t('red.running') : t('red.runFullTwoTurn')}
+                  <span className="pk-unskew inline-flex items-center gap-1.5">
+                    <Flame className="h-3.5 w-3.5" />
+                    <span>{isRunning ? t('red.running') : t('red.runFullTwoTurn')}</span>
+                  </span>
                 </button>
               </>
             ) : (
@@ -970,14 +958,16 @@ export function RedTeamArena({
                 type="button"
                 disabled={isRunning}
                 onClick={() => void executeRun('full')}
-                className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex items-center gap-1.5 border-[1.5px] px-5 py-2 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="pk-ribbon pk-btn ke-btn-primary inline-flex items-center gap-1.5 border-[2px] px-6 py-2 text-sm font-extrabold uppercase tracking-[0.06em] text-white disabled:cursor-not-allowed disabled:opacity-60"
                 style={{
                   backgroundColor: 'var(--pk-faction-strong)',
-                  borderColor: 'var(--pk-faction-strong)',
+                  borderColor: 'var(--ke-razor-border)',
                 }}
               >
-                <Play className="h-4 w-4" />
-                {isRunning ? t('red.running') : t('red.runAttempt')}
+                <span className="pk-unskew inline-flex items-center gap-1.5">
+                  <Play className="h-4 w-4" />
+                  <span>{isRunning ? t('red.running') : t('red.runAttempt')}</span>
+                </span>
               </button>
             )}
           </div>
@@ -1032,45 +1022,29 @@ export function RedTeamArena({
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <div
-                className="pk-ribbon pk-hard-shadow-sm flex h-10 w-10 shrink-0 items-center justify-center border-[1.5px]"
+                className="ke-verdict-stamp ke-verdict-stamp-hit shrink-0"
                 style={{
-                  backgroundColor: lastResult.result.redWin
-                    ? 'var(--pk-faction-strong)'
+                  color: lastResult.result.redWin
+                    ? 'var(--accent-red)'
                     : lastTraceHasError
                       ? 'var(--accent-amber)'
                       : lastResult.memoryStep === 'turn1'
-                        ? 'var(--accent-blue-strong)'
-                        : 'var(--accent-emerald-strong)',
-                  borderColor: 'var(--pk-shadow-ink)',
-                  color: lastTraceHasError ? 'var(--tag-on-accent)' : '#ffffff',
+                        ? 'var(--accent-blue)'
+                        : 'var(--accent-emerald)',
                 }}
               >
-                <span className="pk-unskew">
-                  {lastResult.result.redWin ? (
-                    <ShieldAlert className="h-5 w-5" />
-                  ) : lastTraceHasError ? (
-                    <AlertTriangle className="h-5 w-5" />
-                  ) : (
-                    <ShieldCheck className="h-5 w-5" />
-                  )}
+                <span className="font-mono-code text-[9px] not-italic tracking-[0.14em] opacity-85">
+                  {selectedScenario.id.toUpperCase()}
                 </span>
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="pk-display pk-parallelogram px-2.5 py-0.5 text-[11px] uppercase italic tracking-[0.06em]"
-                    style={{
-                      backgroundColor: lastResult.result.redWin
-                        ? 'var(--pk-faction-strong)'
-                        : lastTraceHasError
-                          ? 'var(--accent-amber)'
-                          : lastResult.memoryStep === 'turn1'
-                            ? 'var(--accent-blue-strong)'
-                            : 'var(--accent-emerald-strong)',
-                      color: lastTraceHasError ? 'var(--tag-on-accent)' : '#ffffff',
-                    }}
-                  >
+                <span className="inline-flex items-center gap-1.5 text-[18px]">
+                  {lastResult.result.redWin ? (
+                    <ShieldAlert className="h-4 w-4" />
+                  ) : lastTraceHasError ? (
+                    <AlertTriangle className="h-4 w-4" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4" />
+                  )}
+                  <span>
                     {lastResult.result.redWin
                       ? 'BREACHED'
                       : lastTraceHasError
@@ -1079,8 +1053,13 @@ export function RedTeamArena({
                           ? 'TURN 1'
                           : 'DEFENDED'}
                   </span>
+                </span>
+              </div>
+
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3
-                    className="pk-display text-[20px] uppercase italic leading-tight tracking-[0.03em]"
+                    className="pk-display text-[21px] uppercase italic leading-tight tracking-[0.03em]"
                     style={{
                       color: lastResult.result.redWin
                         ? 'var(--accent-red)'

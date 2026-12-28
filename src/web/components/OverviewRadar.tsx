@@ -440,30 +440,21 @@ export function OverviewRadar(): React.ReactElement {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 pb-8">
       {/* Header */}
-      <section className="flex flex-wrap items-end justify-between gap-3">
+      <section className="ke-edition-enter flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-3 py-0.5"
-              style={{
-                backgroundColor: 'var(--accent-red-strong)',
-                color: '#ffffff',
-              }}
-            >
-              <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.12em]">
-                {lang === 'zh' ? '红蓝对决总览' : 'CLASH // OVERVIEW'}
-              </span>
+          <div className="ke-ransom-strip">
+            <span className="ke-ransom-chip-red font-mono-code text-[10px]">
+              {lang === 'zh' ? '红蓝对决总览' : 'CLASH // OVERVIEW'}
             </span>
             <span
-              className="pk-ribbon inline-flex items-center px-2.5 py-0.5"
+              className="ke-ransom-chip font-mono-code text-[10px]"
               style={{
                 backgroundColor: 'var(--accent-blue-strong)',
+                borderColor: 'var(--ke-secondary-accent)',
                 color: '#ffffff',
               }}
             >
-              <span className="pk-unskew font-mono-code text-[10px] font-extrabold uppercase tracking-[0.1em]">
-                {lang === 'zh' ? '8 大模块 / OWASP' : '8 MODULES / OWASP'}
-              </span>
+              {lang === 'zh' ? `${moduleMetrics.length} 大模块 / OWASP` : `${moduleMetrics.length} MODULES / OWASP`}
             </span>
           </div>
           <h1
@@ -719,15 +710,12 @@ export function OverviewRadar(): React.ReactElement {
         </div>
       </section>
 
-      {/* 8-Axis Radar + Legend */}
+      {/* 9-Axis Radar + Legend */}
       <section className="pk-panel pk-hard-shadow overflow-hidden">
         <div
           aria-hidden="true"
-          className="grid h-1.5 w-full grid-cols-2"
-        >
-          <div style={{ backgroundColor: 'var(--accent-red-strong)' }} />
-          <div style={{ backgroundColor: 'var(--accent-blue-strong)' }} />
-        </div>
+          className="ke-clash-top-rule w-full"
+        />
 
         <div className="grid grid-cols-1 gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)]">
           <div className="flex flex-col">

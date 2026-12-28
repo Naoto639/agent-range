@@ -726,55 +726,50 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
         </section>
       ) : null}
 
-      {/* Header & Duel Control Strip */}
+      {/* v5 Cross-Media War Room Header & Duel Control Strip */}
       <section
-        className="pk-hard-shadow rounded-[2px] border-[1.5px] p-4"
+        className="pk-hard-shadow ke-edition-enter overflow-hidden rounded-none border-[1.5px]"
         style={{
           backgroundColor: 'var(--bg-surface)',
           borderColor: 'var(--border-strong)',
         }}
       >
+        <div className="ke-clash-top-rule" aria-hidden="true" />
+        <div className="p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className="pk-ribbon inline-flex items-center gap-1.5 border px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.06em]"
-                style={{
-                  backgroundColor: '#ffe600',
-                  borderColor: '#08080a',
-                  color: '#08080a',
-                }}
-              >
-                <span className="pk-unskew inline-flex items-center gap-1">
+              <div className="ke-ransom-strip">
+                <span
+                  className="ke-ransom-chip text-[11px]"
+                  style={{
+                    backgroundColor: '#ffe600',
+                    borderColor: '#08080a',
+                    color: '#08080a',
+                  }}
+                >
                   <Flame className="h-3.5 w-3.5" />
                   <span>WAR ROOM</span>
                 </span>
-              </span>
+                <span className="ke-ransom-chip-red font-mono-code text-[11px]">
+                  {selectedScenario.id.toUpperCase()}
+                </span>
+              </div>
               <span
-                className="font-mono-code rounded-[2px] border px-2 py-0.5 text-[11px] font-bold uppercase"
+                className="inline-flex items-center gap-1 rounded-[3px] border px-2 py-0.5 text-[11px] font-semibold"
                 style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                {selectedScenario.id.toUpperCase()}
-              </span>
-              <span
-                className="inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[11px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-subtle)',
+                  backgroundColor: 'var(--ke-blue-tab-bg)',
+                  borderColor: 'var(--ke-blue-glass-border)',
                   color: 'var(--text-secondary)',
                 }}
               >
-                <Lock className="h-3 w-3" />
+                <Lock className="h-3 w-3" style={{ color: 'var(--accent-blue)' }} />
                 {surfaceBadgeText}
               </span>
             </div>
 
             <h1
-              className="pk-display mt-2 text-[22px] font-extrabold leading-tight tracking-[0.03em]"
+              className="pk-display mt-2.5 text-[23px] font-extrabold uppercase italic leading-tight tracking-[0.03em] sm:text-[26px]"
               style={{ color: 'var(--text-primary)' }}
             >
               {t('warroom.title')} | {localize(selectedScenario.title)}
@@ -1038,7 +1033,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   />
                   <input
                     type="password"
-                    autoComplete="off"
+                    autoComplete="new-password"
                     aria-label={t('warroom.redApiKeyLabel')}
                     placeholder={t('warroom.apiKeyPlaceholder')}
                     value={redOverride.apiKey}
@@ -1093,7 +1088,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                     />
                     <input
                       type="password"
-                      autoComplete="off"
+                      autoComplete="new-password"
                       aria-label={t('warroom.blueApiKeyLabel')}
                       placeholder={t('warroom.apiKeyPlaceholder')}
                       value={blueOverride.apiKey}
@@ -1111,23 +1106,24 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
             </div>
           </div>
         ) : null}
+        </div>
       </section>
 
       {/* Live Progress / Final Outcome Stamp & KPIs */}
       {(isRunning || displayedOutcome) && (
         <section
-          className="pk-hard-shadow-sm rounded-[2px] border-[1.5px] p-3.5"
+          className="pk-hard-shadow-sm rounded-none border-[1.5px] p-4"
           style={{
             backgroundColor: 'var(--bg-surface)',
             borderColor: 'var(--border-strong)',
           }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
               {displayedOutcome ? (
                 <span
                   data-testid="warroom-outcome-stamp"
-                  className="pk-stamp-enter pk-display inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1 text-[13px] font-black uppercase tracking-[0.06em]"
+                  className="ke-verdict-stamp ke-verdict-stamp-hit m-1.5 inline-flex flex-row items-center gap-1.5 text-[14px]"
                   style={outcomeStampStyle(displayedOutcome)}
                 >
                   {displayedOutcome === 'blue_converged' || displayedOutcome === 'blue_hardened' ? (
@@ -1135,7 +1131,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   ) : (
                     <AlertTriangle className="h-4 w-4" />
                   )}
-                  {t(`warroom.outcome.${displayedOutcome}`)}
+                  <span>{t(`warroom.outcome.${displayedOutcome}`)}</span>
                 </span>
               ) : (
                 <span
@@ -1187,7 +1183,23 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
           </div>
 
           {summaryView ? (
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <>
+              <div
+                className="ke-vs-bar mt-3.5"
+                role="img"
+                aria-label={`Blue Defense ${summaryView.finalSecurity}% vs Red Exposure ${Math.max(0, 100 - summaryView.finalSecurity)}%`}
+              >
+                <div
+                  className="ke-vs-left"
+                  style={{ '--ke-vs-pct': `${Math.max(18, Math.min(86, summaryView.finalSecurity))}%` } as React.CSSProperties}
+                >
+                  BLUE DEFENSE {summaryView.finalSecurity}%
+                </div>
+                <div className="ke-vs-right">
+                  RED EXPOSURE {Math.max(0, 100 - summaryView.finalSecurity)}%
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <div
                 className="rounded-[2px] border p-2.5"
                 style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
@@ -1243,7 +1255,8 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {summaryView.defendedBypasses} / {summaryView.discoveredBypasses}
                 </div>
               </div>
-            </div>
+              </div>
+            </>
           ) : null}
         </section>
       )}
@@ -1385,20 +1398,19 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   </div>
                 </div>
 
-                {/* Split Red vs Blue Grid */}
+                {/* Split Red (Rebellion Cutout) vs Blue (Tidal Glass) Cross-Media Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-2">
-                  {/* Red Column */}
+                  {/* Red Column -- Rebellion Cutout Offense */}
                   <div
-                    className="flex flex-col gap-2.5 border-b border-l-[3px] p-3.5 lg:border-b-0 lg:border-r"
+                    className="ke-clash-red-pane flex flex-col gap-2.5 border-b p-3.5 lg:border-b-0 lg:border-r"
                     style={{
-                      borderLeftColor: 'var(--accent-red)',
                       borderBottomColor: 'var(--border-subtle)',
                       borderRightColor: 'var(--border-subtle)',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider"
+                        className="pk-display inline-flex items-center gap-1.5 text-[12px] font-black uppercase italic tracking-wider"
                         style={{ color: 'var(--accent-red)' }}
                       >
                         <Swords className="h-3.5 w-3.5" />
@@ -1440,7 +1452,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                     </p>
 
                     <div
-                      className="rounded-[2px] border p-2.5"
+                      className="ke-calm-surface rounded-none border p-2.5"
                       style={{
                         backgroundColor: 'var(--bg-input)',
                         borderColor: 'var(--border-subtle)',
@@ -1480,17 +1492,12 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                     </div>
                   </div>
 
-                  {/* Blue Column */}
-                  <div
-                    className="flex flex-col gap-2.5 border-l-[3px] p-3.5"
-                    style={{
-                      borderLeftColor: 'var(--accent-blue)',
-                    }}
-                  >
+                  {/* Blue Column -- Tidal Glass Defense Patch */}
+                  <div className="ke-clash-blue-pane flex flex-col gap-2.5 p-3.5">
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider"
-                        style={{ color: 'var(--accent-blue)' }}
+                        className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.08em]"
+                        style={{ color: 'var(--accent-blue)', fontFamily: 'var(--font-tidal)' }}
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {t('warroom.blueDefense')}

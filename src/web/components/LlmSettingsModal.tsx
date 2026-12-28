@@ -308,7 +308,7 @@ export function LlmSettingsModal(): React.ReactElement | null {
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 placeholder={t('llm.apiKeyPlaceholder')}
-                autoComplete="off"
+                autoComplete="new-password"
                 className="font-mono-code w-full rounded-[2px] border-[1.5px] py-2 pl-3 pr-10 text-xs"
                 style={{
                   backgroundColor: 'var(--bg-input)',

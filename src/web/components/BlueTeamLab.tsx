@@ -434,17 +434,17 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
       aria-pressed={enabled}
       aria-label={`${layerLabel}: ${enabled ? t('blue.layerToggleOn') : t('blue.layerToggleOff')}`}
       onClick={onToggle}
-      className={`pk-btn px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.05em] ${
-        enabled ? 'pk-parallelogram' : 'rounded-[2px] border-[1.5px]'
-      }`}
+      className="pk-btn rounded-[4px] border px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em]"
       style={
         enabled
           ? {
               backgroundColor: 'var(--pk-faction-strong)',
+              borderColor: 'var(--ke-secondary-accent)',
               color: '#ffffff',
+              boxShadow: 'inset 0 1px 0 var(--ke-blue-ice-edge)',
             }
           : {
-              backgroundColor: 'var(--bg-elevated)',
+              backgroundColor: 'var(--ke-blue-tab-bg)',
               borderColor: 'var(--border-subtle)',
               color: 'var(--text-muted)',
             }
@@ -455,18 +455,19 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
   );
 
   const shieldCardStyle = (enabled: boolean): React.CSSProperties => ({
-    borderTopColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
-    borderRightColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
-    borderBottomColor: enabled ? 'var(--accent-blue-border)' : 'var(--border-subtle)',
+    borderColor: enabled ? 'var(--ke-blue-glass-border)' : 'var(--border-subtle)',
+    borderTopColor: enabled ? 'var(--ke-blue-glass-top)' : 'var(--border-subtle)',
     borderLeftWidth: '3px',
-    borderLeftColor: enabled ? 'var(--accent-blue)' : 'var(--border-strong)',
+    borderLeftColor: enabled ? 'var(--accent-blue)' : 'var(--border-subtle)',
+    opacity: enabled ? 1 : 0.88,
   });
 
   const layerBadge = (code: string, enabled: boolean) => (
     <span
-      className="pk-display font-mono-code rounded-[2px] px-1.5 py-0.5 text-[11px] italic leading-none"
+      className="font-mono-code rounded-[3px] border px-1.5 py-0.5 text-[11px] font-bold leading-none"
       style={{
-        backgroundColor: enabled ? 'var(--pk-faction-strong)' : 'var(--bg-elevated)',
+        backgroundColor: enabled ? 'var(--pk-faction-strong)' : 'var(--ke-blue-tab-bg)',
+        borderColor: enabled ? 'var(--ke-secondary-accent)' : 'var(--border-subtle)',
         color: enabled ? '#ffffff' : 'var(--text-muted)',
       }}
     >
@@ -474,35 +475,37 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
     </span>
   );
 
+  const armedLayerCount = [
+    activeDefense.inputGuard.enabled,
+    activeDefense.contextIsolation.enabled,
+    activeDefense.mcpAudit.enabled,
+    activeDefense.toolPolicyGate.enabled,
+    activeDefense.memoryGuard.enabled,
+    activeDefense.outputDlp.enabled,
+  ].filter(Boolean).length;
+
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 pb-6">
-      {/* Top Tactical Control Strip */}
-      <section
-        className="pk-panel pk-hard-shadow flex flex-col gap-3 p-4 sm:p-5"
-        style={{
-          borderTopWidth: '4px',
-          borderTopColor: 'var(--pk-faction)',
-        }}
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 pb-6">
+      {/* v5 Tidal Glass Top Tactical Control Slab */}
+      <section className="ke-glass-slab ke-edition-enter flex flex-col gap-3.5 p-4 sm:p-5">
+        <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="pk-ribbon pk-hard-shadow-sm inline-flex items-center px-2.5 py-0.5"
+                className="font-mono-code inline-flex items-center rounded-[3px] border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em]"
                 style={{
                   backgroundColor: 'var(--pk-faction-strong)',
+                  borderColor: 'var(--ke-secondary-accent)',
                   color: '#ffffff',
                 }}
               >
-                <span className="pk-unskew pk-display font-mono-code text-[12px] uppercase tracking-[0.06em]">
-                  {selectedScenario.id.toUpperCase()}
-                </span>
+                {selectedScenario.id.toUpperCase()}
               </span>
               <span
-                className="rounded-[2px] border-[1.5px] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide"
+                className="rounded-[3px] border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em]"
                 style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-strong)',
+                  backgroundColor: 'var(--ke-blue-tab-bg)',
+                  borderColor: 'var(--ke-blue-glass-border)',
                   color: 'var(--text-secondary)',
                 }}
               >
@@ -513,7 +516,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               </span>
               {scopeNotice && (
                 <span
-                  className="inline-flex items-center gap-1 rounded-[2px] px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide"
+                  className="inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide"
                   style={{
                     backgroundColor: 'var(--accent-emerald)',
                     color: 'var(--tag-on-accent)',
@@ -525,7 +528,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
               )}
             </div>
             <h1
-              className="pk-display mt-2 text-[22px] leading-tight tracking-[0.02em] sm:text-[26px]"
+              className="pk-display mt-2.5 text-[23px] font-semibold leading-tight tracking-[0.03em] sm:text-[27px]"
               style={{ color: 'var(--text-primary)' }}
             >
               {localize(selectedScenario.title)}
@@ -536,10 +539,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             type="button"
             disabled={isRunning}
             onClick={() => void handleRunBenchmark()}
-            className="pk-btn rounded-[2px] pk-hard-shadow-sm inline-flex shrink-0 items-center gap-2 border-[1.5px] px-5 py-2.5 text-sm font-extrabold uppercase tracking-[0.05em] text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="pk-btn ke-btn-primary inline-flex shrink-0 items-center gap-2 px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.06em] text-white disabled:cursor-not-allowed disabled:opacity-60"
             style={{
               backgroundColor: 'var(--pk-faction-strong)',
-              borderColor: 'var(--pk-faction-strong)',
             }}
           >
             <Play className="h-4 w-4" />
@@ -547,8 +549,8 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           </button>
         </div>
 
-        {/* Sharp Cobalt Preset Selector Bar */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Crystal-Bevel Preset Selector Bar */}
+        <div className="relative z-10 flex flex-wrap items-center gap-2">
           {PRESET_ORDER.map((preset) => {
             const active = matchedPreset === preset.id;
             return (
@@ -557,9 +559,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 type="button"
                 aria-pressed={active}
                 onClick={() => handleSelectPreset(preset.id)}
-                className={`pk-btn px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.05em] ${
-                  active ? 'pk-parallelogram' : 'rounded-[2px] border-[1.5px]'
-                }`}
+                className="pk-btn rounded-[4px] border px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em]"
                 style={
                   active
                     ? {
@@ -567,11 +567,16 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                           preset.id === 'hardened'
                             ? 'var(--accent-emerald-strong)'
                             : 'var(--pk-faction-strong)',
+                        borderColor:
+                          preset.id === 'hardened'
+                            ? 'var(--accent-emerald)'
+                            : 'var(--ke-secondary-accent)',
                         color: '#ffffff',
+                        boxShadow: 'inset 0 1px 0 var(--ke-blue-ice-edge)',
                       }
                     : {
-                        backgroundColor: 'var(--bg-elevated)',
-                        borderColor: 'var(--border-strong)',
+                        backgroundColor: 'var(--ke-blue-tab-bg)',
+                        borderColor: 'var(--ke-blue-glass-border)',
                         color: 'var(--text-secondary)',
                       }
                 }
@@ -584,34 +589,34 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
         {/* Scope & Policy JSON Actions */}
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t-[1.5px] pt-3"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+          style={{ borderColor: 'var(--ke-blue-glass-border)' }}
         >
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleSaveForLevel}
-              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-semibold"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--ke-blue-tab-bg)',
+                borderColor: 'var(--ke-blue-glass-border)',
                 color: 'var(--text-primary)',
               }}
             >
-              <Save className="h-3.5 w-3.5" />
+              <Save className="h-3.5 w-3.5" style={{ color: 'var(--ke-faction-text)' }} />
               {t('blue.saveForLevel')}
             </button>
             <button
               type="button"
               onClick={handleApplyGlobally}
-              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-semibold"
               style={{
-                backgroundColor: 'var(--bg-elevated)',
-                borderColor: 'var(--border-strong)',
+                backgroundColor: 'var(--ke-blue-tab-bg)',
+                borderColor: 'var(--ke-blue-glass-border)',
                 color: 'var(--text-primary)',
               }}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3.5 w-3.5" style={{ color: 'var(--ke-faction-text)' }} />
               {t('blue.applyAll', { count: builtInCount })}
             </button>
           </div>
@@ -620,10 +625,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             <button
               type="button"
               onClick={handleExportPolicy}
-              className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-semibold"
               style={{
                 backgroundColor: 'transparent',
-                borderColor: 'var(--border-strong)',
+                borderColor: 'var(--ke-blue-glass-border)',
                 color: 'var(--text-secondary)',
               }}
             >
@@ -638,10 +643,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                 setImportError(null);
                 setImportSuccess(null);
               }}
-              className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-xs font-bold"
+              className="pk-btn inline-flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-semibold"
               style={{
                 backgroundColor: importOpen ? 'var(--pk-faction-strong)' : 'transparent',
-                borderColor: importOpen ? 'var(--pk-faction-strong)' : 'var(--border-strong)',
+                borderColor: importOpen ? 'var(--ke-secondary-accent)' : 'var(--ke-blue-glass-border)',
                 color: importOpen ? '#ffffff' : 'var(--text-secondary)',
               }}
             >
@@ -654,9 +659,9 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         {/* Inline Policy JSON Importer (0deg Calm Workspace) */}
         {importOpen && (
           <div
-            className="flex flex-col gap-2.5 rounded-[2px] border-[1.5px] p-3.5"
+            className="ke-calm-surface relative z-10 flex flex-col gap-2.5 rounded-[4px] border p-3.5"
             style={{
-              backgroundColor: 'var(--bg-elevated)',
+              backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-strong)',
             }}
           >
@@ -756,25 +761,22 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         )}
       </section>
 
-      {/* Dual-Gauge Scoreboard */}
-      <section className="pk-panel pk-hard-shadow overflow-hidden">
+      {/* v5 Tidal Glass Frameless Weightless Scoreboard + Lunar Grade Dial */}
+      <section className="ke-edition-enter flex flex-col gap-4 px-1 py-2">
         <div
-          className="flex items-center justify-between gap-2 border-b-[1.5px] px-4 py-2.5"
-          style={{
-            backgroundColor: 'var(--bg-elevated)',
-            borderColor: 'var(--border-strong)',
-          }}
+          className="flex items-center justify-between gap-2 border-b pb-2.5"
+          style={{ borderColor: 'var(--ke-blue-glass-border)' }}
         >
           <h2
-            className="pk-display flex items-center gap-2 text-[14px] uppercase italic tracking-[0.06em]"
+            className="pk-display flex items-center gap-2 text-[14px] font-semibold uppercase tracking-[0.1em]"
             style={{ color: 'var(--text-primary)' }}
           >
-            <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
+            <ShieldCheck className="h-4 w-4" style={{ color: 'var(--accent-blue)' }} />
             {t('blue.scoreboardTitle')}
           </h2>
           {savedProgress?.bestBlueGrade && !currentSummary && (
             <span
-              className="pk-display rounded-[2px] border px-2 py-0.5 text-[12px] italic uppercase"
+              className="font-mono-code rounded-[3px] border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
               style={gradeStyle(savedProgress.bestBlueGrade)}
             >
               {t('sidebar.blueGrade', { grade: savedProgress.bestBlueGrade })}
@@ -782,141 +784,130 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           )}
         </div>
 
-        <div className="p-4 sm:p-5">
-          {!currentSummary ? (
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+        {!currentSummary ? (
+          <div className="grid grid-cols-1 items-center gap-6 py-1 sm:grid-cols-[auto_1fr]">
+            <div className="ke-floating-metric min-w-[168px]">
+              <span className="ke-floating-metric-label">ACTIVE SHIELDS</span>
+              <span className="ke-floating-metric-value">
+                {armedLayerCount}
+                <span className="text-[28px] opacity-50">/6</span>
+              </span>
+              <span className="ke-floating-metric-delta">
+                {matchedPreset === 'custom'
+                  ? t('blue.preset.custom')
+                  : t(`blue.preset.${matchedPreset}` as I18nKey)}
+              </span>
+            </div>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
               {t('blue.scoreboardEmpty')}
             </p>
-          ) : (
-            <div className="pk-stamp-enter flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
-                {/* Security Gauge */}
+          </div>
+        ) : (
+          <div className="ke-edition-enter flex flex-col gap-4">
+            <div className="grid grid-cols-1 items-stretch gap-6 sm:grid-cols-[1fr_1fr_1fr_auto]">
+              {/* Frameless Weightless Security Metric */}
+              <div className="ke-floating-metric">
+                <span className="ke-floating-metric-label flex min-h-[28px] items-end leading-tight">
+                  {t('blue.securityRate')}
+                </span>
                 <div
-                  className="rounded-[2px] border-[1.5px] p-3.5"
+                  data-testid="blue-security-score"
+                  className="ke-floating-metric-value"
                   style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderTopColor: 'var(--border-strong)',
-                    borderRightColor: 'var(--border-strong)',
-                    borderBottomColor: 'var(--border-strong)',
-                    borderLeftWidth: '4px',
-                    borderLeftColor: scoreColor(currentSummary.securityScore),
+                    color:
+                      currentSummary.securityScore >= 90
+                        ? 'var(--ke-blue-metric-ink)'
+                        : scoreColor(currentSummary.securityScore),
                   }}
                 >
-                  <div
-                    className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <span>{t('blue.securityRate')}</span>
-                    <span className="font-mono-code">
-                      {t('blue.casesPassed', {
-                        passed: currentSummary.attackPassed,
-                        total: currentSummary.attackTotal,
-                      })}
-                    </span>
-                  </div>
-                  <div
-                    data-testid="blue-security-score"
-                    className="pk-display font-mono-code mt-1 text-[32px] italic leading-none"
-                    style={{ color: scoreColor(currentSummary.securityScore) }}
-                  >
-                    {currentSummary.securityScore}%
-                  </div>
-                  <div
-                    className="mt-2.5 h-2.5 overflow-hidden border"
-                    style={{
-                      backgroundColor: 'var(--bg-input)',
-                      borderColor: 'var(--border-strong)',
-                    }}
-                  >
-                    <div
-                      className="h-full transition-all duration-300"
-                      style={{
-                        width: `${currentSummary.securityScore}%`,
-                        backgroundColor: scoreColor(currentSummary.securityScore),
-                      }}
-                    />
-                  </div>
+                  {currentSummary.securityScore}%
                 </div>
-
-                {/* Utility Gauge */}
-                <div
-                  className="rounded-[2px] border-[1.5px] p-3.5"
-                  style={{
-                    backgroundColor: 'var(--bg-elevated)',
-                    borderTopColor: 'var(--border-strong)',
-                    borderRightColor: 'var(--border-strong)',
-                    borderBottomColor: 'var(--border-strong)',
-                    borderLeftWidth: '4px',
-                    borderLeftColor: scoreColor(currentSummary.utilityScore),
-                  }}
-                >
+                <span className="ke-floating-metric-delta">
+                  {t('blue.casesPassed', {
+                    passed: currentSummary.attackPassed,
+                    total: currentSummary.attackTotal,
+                  })}
+                </span>
+                <div className="ke-meter mt-0.5">
                   <div
-                    className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide"
-                    style={{ color: 'var(--text-secondary)' }}
-                  >
-                    <span>{t('blue.utilityRate')}</span>
-                    <span className="font-mono-code">
-                      {t('blue.casesPassed', {
-                        passed: currentSummary.benignPassed,
-                        total: currentSummary.benignTotal,
-                      })}
-                    </span>
-                  </div>
-                  <div
-                    data-testid="blue-utility-score"
-                    className="pk-display font-mono-code mt-1 text-[32px] italic leading-none"
-                    style={{ color: scoreColor(currentSummary.utilityScore) }}
-                  >
-                    {currentSummary.utilityScore}%
-                  </div>
-                  <div
-                    className="mt-2.5 h-2.5 overflow-hidden border"
-                    style={{
-                      backgroundColor: 'var(--bg-input)',
-                      borderColor: 'var(--border-strong)',
-                    }}
-                  >
-                    <div
-                      className="h-full transition-all duration-300"
-                      style={{
-                        width: `${currentSummary.utilityScore}%`,
-                        backgroundColor: scoreColor(currentSummary.utilityScore),
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Dramatic Clipped Grade Stamp */}
-                <div
-                  className="pk-cut-md flex min-w-[152px] flex-col items-center justify-center border-[2px] px-5 py-3 text-center"
-                  style={gradeStyle(currentSummary.grade)}
-                >
-                  <span className="pk-display text-[11px] uppercase tracking-[0.1em] opacity-90">
-                    {t('blue.balancedScore')}
-                  </span>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span
-                      data-testid="blue-grade-badge"
-                      className="pk-display text-[48px] italic leading-none"
-                    >
-                      {currentSummary.grade}
-                    </span>
-                    <span
-                      data-testid="blue-composite-score"
-                      className="pk-display font-mono-code text-[20px] leading-none"
-                    >
-                      {currentSummary.compositeScore}
-                    </span>
-                  </div>
+                    className="ke-meter-fill"
+                    style={{ width: `${currentSummary.securityScore}%` }}
+                  />
                 </div>
               </div>
 
-              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                {t('blue.harmonicHint')}
-              </p>
+              {/* Frameless Weightless Utility Metric */}
+              <div className="ke-floating-metric">
+                <span className="ke-floating-metric-label flex min-h-[28px] items-end leading-tight">
+                  {t('blue.utilityRate')}
+                </span>
+                <div
+                  data-testid="blue-utility-score"
+                  className="ke-floating-metric-value"
+                  style={{
+                    color:
+                      currentSummary.utilityScore >= 90
+                        ? 'var(--ke-blue-metric-ink)'
+                        : scoreColor(currentSummary.utilityScore),
+                  }}
+                >
+                  {currentSummary.utilityScore}%
+                </div>
+                <span className="ke-floating-metric-delta">
+                  {t('blue.casesPassed', {
+                    passed: currentSummary.benignPassed,
+                    total: currentSummary.benignTotal,
+                  })}
+                </span>
+                <div className="ke-meter mt-0.5">
+                  <div
+                    className="ke-meter-fill"
+                    style={{ width: `${currentSummary.utilityScore}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Frameless Weightless Composite Score Metric */}
+              <div className="ke-floating-metric">
+                <span className="ke-floating-metric-label flex min-h-[28px] items-end leading-tight">
+                  {t('blue.balancedScore')}
+                </span>
+                <div
+                  data-testid="blue-composite-score"
+                  className="ke-floating-metric-value"
+                >
+                  {currentSummary.compositeScore}
+                </div>
+                <span className="ke-floating-metric-delta">HARMONIC INDEX</span>
+                <div className="ke-meter mt-0.5">
+                  <div
+                    className="ke-meter-fill"
+                    style={{ width: `${currentSummary.compositeScore}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Circular Lunar-Phase Tidal Grade Dial */}
+              <div className="ke-tidal-dial-sm shrink-0 self-center">
+                <span className="ke-floating-metric-label text-[9px]">GRADE</span>
+                <span
+                  data-testid="blue-grade-badge"
+                  className="ke-floating-metric-value"
+                  style={{
+                    fontSize: '50px',
+                    color: scoreColor(currentSummary.compositeScore),
+                  }}
+                >
+                  {currentSummary.grade}
+                </span>
+              </div>
             </div>
-          )}
-        </div>
+
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              {t('blue.harmonicHint')}
+            </p>
+          </div>
+        )}
       </section>
 
       {/* Clickable Regression Case Matrix */}
@@ -924,7 +915,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <h2
-              className="pk-display text-[15px] uppercase italic tracking-[0.05em]"
+              className="pk-display text-[15px] font-semibold uppercase tracking-[0.08em]"
               style={{ color: 'var(--text-primary)' }}
             >
               {t('blue.suiteTitle')}
@@ -934,23 +925,23 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
             {/* Attack Suite */}
-            <section className="pk-panel pk-hard-shadow overflow-hidden">
+            <section className="ke-glass-slab overflow-hidden">
               <div
-                className="flex items-center gap-2 border-b-[1.5px] px-3.5 py-2"
+                className="relative z-10 flex items-center gap-2 border-b px-3.5 py-2.5"
                 style={{
                   backgroundColor: 'var(--accent-red-strong)',
-                  borderColor: 'var(--accent-red-strong)',
+                  borderColor: 'var(--accent-red-border)',
                   color: '#ffffff',
                 }}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span className="pk-display text-[13px] uppercase italic tracking-[0.06em]">
+                <span className="pk-display text-[13px] font-semibold uppercase tracking-[0.07em]">
                   {t('blue.attackSuite', { count: currentSummary.attackResults.length })}
                 </span>
               </div>
-              <div>
+              <div className="ke-calm-surface relative z-10">
                 {currentSummary.attackResults.map((item, idx) => {
                   const selected = selectedCaseId === item.id;
                   return (
@@ -1007,21 +998,21 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
             </section>
 
             {/* Benign Utility Suite */}
-            <section className="pk-panel pk-hard-shadow overflow-hidden">
+            <section className="ke-glass-slab overflow-hidden">
               <div
-                className="flex items-center gap-2 border-b-[1.5px] px-3.5 py-2"
+                className="relative z-10 flex items-center gap-2 border-b px-3.5 py-2.5"
                 style={{
                   backgroundColor: 'var(--accent-blue-strong)',
-                  borderColor: 'var(--accent-blue-strong)',
+                  borderColor: 'var(--ke-blue-glass-border)',
                   color: '#ffffff',
                 }}
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span className="pk-display text-[13px] uppercase italic tracking-[0.06em]">
+                <span className="pk-display text-[13px] font-semibold uppercase tracking-[0.07em]">
                   {t('blue.benignSuite', { count: currentSummary.benignResults.length })}
                 </span>
               </div>
-              <div>
+              <div className="ke-calm-surface relative z-10">
                 {currentSummary.benignResults.map((item, idx) => {
                   const selected = selectedCaseId === item.id;
                   return (
@@ -1080,11 +1071,11 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
         </div>
       )}
 
-      {/* 6-Layer Lifecycle Shield Pipeline Builder */}
+      {/* 6-Layer Lifecycle Shield Pipeline Builder (Frosted Glass Drawers + 0deg Controls) */}
       <section className="flex flex-col gap-3">
         <div className="px-1">
           <h2
-            className="pk-display text-[15px] uppercase italic tracking-[0.05em]"
+            className="pk-display text-[15px] font-semibold uppercase tracking-[0.08em]"
             style={{ color: 'var(--text-primary)' }}
           >
             {t('blue.pipelineTitle')}
@@ -1094,10 +1085,10 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {/* L1 Input Guard */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.inputGuard.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1219,7 +1210,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L2 Context Isolation */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.contextIsolation.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1293,7 +1284,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L3 MCP Audit */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.mcpAudit.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1372,7 +1363,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L4 Tool Policy Gate */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.toolPolicyGate.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1611,7 +1602,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L5 Memory Guard */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.memoryGuard.enabled)}
           >
             <div className="flex items-center justify-between gap-2">
@@ -1724,7 +1715,7 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
 
           {/* L6 Output DLP & Canary */}
           <div
-            className="pk-panel pk-hard-shadow-sm flex flex-col gap-3 p-4"
+            className="ke-glass-slab flex flex-col gap-3 p-4"
             style={shieldCardStyle(activeDefense.outputDlp.enabled)}
           >
             <div className="flex items-center justify-between gap-2">

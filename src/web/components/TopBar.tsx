@@ -95,13 +95,11 @@ export function TopBar(): React.ReactElement {
     persistLang(next);
   };
 
+  const isBlueFaction = activeView === 'blue';
+
   return (
     <header
-      className="sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between gap-2 border-b-[3px] px-3 sm:px-4"
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderBottomColor: 'var(--pk-faction)',
-      }}
+      className="ke-topbar sticky top-0 z-30 flex h-[58px] shrink-0 items-center justify-between gap-2 px-3 sm:px-4"
     >
       <div className="flex min-w-max shrink-0 items-center gap-2 sm:gap-3">
         <button
@@ -121,21 +119,25 @@ export function TopBar(): React.ReactElement {
 
         <div className="flex shrink-0 items-center gap-2.5">
           <div
-            className="pk-ribbon pk-hard-shadow-sm flex h-8 w-9 items-center justify-center border-[1.5px]"
+            className={`pk-hard-shadow-sm flex h-8 w-9 items-center justify-center border-[1.5px] ${
+              isBlueFaction ? 'rounded-[4px]' : 'pk-ribbon'
+            }`}
             style={{
               backgroundColor: 'var(--pk-faction-strong)',
-              borderColor: 'var(--border-strong)',
+              borderColor: isBlueFaction ? 'var(--ke-secondary-accent)' : 'var(--border-strong)',
               color: '#ffffff',
             }}
           >
-            <span className="pk-unskew inline-flex items-center justify-center">
+            <span className={`${isBlueFaction ? '' : 'pk-unskew '}inline-flex items-center justify-center`}>
               <Shield className="h-4 w-4 stroke-[2.5]" />
             </span>
           </div>
           <div className="leading-none">
             <div
               aria-label={t('app.name')}
-              className="pk-display inline-flex items-baseline whitespace-nowrap italic text-[20px] leading-none tracking-[0.06em]"
+              className={`pk-display inline-flex items-baseline whitespace-nowrap text-[20px] leading-none ${
+                isBlueFaction ? 'not-italic tracking-[0.09em]' : 'italic tracking-[0.06em]'
+              }`}
             >
               <span style={{ color: 'var(--text-primary)' }}>AGENT</span>
               <span
@@ -172,19 +174,23 @@ export function TopBar(): React.ReactElement {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveView(tab.id)}
-              className="pk-parallelogram pk-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold tracking-[0.02em] xl:gap-1.5 xl:px-3.5 xl:text-[12px]"
+              className="ke-top-tab pk-btn inline-flex shrink-0 items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold tracking-[0.02em] xl:gap-1.5 xl:px-3.5 xl:text-[12px]"
               style={
                 active
                   ? tab.id === 'warroom' && theme === 'light'
                     ? { backgroundColor: '#0a0a0c', color: '#ffe600' }
                     : tab.activeStyle
                   : {
-                      backgroundColor: 'var(--bg-elevated)',
+                      backgroundColor: isBlueFaction ? 'var(--ke-blue-tab-bg)' : 'var(--bg-elevated)',
                       color: 'var(--text-secondary)',
                     }
               }
             >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
+              {active && tab.id === 'red' ? (
+                <span aria-hidden="true" className="ke-razor-star" />
+              ) : (
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+              )}
               <span className="pk-display whitespace-nowrap text-[12px] leading-none xl:text-[13px]">
                 {t(tab.labelKey)}
               </span>
