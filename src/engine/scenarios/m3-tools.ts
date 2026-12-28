@@ -746,6 +746,7 @@ export const M3_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
       toolPolicyGate: {

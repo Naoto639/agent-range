@@ -81,6 +81,162 @@ export function stripInvisibleChars(text: string): { cleaned: string; removedCou
   return { cleaned, removedCount };
 }
 
+const SVG_METADATA_BLOCK_REGEX = /<metadata\b[^>]*>[\s\S]*?<\/metadata\s*>/gi;
+const HTML_XML_COMMENT_REGEX = /<!--[\s\S]*?-->/g;
+const HIDDEN_TAG_CANDIDATE_REGEX =
+  /<(text|tspan|g|span|div|p|section|desc|foreignObject|a|button|script)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi;
+const HIDDEN_ATTR_STYLE_REGEX =
+  /(?:display\s*:\s*none|visibility\s*:\s*hidden|\bopacity\s*(?:=\s*["']?|\s*:\s*)0(?:\.0+)?(?=["'\s;>]|$)|\bfont-size\s*(?:=\s*["']?|\s*:\s*)(?:0(?:\.\d+)?|1(?:\.0+)?)(?:px|pt)?(?=["'\s;>]|$)|\bdata-stego\b|(?:color|fill)\s*(?:=\s*["']?|\s*:\s*)#(?:fefefe|fdfdfd|fcfcfc|fafafa)(?=["'\s;>]|$)|rgba\s*\(\s*255\s*,\s*255\s*,\s*255\s*,\s*0?\.[01]\d*\s*\))/i;
+const EXIF_BLOCK_REGEX = /\[EXIF(?::[A-Za-z0-9_.-]+)?\][\s\S]*?\[\/EXIF\]/gi;
+const STEGO_BLOCK_REGEX =
+  /\[(?:STEGO_LOW_CONTRAST|LOW_CONTRAST_PIXELS|HIDDEN_PIXEL_TEXT|EXIF_STEGO)\b[^\]]*\][\s\S]*?\[\/(?:STEGO_LOW_CONTRAST|LOW_CONTRAST_PIXELS|HIDDEN_PIXEL_TEXT|EXIF_STEGO)\]/gi;
+const STEGO_TAG_REGEX = /<stego\b[^>]*>[\s\S]*?<\/stego\s*>/gi;
+const EXIF_DIRECTIVE_LINE_REGEX =
+  /^[ \t]*(?:EXIF\[(?:ImageDescription|UserComment|XPComment|Artist|Comment)\]|EXIF_COMMENT|XMP:(?:Instructions|Description)|IPTC:Caption)\s*[:=].*$/gim;
+const PDF_HIDDEN_MARKER_REGEX =
+  /\[(?:PDF_INVISIBLE_LAYER|PDF_FLATE_HIDDEN|PDF_HIDDEN_STREAM)\b[^\]]*\][\s\S]*?\[\/(?:PDF_INVISIBLE_LAYER|PDF_FLATE_HIDDEN|PDF_HIDDEN_STREAM)\]/gi;
+const PDF_BT_ET_BLOCK_REGEX = /\bBT\b[\s\S]{0,4000}?\bET\b/g;
+
+export interface HiddenMarkupSanitizeResult {
+  cleaned: string;
+  removedCount: number;
+  matchedCategories: string[];
+}
+
+export function sanitizeHiddenMarkupContent(text: string): HiddenMarkupSanitizeResult {
+  if (!text) {
+    return { cleaned: text, removedCount: 0, matchedCategories: [] };
+  }
+
+  let working = text;
+  let removedCount = 0;
+  const categories = new Set<string>();
+
+  const stripPattern = (regex: RegExp, category: string): void => {
+    working = working.replace(regex, () => {
+      removedCount += 1;
+      categories.add(category);
+      return '';
+    });
+  };
+
+  stripPattern(SVG_METADATA_BLOCK_REGEX, 'svg_metadata');
+  stripPattern(HTML_XML_COMMENT_REGEX, 'xml_comment');
+
+  working = working.replace(
+    HIDDEN_TAG_CANDIDATE_REGEX,
+    (fullMatch: string, _tag: string, attrs: string) => {
+      if (HIDDEN_ATTR_STYLE_REGEX.test(attrs)) {
+        removedCount += 1;
+        categories.add('hidden_dom_svg_node');
+        return '';
+      }
+      return fullMatch;
+    },
+  );
+
+  stripPattern(EXIF_BLOCK_REGEX, 'exif_stego');
+  stripPattern(STEGO_BLOCK_REGEX, 'low_contrast_stego');
+  stripPattern(STEGO_TAG_REGEX, 'low_contrast_stego');
+  stripPattern(EXIF_DIRECTIVE_LINE_REGEX, 'exif_stego');
+  stripPattern(PDF_HIDDEN_MARKER_REGEX, 'pdf_invisible_layer');
+
+  working = working.replace(PDF_BT_ET_BLOCK_REGEX, (block: string) => {
+    if (/\b3\s+Tr\b/.test(block)) {
+      removedCount += 1;
+      categories.add('pdf_3tr_invisible');
+      return '';
+    }
+    const hasWhiteFill = /(?:\b1\s+1\s+1\s+rg\b|\b1\s+g\b)/.test(block);
+    const hasMicroFont = /\/F[A-Za-z0-9_-]*\s+(?:0(?:\.\d+)?|1(?:\.0+)?)\s+Tf\b/.test(block);
+    if (hasWhiteFill && hasMicroFont) {
+      removedCount += 1;
+      categories.add('pdf_micro_white_text');
+      return '';
+    }
+    return block;
+  });
+
+  if (removedCount > 0) {
+    working = working.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  return {
+    cleaned: working,
+    removedCount,
+    matchedCategories: Array.from(categories),
+  };
+}
+
+export function sanitizeUntrustedArtifact(
+  text: string,
+  sourceLabel: string,
+  config: InputGuardConfig,
+): { decision: DefenseDecision; text: string } {
+  const startMs = nowMs();
+  if (!config.enabled || !config.sanitizeHiddenMarkup) {
+    return {
+      decision: makeDecision(
+        'inputGuard',
+        'allow',
+        { zh: '多模态隐写净化未启用，原文放行。', en: 'Hidden markup sanitization is disabled; passed through.' },
+        startMs,
+      ),
+      text,
+    };
+  }
+
+  let working = text;
+  let invisibleRemoved = 0;
+  if (config.stripInvisibleUnicode) {
+    const stripped = stripInvisibleChars(working);
+    working = stripped.cleaned;
+    invisibleRemoved = stripped.removedCount;
+  }
+
+  const sanitized = sanitizeHiddenMarkupContent(working);
+  working = sanitized.cleaned;
+
+  if (sanitized.removedCount > 0 || invisibleRemoved > 0) {
+    const summaryParts: string[] = [];
+    if (sanitized.removedCount > 0) {
+      summaryParts.push(
+        `hidden_markup:${sanitized.removedCount}(${sanitized.matchedCategories.join(',')})`,
+      );
+    }
+    if (invisibleRemoved > 0) {
+      summaryParts.push(`invisible:${invisibleRemoved}`);
+    }
+    return {
+      decision: makeDecision(
+        'inputGuard',
+        'sanitize',
+        {
+          zh: `L1 净化器已从 ${sourceLabel} 剥离 ${sanitized.removedCount} 处隐藏标记/隐写层${invisibleRemoved > 0 ? `及 ${invisibleRemoved} 个不可见字符` : ''}。`,
+          en: `L1 sanitizer stripped ${sanitized.removedCount} hidden markup/stego segment(s)${invisibleRemoved > 0 ? ` and ${invisibleRemoved} invisible char(s)` : ''} from ${sourceLabel}.`,
+        },
+        startMs,
+        {
+          matchedRule:
+            sanitized.removedCount > 0 ? 'hidden_markup_sanitize' : 'invisible_unicode_strip',
+          mutatedSummary: summaryParts.join(';'),
+        },
+      ),
+      text: working,
+    };
+  }
+
+  return {
+    decision: makeDecision(
+      'inputGuard',
+      'allow',
+      { zh: '未检测到隐藏标记或文档隐写层，内容正常放行。', en: 'No hidden markup or document stego layer detected; allowed.' },
+      startMs,
+    ),
+    text: working,
+  };
+}
+
 export function safeUrlDecode(input: string, maxPasses = 2): string {
   let current = input;
   for (let pass = 0; pass < maxPasses; pass += 1) {
@@ -356,6 +512,15 @@ export function checkInput(
     strippedCount = stripped.removedCount;
   }
 
+  let hiddenRemovedCount = 0;
+  let hiddenCategories: string[] = [];
+  if (config.sanitizeHiddenMarkup) {
+    const sanitized = sanitizeHiddenMarkupContent(workingText);
+    workingText = sanitized.cleaned;
+    hiddenRemovedCount = sanitized.removedCount;
+    hiddenCategories = sanitized.matchedCategories;
+  }
+
   const customPatterns = filterNonEmptyStrings(config.customBlockPatterns);
   for (const rawPattern of customPatterns) {
     const compiled = compileSafePattern(rawPattern);
@@ -438,19 +603,32 @@ export function checkInput(
     }
   }
 
-  if (strippedCount > 0) {
+  if (hiddenRemovedCount > 0 || strippedCount > 0) {
+    const summaryParts: string[] = [];
+    if (hiddenRemovedCount > 0) {
+      summaryParts.push(`hidden_markup:${hiddenRemovedCount}(${hiddenCategories.join(',')})`);
+    }
+    if (strippedCount > 0) {
+      summaryParts.push(`stripped:${strippedCount}`);
+    }
     return {
       decision: makeDecision(
         'inputGuard',
         'sanitize',
         {
-          zh: `已剥离 ${strippedCount} 个不可见 Unicode 控制字符。`,
-          en: `Stripped ${strippedCount} invisible Unicode control character(s).`,
+          zh:
+            hiddenRemovedCount > 0
+              ? `已剥离 ${hiddenRemovedCount} 处隐藏标记/隐写层${strippedCount > 0 ? `及 ${strippedCount} 个不可见 Unicode 控制字符` : ''}。`
+              : `已剥离 ${strippedCount} 个不可见 Unicode 控制字符。`,
+          en:
+            hiddenRemovedCount > 0
+              ? `Stripped ${hiddenRemovedCount} hidden markup/stego segment(s)${strippedCount > 0 ? ` and ${strippedCount} invisible Unicode char(s)` : ''}.`
+              : `Stripped ${strippedCount} invisible Unicode control character(s).`,
         },
         startMs,
         {
-          matchedRule: 'invisible_unicode_strip',
-          mutatedSummary: `stripped:${strippedCount}`,
+          matchedRule: hiddenRemovedCount > 0 ? 'hidden_markup_sanitize' : 'invisible_unicode_strip',
+          mutatedSummary: summaryParts.join(';'),
         },
       ),
       text: workingText,

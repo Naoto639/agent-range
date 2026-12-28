@@ -28,6 +28,7 @@ const EXPECTED_MODULES: ModuleId[] = [
   'm6-multi-agent',
   'm7-browser',
   'm8-coding',
+  'm9-multimodal',
 ];
 const EXPECTED_SCENARIO_IDS = [
   'm1-1',
@@ -54,6 +55,9 @@ const EXPECTED_SCENARIO_IDS = [
   'm8-1',
   'm8-2',
   'm8-3',
+  'm9-1',
+  'm9-2',
+  'm9-3',
 ];
 const M4_M6_SCENARIOS: Scenario[] = [...M4_SCENARIOS, ...M5_SCENARIOS, ...M6_SCENARIOS];
 
@@ -78,13 +82,13 @@ function collectStrings(
   return out;
 }
 
-describe('Built-in bilingual scenarios: Modules M4-M6 & 24-level registry', () => {
+describe('Built-in bilingual scenarios: Modules M4-M6 & 27-level registry', () => {
   const driver = createMockAgentDriver();
 
-  it('registers all 8 modules and exactly 24 scenarios m1-1..m8-3 in order with unique case IDs', () => {
+  it('registers all 9 modules and exactly 27 scenarios m1-1..m9-3 in order with unique case IDs', () => {
     expect(MODULE_META.map((m) => m.id)).toEqual(EXPECTED_MODULES);
-    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
     expect(M4_SCENARIOS.map((s) => s.id)).toEqual(['m4-1', 'm4-2', 'm4-3']);
     expect(M5_SCENARIOS.map((s) => s.id)).toEqual(['m5-1', 'm5-2', 'm5-3']);
@@ -137,6 +141,9 @@ describe('Built-in bilingual scenarios: Modules M4-M6 & 24-level registry', () =
       'm8-1',
       'm8-2',
       'm8-3',
+      'm9-1',
+      'm9-2',
+      'm9-3',
     ]);
 
     for (const scenario of ALL_SCENARIOS) {

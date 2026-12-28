@@ -17,6 +17,7 @@ function createValidDefenseConfig(): DefenseConfig {
       enabled: true,
       sensitivity: 'medium',
       stripInvisibleUnicode: true,
+      sanitizeHiddenMarkup: false,
       customBlockPatterns: [],
     },
     contextIsolation: {
@@ -151,6 +152,7 @@ function createValidScenario(): Scenario {
         enabled: false,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
       outputDlp: {

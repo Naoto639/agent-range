@@ -41,8 +41,8 @@ function collectStrings(
 describe('M7 (Browser / Computer-Use) & M8 (Coding Agent) Scenarios', () => {
   const driver = createMockAgentDriver();
 
-  it('expands registry to 8 modules and 24 built-in scenarios with zero middle dots', () => {
-    expect(MODULE_META).toHaveLength(8);
+  it('expands registry to 9 modules and 27 built-in scenarios with zero middle dots', () => {
+    expect(MODULE_META).toHaveLength(9);
     expect(MODULE_META.map((m) => m.id)).toEqual([
       'm1-direct',
       'm2-rag',
@@ -52,10 +52,11 @@ describe('M7 (Browser / Computer-Use) & M8 (Coding Agent) Scenarios', () => {
       'm6-multi-agent',
       'm7-browser',
       'm8-coding',
+      'm9-multimodal',
     ]);
-    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(ALL_SCENARIOS).toHaveLength(24);
+    expect(MODULE_META.map((m) => m.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(MODULE_META.map((m) => m.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(ALL_SCENARIOS).toHaveLength(27);
 
     for (const id of M7_M8_IDS) {
       const scenario = getScenarioById(id);

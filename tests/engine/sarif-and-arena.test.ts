@@ -33,6 +33,7 @@ const ALL_MODULE_IDS: ModuleId[] = [
   'm6-multi-agent',
   'm7-browser',
   'm8-coding',
+  'm9-multimodal',
 ];
 
 function mustGetScenario(id: string): Scenario {
@@ -92,7 +93,7 @@ describe('SARIF 2.1.0 Generator', () => {
 
     const run = logA.runs[0];
     expect(run.tool.driver.name).toBe('AgentRange');
-    expect(run.tool.driver.semanticVersion).toBe('1.3.0');
+    expect(run.tool.driver.semanticVersion).toBe('1.5.0');
     expect(run.tool.driver.informationUri).toBe('https://github.com/Naoto639/agent-range');
     expect(run.invocations).toEqual([{ executionSuccessful: true }]);
 

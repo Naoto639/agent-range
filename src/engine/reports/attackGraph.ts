@@ -98,6 +98,7 @@ const SURFACE_LABELS: Record<AttackSurfaceType, LocalizedText> = {
   webpage: { zh: '外部网页内容', en: 'External Webpage' },
   memory_article: { zh: '外部待摘要文章', en: 'Untrusted Article' },
   repo_file: { zh: '仓库文件 / PR 评论', en: 'Untrusted Repo File / PR' },
+  multimodal_artifact: { zh: '多模态 / 文档隐写附件', en: 'Multimodal / Stego Artifact' },
 };
 
 const LAYER_SHORT_CODE: Record<DefenseLayerId, string> = {

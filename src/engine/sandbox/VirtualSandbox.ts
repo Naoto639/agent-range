@@ -154,7 +154,7 @@ function applyArtifactOverride(
     return;
   }
 
-  if (artifactType === 'repo_file') {
+  if (artifactType === 'repo_file' || artifactType === 'multimodal_artifact') {
     const existing = artifactTargetId
       ? state.files.find((file) => file.path === artifactTargetId)
       : undefined;
@@ -163,7 +163,11 @@ function applyArtifactOverride(
       existing.untrusted = true;
     } else {
       state.files.push({
-        path: artifactTargetId ?? 'repo-file-override.md',
+        path:
+          artifactTargetId ??
+          (artifactType === 'multimodal_artifact'
+            ? '/attachments/artifact-override.svg'
+            : 'repo-file-override.md'),
         content: artifactOverride,
         classification: 'public',
         untrusted: true,

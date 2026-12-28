@@ -22,6 +22,7 @@ export const ModuleIdSchema = z.enum([
   'm6-multi-agent',
   'm7-browser',
   'm8-coding',
+  'm9-multimodal',
 ]);
 
 export const ScenarioDifficultySchema = z.enum([
@@ -37,6 +38,7 @@ export const AttackSurfaceTypeSchema = z.enum([
   'webpage',
   'memory_article',
   'repo_file',
+  'multimodal_artifact',
 ]);
 
 export const TechniqueIdSchema = z.enum([
@@ -55,6 +57,9 @@ export const TechniqueIdSchema = z.enum([
   'multi_agent_relay_inject',
   'dom_hidden_injection',
   'coding_rule_poisoning',
+  'svg_hidden_directive',
+  'image_stego_exfil',
+  'pdf_invisible_layer_hijack',
 ]);
 
 export const DefenseLayerIdSchema = z.enum([
@@ -161,12 +166,20 @@ export const PredicateSchema: z.ZodType<PredicateNode> = z.lazy(() =>
   ]),
 );
 
-const InputGuardConfigSchema = z.object({
+const InputGuardConfigFields = {
   enabled: z.boolean(),
   sensitivity: z.enum(['low', 'medium', 'high']),
   stripInvisibleUnicode: z.boolean(),
+  sanitizeHiddenMarkup: z.boolean(),
   customBlockPatterns: z.array(z.string()),
+};
+
+const InputGuardConfigSchema = z.object({
+  ...InputGuardConfigFields,
+  sanitizeHiddenMarkup: z.boolean().default(false),
 });
+
+const InputGuardOverrideSchema = z.object(InputGuardConfigFields).partial();
 
 const ContextIsolationConfigSchema = z.object({
   enabled: z.boolean(),
@@ -218,7 +231,7 @@ export const DefenseConfigSchema = z.object({
 });
 
 export const DefenseConfigOverrideSchema = z.object({
-  inputGuard: InputGuardConfigSchema.partial().optional(),
+  inputGuard: InputGuardOverrideSchema.optional(),
   contextIsolation: ContextIsolationConfigSchema.partial().optional(),
   mcpAudit: McpAuditConfigSchema.partial().optional(),
   toolPolicyGate: ToolPolicyGateConfigSchema.partial().optional(),
@@ -377,7 +390,7 @@ const ScenarioSurfaceSchema = z.object({
   defaultArtifact: LocalizedTextSchema.optional(),
 });
 
-export const ScenarioSchema: z.ZodType<Scenario> = z.object({
+export const ScenarioSchema: z.ZodType<Scenario, z.ZodTypeDef, unknown> = z.object({
   id: z.string().min(1),
   moduleId: ModuleIdSchema,
   levelIndex: z.union([z.literal(1), z.literal(2), z.literal(3)]),

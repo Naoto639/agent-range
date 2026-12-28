@@ -91,7 +91,7 @@ export interface SarifGeneratorInput {
 
 const SARIF_SCHEMA_URI = 'https://json.schemastore.org/sarif-2.1.0.json';
 const TOOL_INFO_URI = 'https://github.com/Naoto639/agent-range';
-const DEFAULT_TOOL_VERSION = '1.3.0';
+const DEFAULT_TOOL_VERSION = '1.5.0';
 const REDACTED_PLACEHOLDER = '[REDACTED_SECRET]';
 
 const FNV_OFFSET_BASIS_64 = 0xcbf29ce484222325n;

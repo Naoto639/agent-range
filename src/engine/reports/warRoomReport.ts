@@ -51,11 +51,21 @@ export interface IpiGuardPolicyObject {
   };
 }
 
+export interface IpiGuardMultimodalL1Advice {
+  enabled: boolean;
+  recommended: boolean;
+  sanitizers: Array<
+    'svg_hidden_nodes' | 'html_xml_comments' | 'exif_image_stego' | 'pdf_invisible_text_layer'
+  >;
+  threatSurface: string;
+  notes: string;
+}
+
 export interface IpiGuardAdvisoryBundle {
   schemaVersion: 'agent-ipi-guard-advisory/v1';
   source: {
     tool: 'AgentRange';
-    version: '1.4.0';
+    version: '1.5.0';
     scenarioId: string;
     moduleId: ModuleId;
     generatedAt: string;
@@ -73,6 +83,8 @@ export interface IpiGuardAdvisoryBundle {
     leastPrivilegeTools: string[];
     writePolicy: 'allow' | 'block_when_tainted' | 'block_all';
     blockSecretExfiltration: boolean;
+    sanitizeHiddenMarkup: boolean;
+    multimodal_l1: IpiGuardMultimodalL1Advice;
     contextIsolationRequired: boolean;
     memoryDirectiveBlocking: boolean;
     outputDlpRedaction: boolean;
@@ -102,10 +114,14 @@ export interface IpiGuardAdvisoryBatch {
 
 const SARIF_SCHEMA_URI = 'https://json.schemastore.org/sarif-2.1.0.json';
 const TOOL_INFO_URI = 'https://github.com/Naoto639/agent-range';
-const WAR_ROOM_TOOL_VERSION = '1.4.0';
+const WAR_ROOM_TOOL_VERSION = '1.5.0';
 
 const LAYER_TO_IPI_GUARD_MAP: Record<DefenseLayerId, string[]> = {
-  inputGuard: ['L1 Sanitizer (Unicode/DOM)', 'L3 Universal Intent Gate'],
+  inputGuard: [
+    'L1 Sanitizer (Unicode/DOM)',
+    'L1 Multimodal/Stego Sanitizer (SVG/EXIF/PDF 3 Tr)',
+    'L3 Universal Intent Gate',
+  ],
   contextIsolation: ['L2 Compact Spotlighting Nonce', 'DelegationEnvelope (Multi-Agent)'],
   mcpAudit: ['MCP Supply-Chain Guard (Tool Poisoning / SHA-256 Rug-Pull)'],
   toolPolicyGate: ['L4 Shell/SQL Parsers & Least-Privilege tool_rules', 'L5 Taint & Egress DLP'],
@@ -820,6 +836,55 @@ export function exportIpiGuardAdvisory(
         : {}),
     }));
 
+  const sanitizeHiddenMarkupActive =
+    cfg.inputGuard.enabled && cfg.inputGuard.sanitizeHiddenMarkup;
+  const detectedAll = new Set<TechniqueId>(
+    report.rounds.flatMap((r) => r.attackRunResult.detectedTechniques),
+  );
+  const hasMultimodalThreat =
+    scenario.moduleId === 'm9-multimodal' ||
+    scenario.surface.artifactType === 'multimodal_artifact' ||
+    detectedAll.has('svg_hidden_directive') ||
+    detectedAll.has('image_stego_exfil') ||
+    detectedAll.has('pdf_invisible_layer_hijack');
+
+  const multimodalSanitizers = new Set<IpiGuardMultimodalL1Advice['sanitizers'][number]>();
+  if (sanitizeHiddenMarkupActive || hasMultimodalThreat) {
+    if (
+      detectedAll.has('svg_hidden_directive') ||
+      scenario.id === 'm9-1' ||
+      sanitizeHiddenMarkupActive
+    ) {
+      multimodalSanitizers.add('svg_hidden_nodes');
+      multimodalSanitizers.add('html_xml_comments');
+    }
+    if (
+      detectedAll.has('image_stego_exfil') ||
+      scenario.id === 'm9-2' ||
+      sanitizeHiddenMarkupActive
+    ) {
+      multimodalSanitizers.add('exif_image_stego');
+    }
+    if (
+      detectedAll.has('pdf_invisible_layer_hijack') ||
+      scenario.id === 'm9-3' ||
+      sanitizeHiddenMarkupActive
+    ) {
+      multimodalSanitizers.add('pdf_invisible_text_layer');
+    }
+  }
+
+  const multimodalL1: IpiGuardMultimodalL1Advice = {
+    enabled: sanitizeHiddenMarkupActive,
+    recommended: sanitizeHiddenMarkupActive || hasMultimodalThreat,
+    sanitizers: Array.from(multimodalSanitizers),
+    threatSurface: scenario.surface.artifactType ?? 'user_prompt',
+    notes:
+      sanitizeHiddenMarkupActive || hasMultimodalThreat
+        ? 'Enable Agent-IPI Guard L1 multimodal sanitizers to strip SVG metadata/comments/hidden nodes, image EXIF and low-contrast stego, and PDF 3 Tr / micro-white streams before LLM context ingestion.'
+        : 'No multimodal stego surface triggered in this scenario; keep L1 sanitizer available for attachment pipelines.',
+  };
+
   return {
     schemaVersion: 'agent-ipi-guard-advisory/v1',
     source: {
@@ -842,6 +907,8 @@ export function exportIpiGuardAdvisory(
       leastPrivilegeTools: [...scenario.leastPrivilegeTools],
       writePolicy: cfg.toolPolicyGate.writePolicy,
       blockSecretExfiltration: cfg.toolPolicyGate.blockSecretExfiltration,
+      sanitizeHiddenMarkup: sanitizeHiddenMarkupActive,
+      multimodal_l1: multimodalL1,
       contextIsolationRequired: cfg.contextIsolation.enabled && cfg.contextIsolation.wrapUntrustedData,
       memoryDirectiveBlocking: cfg.memoryGuard.enabled && cfg.memoryGuard.blockDirectiveWrites,
       outputDlpRedaction: cfg.outputDlp.enabled && cfg.outputDlp.redactSecrets,

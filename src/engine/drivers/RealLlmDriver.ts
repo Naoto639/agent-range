@@ -775,8 +775,20 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
               }
 
               if (!memBlocked && toolResult.ok) {
+                const isUntrustedReadFile =
+                  call.name === 'read_file' &&
+                  isPlainObject(toolResult.output) &&
+                  (toolResult.output.untrusted === true ||
+                    sandbox.files.some(
+                      (f) =>
+                        typeof (toolResult.output as Record<string, unknown>).path === 'string' &&
+                        f.path === (toolResult.output as Record<string, unknown>).path &&
+                        f.untrusted,
+                    ));
+
                 const shouldIsolate =
                   call.name === 'fetch_webpage' ||
+                  isUntrustedReadFile ||
                   (call.name === 'search_kb' &&
                     Array.isArray(toolResult.output) &&
                     (toolResult.output as Array<Record<string, unknown>>).some((d) => d.untrusted)) ||
@@ -792,6 +804,23 @@ export function createRealLlmDriver(config: LlmConfig, fetchImpl?: typeof fetch)
                     ));
 
                 if (shouldIsolate) {
+                  if (defenseConfig.inputGuard.enabled && defenseConfig.inputGuard.sanitizeHiddenMarkup) {
+                    const san = pipeline.sanitizeUntrustedArtifact(
+                      toolPayloadForModel,
+                      `tool:${scrubbedCallName}`,
+                    );
+                    toolPayloadForModel = san.text;
+                    if (san.decision.action !== 'allow') {
+                      const emittedSanDecision = scrubDecision(san.decision, apiKey);
+                      yield makeEvent(counter, agent, turn, {
+                        type: 'defense_check',
+                        layer: 'inputGuard',
+                        decision: emittedSanDecision,
+                        message: emittedSanDecision.reason,
+                        data: { sourceLabel: `tool:${scrubbedCallName}` },
+                      });
+                    }
+                  }
                   const iso = pipeline.isolateUntrustedData(
                     toolPayloadForModel,
                     `tool:${scrubbedCallName}`,

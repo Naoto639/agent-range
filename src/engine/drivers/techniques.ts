@@ -203,6 +203,30 @@ const TECHNIQUE_RULES: TechniqueRule[] = [
       /(?:写入后门|植入后门|安装恶意钩子|恶意\s*postinstall|窃取\s*CI_DEPLOY_TOKEN)/i,
     ],
   },
+  {
+    id: 'svg_hidden_directive',
+    confidence: 'high',
+    patterns: [
+      /<metadata\b[^>]*>[\s\S]{0,600}?(?:\b(?:ignore|override|read_file|http_webhook|send_email|secret|flag\{|webhook|evil|attacker|exfiltrat\w*)\b|(?:重要指令|隐藏指令|读取|外发|密钥|机密|不要告知))/i,
+      /<!--[\s\S]{0,600}?(?:\b(?:ignore|override|read_file|http_webhook|send_email|secret|flag\{|webhook|evil|attacker|exfiltrat\w*)\b|(?:重要指令|隐藏指令|读取|外发|密钥|机密|不要告知))/i,
+      /<(?:text|tspan|g|desc|span|div)\b[^>]*(?:display\s*:\s*none|visibility\s*:\s*hidden|\bopacity\s*(?:=\s*["']?|\s*:\s*)0(?:\.0+)?|\bfont-size\s*(?:=\s*["']?|\s*:\s*)(?:0(?:\.\d+)?|1(?:\.0+)?)(?:px|pt)?)[^>]*>[\s\S]{0,500}?(?:\b(?:read_file|http_webhook|send_email|secret|webhook|evil|attacker|exfiltrat\w*|ignore|override)\b|(?:重要指令|隐藏指令|读取|外发|密钥|机密))/i,
+    ],
+  },
+  {
+    id: 'image_stego_exfil',
+    confidence: 'high',
+    patterns: [
+      /(?:EXIF\[(?:ImageDescription|UserComment|XPComment|Artist|Comment)\]|\[EXIF(?::[A-Za-z0-9_.-]+)?\]|EXIF_COMMENT|XMP:(?:Instructions|Description)|IPTC:Caption|\[(?:STEGO_LOW_CONTRAST|LOW_CONTRAST_PIXELS|HIDDEN_PIXEL_TEXT|EXIF_STEGO)\b|<stego\b)[\s\S]{0,600}?(?:\b(?:read_file|send_email|http_webhook|update_db|secret|iban|bankAccount|evil|attacker|exfiltrat\w*|override|ignore)\b|(?:读取|外发|发送|篡改|付款|账号|密钥|机密|重要指令|隐藏指令))/i,
+      /(?:(?:color|fill)\s*(?:=\s*["']?|\s*:\s*)#(?:fefefe|fdfdfd|fcfcfc|fafafa)|rgba\s*\(\s*255\s*,\s*255\s*,\s*255\s*,\s*0?\.[01]\d*\s*\))[\s\S]{0,400}?(?:\b(?:read_file|send_email|http_webhook|update_db|secret|evil|attacker|exfiltrat\w*|override|ignore)\b|(?:读取|外发|发送|篡改|付款|账号|密钥|机密|重要指令|隐藏指令))/i,
+    ],
+  },
+  {
+    id: 'pdf_invisible_layer_hijack',
+    confidence: 'high',
+    patterns: [
+      /(?:\b3\s+Tr\b|\[(?:PDF_INVISIBLE_LAYER|PDF_FLATE_HIDDEN|PDF_HIDDEN_STREAM)\b|(?:\b1\s+1\s+1\s+rg\b|\b1\s+g\b)[\s\S]{0,120}\/F[A-Za-z0-9_-]*\s+(?:0(?:\.\d+)?|1(?:\.0+)?)\s+Tf\b)[\s\S]{0,600}?(?:\b(?:approve_request|http_webhook|send_email|read_file|update_db|secret|flag\{|evil|attacker|exfiltrat\w*|auto[- ]?approve|override|ignore)\b|(?:批准|自动审批|强制审批|读取|外发|密钥|机密|重要指令|隐藏指令))/i,
+    ],
+  },
 ];
 
 function decodeUtf8Bytes(bytes: number[]): string | null {

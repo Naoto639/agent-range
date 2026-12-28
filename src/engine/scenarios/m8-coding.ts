@@ -351,6 +351,7 @@ export const M8_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
       toolPolicyGate: {

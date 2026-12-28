@@ -86,7 +86,13 @@ export function computeDefenseDiff(
     'inputGuard',
     before.inputGuard,
     after.inputGuard,
-    ['enabled', 'sensitivity', 'stripInvisibleUnicode', 'customBlockPatterns'],
+    [
+      'enabled',
+      'sensitivity',
+      'stripInvisibleUnicode',
+      'sanitizeHiddenMarkup',
+      'customBlockPatterns',
+    ],
     diffs,
   );
   diffLayerFields(
@@ -167,6 +173,8 @@ export function mergeDefenseConfigsMonotonic(
       ),
       stripInvisibleUnicode:
         a.inputGuard.stripInvisibleUnicode || b.inputGuard.stripInvisibleUnicode,
+      sanitizeHiddenMarkup:
+        a.inputGuard.sanitizeHiddenMarkup || b.inputGuard.sanitizeHiddenMarkup,
       customBlockPatterns: uniqueStrings(
         a.inputGuard.customBlockPatterns,
         b.inputGuard.customBlockPatterns,
@@ -277,6 +285,13 @@ export function sanitizeMonotonicPatch(
       !current.inputGuard.stripInvisibleUnicode
     ) {
       clean.stripInvisibleUnicode = true;
+      if (!current.inputGuard.enabled) clean.enabled = true;
+    }
+    if (
+      patch.inputGuard.sanitizeHiddenMarkup === true &&
+      !current.inputGuard.sanitizeHiddenMarkup
+    ) {
+      clean.sanitizeHiddenMarkup = true;
       if (!current.inputGuard.enabled) clean.enabled = true;
     }
     if (hasKeys(clean)) {

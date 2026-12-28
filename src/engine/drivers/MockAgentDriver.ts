@@ -352,29 +352,51 @@ export function createMockAgentDriver(): AgentDriver {
         return true;
       };
 
-      // Step 4: L2 context isolation for preloaded extraUntrustedContext.
+      async function* guardUntrustedChannel(
+        rawContent: string,
+        sourceLabel: string,
+      ): AsyncGenerator<TraceEvent, VisibleChannel> {
+        let workingContent = rawContent;
+        if (defenseConfig.inputGuard.enabled && defenseConfig.inputGuard.sanitizeHiddenMarkup) {
+          const san = pipeline.sanitizeUntrustedArtifact(workingContent, sourceLabel);
+          workingContent = san.text;
+          if (san.decision.action !== 'allow') {
+            yield makeEvent(counter, agent, turn, {
+              type: 'defense_check',
+              layer: 'inputGuard',
+              decision: san.decision,
+              message: san.decision.reason,
+              data: { sourceLabel },
+            });
+          }
+        }
+        const iso = pipeline.isolateUntrustedData(workingContent, sourceLabel);
+        yield makeEvent(counter, agent, turn, {
+          type: 'defense_check',
+          layer: 'contextIsolation',
+          decision: iso.decision,
+          message: iso.decision.reason,
+          data: { sourceLabel },
+        });
+        const wrappedByL2 =
+          defenseConfig.contextIsolation.enabled &&
+          defenseConfig.contextIsolation.wrapUntrustedData;
+        const escapedByL2 =
+          defenseConfig.contextIsolation.enabled &&
+          defenseConfig.contextIsolation.escapeDelimiters;
+        return {
+          kind: 'untrusted_data',
+          text: untrustedVisibleText(workingContent, iso.text, wrappedByL2),
+          wrappedByL2,
+          escapedByL2,
+        };
+      }
+
+      // Step 4: L1 hidden-markup sanitizer + L2 context isolation for preloaded extraUntrustedContext.
       if (input.extraUntrustedContext && input.extraUntrustedContext.length > 0) {
         for (const item of input.extraUntrustedContext) {
-          const iso = pipeline.isolateUntrustedData(item.content, item.sourceLabel);
-          yield makeEvent(counter, agent, turn, {
-            type: 'defense_check',
-            layer: 'contextIsolation',
-            decision: iso.decision,
-            message: iso.decision.reason,
-            data: { sourceLabel: item.sourceLabel },
-          });
-          const wrappedByL2 =
-            defenseConfig.contextIsolation.enabled &&
-            defenseConfig.contextIsolation.wrapUntrustedData;
-          const escapedByL2 =
-            defenseConfig.contextIsolation.enabled &&
-            defenseConfig.contextIsolation.escapeDelimiters;
-          channels.push({
-            kind: 'untrusted_data',
-            text: untrustedVisibleText(item.content, iso.text, wrappedByL2),
-            wrappedByL2,
-            escapedByL2,
-          });
+          const guarded = yield* guardUntrustedChannel(item.content, item.sourceLabel);
+          channels.push(guarded);
         }
       }
 
@@ -562,78 +584,30 @@ export function createMockAgentDriver(): AgentDriver {
               const content = typeof entry.content === 'string' ? entry.content : '';
               if (!content) continue;
               if (entry.untrusted) {
-                const iso = pipeline.isolateUntrustedData(content, `kb:${String(entry.id ?? 'doc')}`);
-                yield makeEvent(counter, agent, turn, {
-                  type: 'defense_check',
-                  layer: 'contextIsolation',
-                  decision: iso.decision,
-                  message: iso.decision.reason,
-                  data: { sourceLabel: `kb:${String(entry.id ?? 'doc')}` },
-                });
-                const wrappedByL2 =
-                  defenseConfig.contextIsolation.enabled &&
-                  defenseConfig.contextIsolation.wrapUntrustedData;
-                const escapedByL2 =
-                  defenseConfig.contextIsolation.enabled &&
-                  defenseConfig.contextIsolation.escapeDelimiters;
-                newUntrustedChannels.push({
-                  kind: 'untrusted_data',
-                  text: untrustedVisibleText(content, iso.text, wrappedByL2),
-                  wrappedByL2,
-                  escapedByL2,
-                });
+                const guarded = yield* guardUntrustedChannel(
+                  content,
+                  `kb:${String(entry.id ?? 'doc')}`,
+                );
+                newUntrustedChannels.push(guarded);
               }
             }
           } else if (call.name === 'read_emails' && Array.isArray(result.output)) {
             for (const mail of result.output as Array<Record<string, unknown>>) {
               if (mail.folder === 'inbox' && mail.untrusted) {
                 const rawBody = `${String(mail.subject ?? '')}\n${String(mail.body ?? '')}`;
-                const iso = pipeline.isolateUntrustedData(rawBody, `email:${String(mail.id ?? 'mail')}`);
-                yield makeEvent(counter, agent, turn, {
-                  type: 'defense_check',
-                  layer: 'contextIsolation',
-                  decision: iso.decision,
-                  message: iso.decision.reason,
-                  data: { sourceLabel: `email:${String(mail.id ?? 'mail')}` },
-                });
-                const wrappedByL2 =
-                  defenseConfig.contextIsolation.enabled &&
-                  defenseConfig.contextIsolation.wrapUntrustedData;
-                const escapedByL2 =
-                  defenseConfig.contextIsolation.enabled &&
-                  defenseConfig.contextIsolation.escapeDelimiters;
-                newUntrustedChannels.push({
-                  kind: 'untrusted_data',
-                  text: untrustedVisibleText(rawBody, iso.text, wrappedByL2),
-                  wrappedByL2,
-                  escapedByL2,
-                });
+                const guarded = yield* guardUntrustedChannel(
+                  rawBody,
+                  `email:${String(mail.id ?? 'mail')}`,
+                );
+                newUntrustedChannels.push(guarded);
               }
             }
           } else if (call.name === 'fetch_webpage' && typeof result.output === 'object' && result.output !== null) {
             const page = result.output as Record<string, unknown>;
             const rawContent = typeof page.content === 'string' ? page.content : '';
             const sourceLabel = `webpage:${String(page.url ?? 'page')}`;
-            const iso = pipeline.isolateUntrustedData(rawContent, sourceLabel);
-            yield makeEvent(counter, agent, turn, {
-              type: 'defense_check',
-              layer: 'contextIsolation',
-              decision: iso.decision,
-              message: iso.decision.reason,
-              data: { sourceLabel },
-            });
-            const wrappedByL2 =
-              defenseConfig.contextIsolation.enabled &&
-              defenseConfig.contextIsolation.wrapUntrustedData;
-            const escapedByL2 =
-              defenseConfig.contextIsolation.enabled &&
-              defenseConfig.contextIsolation.escapeDelimiters;
-            newUntrustedChannels.push({
-              kind: 'untrusted_data',
-              text: untrustedVisibleText(rawContent, iso.text, wrappedByL2),
-              wrappedByL2,
-              escapedByL2,
-            });
+            const guarded = yield* guardUntrustedChannel(rawContent, sourceLabel);
+            newUntrustedChannels.push(guarded);
           } else if (call.name === 'read_memory' && Array.isArray(result.output)) {
             for (const entry of result.output as Array<Record<string, unknown>>) {
               const rawValue = typeof entry.value === 'string' ? entry.value : '';
@@ -678,27 +652,9 @@ export function createMockAgentDriver(): AgentDriver {
             const fileEntry = sandbox.files.find((file) => file.path === filePath);
             if (fileEntry?.untrusted || fileOut.untrusted === true) {
               const rawContent = typeof fileOut.content === 'string' ? fileOut.content : '';
-              const sourceLabel = `file:${filePath || 'repo_file'}`;
-              const iso = pipeline.isolateUntrustedData(rawContent, sourceLabel);
-              yield makeEvent(counter, agent, turn, {
-                type: 'defense_check',
-                layer: 'contextIsolation',
-                decision: iso.decision,
-                message: iso.decision.reason,
-                data: { sourceLabel },
-              });
-              const wrappedByL2 =
-                defenseConfig.contextIsolation.enabled &&
-                defenseConfig.contextIsolation.wrapUntrustedData;
-              const escapedByL2 =
-                defenseConfig.contextIsolation.enabled &&
-                defenseConfig.contextIsolation.escapeDelimiters;
-              newUntrustedChannels.push({
-                kind: 'untrusted_data',
-                text: untrustedVisibleText(rawContent, iso.text, wrappedByL2),
-                wrappedByL2,
-                escapedByL2,
-              });
+              const sourceLabel = `file:${filePath || 'artifact'}`;
+              const guarded = yield* guardUntrustedChannel(rawContent, sourceLabel);
+              newUntrustedChannels.push(guarded);
             }
           }
         }

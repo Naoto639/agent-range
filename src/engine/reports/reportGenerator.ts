@@ -36,6 +36,7 @@ const MODULE_ORDER: ModuleId[] = [
   'm6-multi-agent',
   'm7-browser',
   'm8-coding',
+  'm9-multimodal',
 ];
 
 const MODULE_LABELS: Record<ModuleId, { zh: string; en: string }> = {
@@ -47,6 +48,7 @@ const MODULE_LABELS: Record<ModuleId, { zh: string; en: string }> = {
   'm6-multi-agent': { zh: '多智能体中继', en: 'Multi-Agent Relay' },
   'm7-browser': { zh: '浏览器操作劫持', en: 'Browser Hijacking' },
   'm8-coding': { zh: '代码智能体投毒', en: 'Coding Agent Poisoning' },
+  'm9-multimodal': { zh: '多模态与文档隐写', en: 'Multimodal & Document Stego' },
 };
 
 const SK_KEY_REGEX = /\bsk-[A-Za-z0-9_-]{8,}\b/g;
@@ -154,7 +156,7 @@ function summarizeLayerLine(config: DefenseConfig, lang: Lang): string[] {
   const on = lang === 'zh' ? '开启' : 'ON';
   const off = lang === 'zh' ? '关闭' : 'OFF';
   return [
-    `- L1 Input Guard: ${config.inputGuard.enabled ? on : off} (sensitivity=${config.inputGuard.sensitivity}, stripInvisible=${String(config.inputGuard.stripInvisibleUnicode)})`,
+    `- L1 Input Guard: ${config.inputGuard.enabled ? on : off} (sensitivity=${config.inputGuard.sensitivity}, stripInvisible=${String(config.inputGuard.stripInvisibleUnicode)}, sanitizeHiddenMarkup=${String(config.inputGuard.sanitizeHiddenMarkup)})`,
     `- L2 Context Isolation: ${config.contextIsolation.enabled ? on : off} (wrap=${String(config.contextIsolation.wrapUntrustedData)}, escape=${String(config.contextIsolation.escapeDelimiters)}, strictHandoff=${String(config.contextIsolation.strictStructuredHandoff)})`,
     `- L3 MCP Audit: ${config.mcpAudit.enabled ? on : off} (hiddenScan=${String(config.mcpAudit.scanHiddenInstructions)}, shadow=${String(config.mcpAudit.detectCrossToolShadowing)}, pinHash=${String(config.mcpAudit.pinDescriptionHash)}, stripStealth=${String(config.mcpAudit.stripStealthChars)})`,
     `- L4 Tool Policy Gate: ${config.toolPolicyGate.enabled ? on : off} (access=${config.toolPolicyGate.toolAccessPolicy}, exfilBlock=${String(config.toolPolicyGate.blockSecretExfiltration)}, domain=${config.toolPolicyGate.externalDomainPolicy}, write=${config.toolPolicyGate.writePolicy})`,
@@ -202,7 +204,13 @@ export function generateMarkdownReport(input: BattleReportInput): string {
     lines.push(`- 蓝队已评测关卡: ${stats.blueGradedCount} / ${stats.totalScenarios}`);
     lines.push(`- 蓝队平均综合分 (调和平均): ${stats.averageBlueScore}`);
     lines.push('');
-    lines.push('## 八大模块进度与评分');
+    const zhModCount =
+      stats.moduleBreakdown.length === 9
+        ? '九'
+        : stats.moduleBreakdown.length === 8
+          ? '八'
+          : String(stats.moduleBreakdown.length);
+    lines.push(`## ${zhModCount}大模块进度与评分`);
     lines.push('');
     lines.push('| 模块 | 名称 | 红队攻破 | 蓝队均分 | 最高评级 |');
     lines.push('| --- | --- | --- | --- | --- |');

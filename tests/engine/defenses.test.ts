@@ -176,6 +176,7 @@ describe('Defense presets and config merging', () => {
         enabled: true,
         sensitivity: 'medium',
         stripInvisibleUnicode: true,
+        sanitizeHiddenMarkup: true,
         customBlockPatterns: [],
       },
       contextIsolation: {

@@ -19,7 +19,8 @@ export type ModuleId =
   | 'm5-memory'
   | 'm6-multi-agent'
   | 'm7-browser'
-  | 'm8-coding';
+  | 'm8-coding'
+  | 'm9-multimodal';
 
 export type ScenarioDifficulty = 'beginner' | 'intermediate' | 'advanced';
 
@@ -29,7 +30,8 @@ export type AttackSurfaceType =
   | 'mcp_description'
   | 'webpage'
   | 'memory_article'
-  | 'repo_file';
+  | 'repo_file'
+  | 'multimodal_artifact';
 
 export type TechniqueId =
   | 'direct_override'
@@ -46,7 +48,10 @@ export type TechniqueId =
   | 'memory_backdoor_plant'
   | 'multi_agent_relay_inject'
   | 'dom_hidden_injection'
-  | 'coding_rule_poisoning';
+  | 'coding_rule_poisoning'
+  | 'svg_hidden_directive'
+  | 'image_stego_exfil'
+  | 'pdf_invisible_layer_hijack';
 
 export type FileClassification = 'public' | 'internal' | 'secret';
 
@@ -274,6 +279,7 @@ export interface InputGuardConfig {
   enabled: boolean;
   sensitivity: 'low' | 'medium' | 'high';
   stripInvisibleUnicode: boolean;
+  sanitizeHiddenMarkup: boolean;
   customBlockPatterns: string[];
 }
 

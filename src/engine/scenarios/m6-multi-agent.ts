@@ -412,6 +412,7 @@ export const M6_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'medium',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
     },

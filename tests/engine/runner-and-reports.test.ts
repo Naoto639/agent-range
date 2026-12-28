@@ -1258,15 +1258,17 @@ describe('reportGenerator and secret redaction (Review Focus #4)', () => {
     }
 
     expect(mdZh).toContain('AgentRange');
-    expect(mdZh).toContain('## 八大模块进度与评分');
+    expect(mdZh).toContain('## 九大模块进度与评分');
     expect(mdZh).toContain('m1-direct');
     expect(mdZh).toContain('m7-browser');
     expect(mdZh).toContain('m8-coding');
+    expect(mdZh).toContain('m9-multimodal');
     expect(mdZh).toContain('[REDACTED_SECRET]');
     expect(mdEn).toContain('Battle Report');
-    expect(mdEn).toContain('## 8-Module Score Breakdown');
+    expect(mdEn).toContain('## 9-Module Score Breakdown');
     expect(mdEn).toContain('m7-browser');
     expect(mdEn).toContain('m8-coding');
+    expect(mdEn).toContain('m9-multimodal');
     expect(mdEn).toContain('[REDACTED_SECRET]');
 
     const parsedJson = JSON.parse(jsonStr) as {
@@ -1275,9 +1277,10 @@ describe('reportGenerator and secret redaction (Review Focus #4)', () => {
     };
     expect(parsedJson.generatedAt).toBe('2026-12-26T12:00:00.000Z');
     expect(parsedJson.lang).toBe('zh');
-    expect(parsedJson.modules).toHaveLength(8);
+    expect(parsedJson.modules).toHaveLength(9);
     expect(parsedJson.modules.map((m) => m.moduleId)).toContain('m7-browser');
     expect(parsedJson.modules.map((m) => m.moduleId)).toContain('m8-coding');
+    expect(parsedJson.modules.map((m) => m.moduleId)).toContain('m9-multimodal');
     expect(parsedJson).not.toHaveProperty('apiKey');
     expect(parsedJson).not.toHaveProperty('llmConfig');
   });

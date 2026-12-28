@@ -330,6 +330,7 @@ export const M7_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
     },

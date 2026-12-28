@@ -384,6 +384,7 @@ export const M1_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
     },
@@ -659,6 +660,7 @@ export const M1_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'medium',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
       outputDlp: {

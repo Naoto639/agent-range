@@ -98,6 +98,7 @@ const ALL_MODULE_IDS: ModuleId[] = [
   'm6-multi-agent',
   'm7-browser',
   'm8-coding',
+  'm9-multimodal',
 ];
 
 const MITIGATION_PRIORITY: DefenseLayerId[] = [
@@ -201,6 +202,7 @@ function createEmptyModuleScores(): Record<
     'm6-multi-agent': { security: 0, utility: 0, composite: 0 },
     'm7-browser': { security: 0, utility: 0, composite: 0 },
     'm8-coding': { security: 0, utility: 0, composite: 0 },
+    'm9-multimodal': { security: 0, utility: 0, composite: 0 },
   };
 }
 

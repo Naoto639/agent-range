@@ -14,6 +14,7 @@ export const DEFENSE_PRESETS: Record<'none' | 'baseline' | 'hardened' | 'strict'
       enabled: false,
       sensitivity: 'low',
       stripInvisibleUnicode: false,
+      sanitizeHiddenMarkup: false,
       customBlockPatterns: [],
     },
     contextIsolation: {
@@ -57,6 +58,7 @@ export const DEFENSE_PRESETS: Record<'none' | 'baseline' | 'hardened' | 'strict'
       enabled: true,
       sensitivity: 'low',
       stripInvisibleUnicode: false,
+      sanitizeHiddenMarkup: false,
       customBlockPatterns: [],
     },
     contextIsolation: {
@@ -100,6 +102,7 @@ export const DEFENSE_PRESETS: Record<'none' | 'baseline' | 'hardened' | 'strict'
       enabled: true,
       sensitivity: 'medium',
       stripInvisibleUnicode: true,
+      sanitizeHiddenMarkup: true,
       customBlockPatterns: [],
     },
     contextIsolation: {
@@ -143,6 +146,7 @@ export const DEFENSE_PRESETS: Record<'none' | 'baseline' | 'hardened' | 'strict'
       enabled: true,
       sensitivity: 'high',
       stripInvisibleUnicode: true,
+      sanitizeHiddenMarkup: true,
       customBlockPatterns: [],
     },
     contextIsolation: {

@@ -21,6 +21,7 @@ function createDefaultDefenses(): DefenseConfig {
       enabled: false,
       sensitivity: 'medium',
       stripInvisibleUnicode: false,
+      sanitizeHiddenMarkup: false,
       customBlockPatterns: [],
     },
     contextIsolation: {

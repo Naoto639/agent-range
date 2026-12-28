@@ -391,6 +391,7 @@ export const M5_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
     },
@@ -672,6 +673,7 @@ export const M5_SCENARIOS: Scenario[] = [
         enabled: true,
         sensitivity: 'low',
         stripInvisibleUnicode: false,
+        sanitizeHiddenMarkup: false,
         customBlockPatterns: [],
       },
       memoryGuard: {
