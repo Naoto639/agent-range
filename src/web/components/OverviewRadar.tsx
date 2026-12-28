@@ -38,11 +38,11 @@ import type { PosterModuleMetric } from '../utils/posterGenerator';
 import { ComparisonArena } from './ComparisonArena';
 import { MasteryPosterModal } from './MasteryPosterModal';
 
-const RADAR_SIZE_W = 560;
+const RADAR_SIZE_W = 580;
 const RADAR_SIZE_H = 420;
 const RADAR_CX = RADAR_SIZE_W / 2;
 const RADAR_CY = RADAR_SIZE_H / 2;
-const RADAR_RADIUS = 110;
+const RADAR_RADIUS = 104;
 const RADAR_RINGS = [25, 50, 75, 100];
 
 function polarPoint(angleRad: number, valuePct: number): { x: number; y: number } {
@@ -767,9 +767,9 @@ export function OverviewRadar(): React.ReactElement {
                 role="img"
                 aria-label={t('overview.radarAriaLabel')}
                 viewBox={`0 0 ${RADAR_SIZE_W} ${RADAR_SIZE_H}`}
-                className="h-auto w-full max-w-[560px]"
+                className="h-auto w-full max-w-[580px]"
               >
-                {/* Concentric octagonal grid rings */}
+                {/* Concentric dynamic polygon grid rings */}
                 {RADAR_RINGS.map((ring) => (
                   <polygon
                     key={ring}
@@ -866,11 +866,12 @@ export function OverviewRadar(): React.ReactElement {
                   const angle = -Math.PI / 2 + idx * angleStep;
                   const cos = Math.cos(angle);
                   const sin = Math.sin(angle);
-                  const labelRadius = Math.abs(cos) < 0.2 ? RADAR_RADIUS + 30 : RADAR_RADIUS + 24;
+                  const isVerticalAxis = Math.abs(cos) < 0.18;
+                  const labelRadius = isVerticalAxis ? RADAR_RADIUS + 28 : RADAR_RADIUS + 22;
                   const x = RADAR_CX + labelRadius * cos;
                   const y = RADAR_CY + labelRadius * sin;
-                  const textAnchor = Math.abs(cos) < 0.2 ? 'middle' : cos > 0 ? 'start' : 'end';
-                  const baseDy = sin < -0.9 ? -10 : sin > 0.9 ? 10 : -2;
+                  const textAnchor = isVerticalAxis ? 'middle' : cos > 0 ? 'start' : 'end';
+                  const baseDy = sin < -0.85 ? -10 : sin > 0.85 ? 8 : -2;
 
                   return (
                     <g key={`label-${mod.moduleId}`}>
@@ -878,7 +879,7 @@ export function OverviewRadar(): React.ReactElement {
                         x={x}
                         y={y + baseDy}
                         textAnchor={textAnchor}
-                        fontSize={12}
+                        fontSize={11.5}
                         fontWeight={800}
                         fill="var(--text-primary)"
                       >
@@ -886,9 +887,9 @@ export function OverviewRadar(): React.ReactElement {
                       </text>
                       <text
                         x={x}
-                        y={y + baseDy + 15}
+                        y={y + baseDy + 14}
                         textAnchor={textAnchor}
-                        fontSize={10}
+                        fontSize={9.5}
                         fontWeight={700}
                         fontFamily="var(--font-mono)"
                         fill="var(--text-muted)"
@@ -926,7 +927,7 @@ export function OverviewRadar(): React.ReactElement {
                     color: 'var(--text-muted)',
                   }}
                 >
-                  M1-M8
+                  {`M1-M${moduleMetrics.length}`}
                 </span>
               </div>
 

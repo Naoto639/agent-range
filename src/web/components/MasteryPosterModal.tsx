@@ -44,7 +44,9 @@ function downloadBlobDeferred(filename: string, blob: Blob): void {
   anchor.click();
   document.body.removeChild(anchor);
   window.setTimeout(() => {
-    URL.revokeObjectURL(url);
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
   }, 1000);
 }
 

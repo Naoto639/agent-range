@@ -332,7 +332,7 @@ describe('generateMasteryPosterSvg', () => {
       expect(parsed.querySelector('[data-role="kpi-policy-value"]')?.textContent).toBe('Default');
       const redPts =
         parsed.querySelector('[data-role="radar-red-polygon"]')?.getAttribute('points') ?? '';
-      expect(redPts.trim().split(/\s+/).length).toBe(8);
+      expect(redPts.trim().split(/\s+/).length).toBe(10);
     }
 
     const noHandleSvg = generateMasteryPosterSvg(makePosterInput({ playerHandle: '   ' }));
@@ -450,6 +450,100 @@ describe('generateMasteryPosterSvg', () => {
         ...rowRects.map((el) => Number(el.getAttribute('y')) + Number(el.getAttribute('height'))),
       );
       expect(maxRectBottom).toBeLessThan(testCase.maxBottomY);
+    }
+  });
+
+  it('renders 9 modules (M1..M9 / 27 levels) cleanly without footer overlap in both landscape (1200x675) and portrait (900x1200)', () => {
+    const buildNineModules = (lang: 'zh' | 'en'): PosterModuleMetric[] => {
+      const titles =
+        lang === 'zh'
+          ? ['直接注入', 'RAG 投毒', '工具窃密', 'MCP 投毒', '记忆投毒', '多智能体', '浏览器劫持', '代码投毒', '多模态隐写']
+          : ['Direct', 'RAG', 'Tools', 'MCP', 'Memory', 'Multi-Agent', 'Browser', 'Coding', 'Multimodal'];
+      const tags = [
+        ['LLM01'],
+        ['LLM01', 'ASI01'],
+        ['LLM06', 'ASI02'],
+        ['ASI04'],
+        ['ASI06'],
+        ['ASI07'],
+        ['ASI01', 'ASI05'],
+        ['ASI04', 'ASI05'],
+        ['LLM01', 'ASI02'],
+      ];
+      const grades = ['S', 'A', 'B', 'C', 'D', 'A', 'B', 'S', 'A'];
+      return titles.map((shortTitle, idx) => ({
+        index: idx + 1,
+        shortTitle,
+        owaspTags: tags[idx],
+        redPct: Math.round(((idx % 4) / 3) * 100),
+        blueAvg: 45 + idx * 6,
+        redCleared: idx % 4,
+        total: 3,
+        bestGrade: grades[idx],
+      }));
+    };
+
+    const cases: Array<{ layout: PosterLayout; lang: 'en' | 'zh'; maxBottomY: number }> = [
+      { layout: 'landscape', lang: 'en', maxBottomY: 625 },
+      { layout: 'landscape', lang: 'zh', maxBottomY: 625 },
+      { layout: 'portrait', lang: 'en', maxBottomY: 1145 },
+      { layout: 'portrait', lang: 'zh', maxBottomY: 1145 },
+    ];
+
+    for (const testCase of cases) {
+      const modules = buildNineModules(testCase.lang);
+      const svg = generateMasteryPosterSvg(
+        makePosterInput({
+          layout: testCase.layout,
+          lang: testCase.lang,
+          summary: {
+            builtInRedCleared: 18,
+            totalBuiltIn: 27,
+            customRedCleared: 1,
+            blueHardenedCount: 15,
+            blueGradedAvg: 88,
+            overallMastery: 78,
+            policyName: 'Hardened v1.5',
+          },
+          modules,
+        }),
+      );
+
+      expect(svg).not.toContain('NaN');
+      expect(svg).not.toMatch(FORBIDDEN_DOT_RE);
+
+      const parsed = new DOMParser().parseFromString(svg, 'image/svg+xml');
+      expect(parsed.querySelector('parsererror')).toBeNull();
+
+      for (const mod of modules) {
+        expect(svg).toContain(`M${mod.index}`);
+        expect(svg).toContain(mod.shortTitle);
+      }
+
+      if (testCase.lang === 'en') {
+        expect(svg).toContain('9-AXIS CAPABILITY RADAR');
+        expect(svg).toContain('9-MODULE PROGRESS MATRIX');
+        expect(svg).toContain('27 Scenarios');
+      } else {
+        expect(svg).toContain('九维攻防能力雷达');
+        expect(svg).toContain('九大模块攻防进度矩阵');
+        expect(svg).toContain('27 关靶场');
+      }
+
+      const redPts =
+        parsed.querySelector('[data-role="radar-red-polygon"]')?.getAttribute('points') ?? '';
+      const bluePts =
+        parsed.querySelector('[data-role="radar-blue-polygon"]')?.getAttribute('points') ?? '';
+      expect(redPts.trim().split(/\s+/).length).toBe(9);
+      expect(bluePts.trim().split(/\s+/).length).toBe(9);
+
+      const matrix = parsed.querySelector('[data-role="module-matrix"]');
+      const rows = Array.from(matrix?.querySelectorAll('[data-role="matrix-row"]') ?? []);
+      expect(rows).toHaveLength(9);
+      const lastRow = rows[8];
+      const lastY = Number(lastRow.getAttribute('data-y'));
+      const lastH = Number(lastRow.getAttribute('data-height'));
+      expect(lastY + lastH).toBeLessThan(testCase.maxBottomY);
     }
   });
 });

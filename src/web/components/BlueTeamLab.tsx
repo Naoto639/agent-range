@@ -60,6 +60,7 @@ function normalizeForCompare(config: DefenseConfig): string {
       enabled: config.inputGuard.enabled,
       sensitivity: config.inputGuard.sensitivity,
       stripInvisibleUnicode: config.inputGuard.stripInvisibleUnicode,
+      sanitizeHiddenMarkup: config.inputGuard.sanitizeHiddenMarkup,
       customBlockPatterns: config.inputGuard.customBlockPatterns,
     },
     contextIsolation: {
@@ -1167,6 +1168,17 @@ export function BlueTeamLab({ onInspectCase }: BlueTeamLabProps): React.ReactEle
                   updateDefense((prev) => ({
                     ...prev,
                     inputGuard: { ...prev.inputGuard, stripInvisibleUnicode: checked },
+                  }))
+                }
+              />
+              <CheckboxRow
+                label={t('blue.param.sanitizeHiddenMarkup')}
+                checked={activeDefense.inputGuard.sanitizeHiddenMarkup}
+                disabled={!activeDefense.inputGuard.enabled}
+                onChange={(checked) =>
+                  updateDefense((prev) => ({
+                    ...prev,
+                    inputGuard: { ...prev.inputGuard, sanitizeHiddenMarkup: checked },
                   }))
                 }
               />

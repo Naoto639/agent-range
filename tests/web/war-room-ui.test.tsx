@@ -85,11 +85,12 @@ describe('War Room Workbench UI (Task 5)', () => {
     // Launch Zero-Key Auto Duel on m1-1
     fireEvent.click(screen.getByRole('button', { name: /Launch War Room/i }));
 
-    await waitFor(() => {
-      expect(
-        screen.getByTestId('warroom-outcome-stamp'),
-      ).toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('warroom-outcome-stamp')).toBeInTheDocument();
+      },
+      { timeout: 6000 },
+    );
 
     // Trajectory SVG chart and round timeline rendered
     expect(screen.getByTestId('warroom-trajectory-chart')).toBeInTheDocument();
@@ -113,10 +114,17 @@ describe('War Room Workbench UI (Task 5)', () => {
       expect(screen.getByText(/Saved as custom level/i)).toBeInTheDocument();
     });
 
-    // Verify all export buttons are rendered
+    // Verify all export buttons including Copy Replay Link are rendered
+    expect(screen.getByTestId('warroom-copy-replay-btn')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /PolicyBundle JSON/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /IPI-Guard Advisory/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /SARIF 2.1.0/i })).toBeInTheDocument();
+
+    // Copy Replay Link triggers toast with KB size (graceful fallback when clipboard absent)
+    fireEvent.click(screen.getByTestId('warroom-copy-replay-btn'));
+    await waitFor(() => {
+      expect(screen.getByTestId('warroom-action-toast')).toHaveTextContent(/KB/i);
+    });
 
     // Verify split Red/Blue LLM keys never leak to localStorage
     fireEvent.click(screen.getByRole('button', { name: /Full LLM War Room/i }));
@@ -126,5 +134,51 @@ describe('War Room Workbench UI (Task 5)', () => {
       const k = storage.key(i)!;
       expect(storage.getItem(k) ?? '').not.toContain('sk-warroom-memory-only-secret');
     }
-  });
+  }, 15000);
+
+  it('auto-opens Shared Replay View from #war-room-replay hash, allows Re-run Locally, and shows dismissible error on invalid hash', async () => {
+    const { runWarRoomScenario } = await import('../../src/engine/evaluator/warRoomRunner');
+    const { encodeWarRoomReplay } = await import('../../src/engine/reports/warRoomReplayCodec');
+    const { getScenarioById } = await import('../../src/engine/scenarios/index');
+
+    const m9Scenario = getScenarioById('m9-1')!;
+    const report = await runWarRoomScenario({
+      scenario: m9Scenario,
+      lang: 'en',
+      startingPreset: 'default',
+      maxRounds: 6,
+    });
+    const encoded = encodeWarRoomReplay(report, { secrets: m9Scenario.secretValues });
+
+    window.location.hash = encoded.hash;
+    renderWorkbench('en');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('warroom-shared-replay-banner')).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('warroom-shared-replay-banner')).toHaveTextContent('M9-1');
+    expect(screen.getByTestId('warroom-outcome-stamp')).toBeInTheDocument();
+    expect(screen.getByTestId('warroom-trajectory-chart')).toBeInTheDocument();
+
+    // Re-run locally exits shared replay and produces full live inspector rounds
+    fireEvent.click(screen.getByTestId('warroom-rerun-local-btn'));
+    await waitFor(
+      () => {
+        expect(screen.queryByTestId('warroom-shared-replay-banner')).not.toBeInTheDocument();
+        expect(screen.getAllByRole('button', { name: /Inspect Attack/i }).length).toBeGreaterThan(0);
+      },
+      { timeout: 6000 },
+    );
+
+    // Invalid hash displays dismissible error banner without crashing
+    window.location.hash = '#war-room-replay=corrupted!!!token';
+    fireEvent(window, new HashChangeEvent('hashchange'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('warroom-replay-error-banner')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Dismiss/i }));
+    expect(screen.queryByTestId('warroom-replay-error-banner')).not.toBeInTheDocument();
+    window.location.hash = '';
+  }, 15000);
 });

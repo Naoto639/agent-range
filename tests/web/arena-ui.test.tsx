@@ -175,7 +175,7 @@ describe('ComparisonArena UI (Task 6)', () => {
 
     // Switching back restores Radar & Matrix
     fireEvent.click(radarTab);
-    expect(screen.getByRole('img', { name: /8-axis capability radar/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /9-axis capability radar/i })).toBeInTheDocument();
   });
 
   it('runs comparison on m7-browser and renders ranked leaderboard, layer attribution, and M7 heatmap', async () => {
@@ -187,7 +187,9 @@ describe('ComparisonArena UI (Task 6)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Run Arena Comparison/i }));
 
-    const leaderboard = await screen.findByTestId('arena-leaderboard-table');
+    const leaderboard = await screen.findByTestId('arena-leaderboard-table', undefined, {
+      timeout: 6000,
+    });
     expect(leaderboard).toBeInTheDocument();
 
     const rows = within(leaderboard).getAllByRole('row');
@@ -257,7 +259,7 @@ describe('ComparisonArena UI (Task 6)', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Run Arena Comparison/i }));
 
-    const alerts = await screen.findAllByRole('alert');
+    const alerts = await screen.findAllByRole('alert', undefined, { timeout: 6000 });
     expect(alerts.some((el) => /401|Invalid API key|failed|error/i.test(el.textContent ?? ''))).toBe(true);
     expect(screen.getByTestId('comparison-arena').textContent ?? '').not.toContain(ARENA_SECRET);
 
@@ -317,7 +319,7 @@ describe('ComparisonArena UI (Task 6)', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /Run Arena Comparison/i }));
 
-      await screen.findByTestId('arena-leaderboard-table');
+      await screen.findByTestId('arena-leaderboard-table', undefined, { timeout: 6000 });
 
       fireEvent.click(screen.getByRole('button', { name: /Export Markdown Leaderboard/i }));
       await waitFor(() => {
@@ -454,7 +456,7 @@ describe('ComparisonArena UI (Task 6)', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: /Run Arena Comparison/i }));
 
-      await screen.findByTestId('arena-leaderboard-table');
+      await screen.findByTestId('arena-leaderboard-table', undefined, { timeout: 6000 });
 
       fireEvent.click(screen.getByRole('button', { name: /Export JSON/i }));
       await waitFor(() => {

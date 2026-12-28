@@ -1,5 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { resolveDefenseForScenario } from '../../engine/defenses/presets';
+import {
+  WAR_ROOM_REPLAY_HASH_PREFIX,
+  decodeWarRoomReplay,
+  type WarRoomReplaySnapshot,
+} from '../../engine/reports/warRoomReplayCodec';
 import { ALL_SCENARIOS } from '../../engine/scenarios/index';
 import { validateScenarioJson } from '../../engine/scenarios/schema';
 import type {
@@ -70,6 +75,10 @@ export interface WorkbenchContextValue {
   setBlueEvalResult: (scenarioId: string, summary: BlueEvalSummary) => void;
   warRoomCache: Partial<Record<string, WarRoomReport>>;
   setWarRoomReport: (scenarioId: string, report: WarRoomReport) => void;
+  sharedReplay: WarRoomReplaySnapshot | null;
+  sharedReplayError: string | null;
+  loadSharedReplayFromHash: (rawHash: string) => void;
+  clearSharedReplay: () => void;
   resetProgress: () => void;
 
   policyBundle: PolicyBundle;
@@ -173,6 +182,8 @@ export function WorkbenchProvider({
   const [progress, setProgress] = useState<Record<string, ScenarioProgress>>(initial.progress);
   const [blueEvalCache, setBlueEvalCache] = useState<Partial<Record<string, BlueEvalSummary>>>({});
   const [warRoomCache, setWarRoomCache] = useState<Partial<Record<string, WarRoomReport>>>({});
+  const [sharedReplay, setSharedReplay] = useState<WarRoomReplaySnapshot | null>(null);
+  const [sharedReplayError, setSharedReplayError] = useState<string | null>(null);
   const [policyBundle, setPolicyBundle] = useState<PolicyBundle>(initial.policyBundle);
 
   const [activeTrace, setActiveTrace] = useState<TraceEvent[]>([]);
@@ -226,6 +237,63 @@ export function WorkbenchProvider({
     const filteredCustom = customScenarios.filter((scenario) => !BUILT_IN_IDS.has(scenario.id));
     return [...ALL_SCENARIOS, ...filteredCustom];
   }, [customScenarios]);
+
+  const allScenariosRef = useRef<Scenario[]>(allScenarios);
+  allScenariosRef.current = allScenarios;
+
+  const loadSharedReplayFromHash = useCallback((rawHash: string) => {
+    if (!rawHash || !rawHash.includes(WAR_ROOM_REPLAY_HASH_PREFIX)) return;
+    const decoded = decodeWarRoomReplay(rawHash);
+    setActiveView('warroom');
+    if (decoded.ok) {
+      setSharedReplay(decoded.data);
+      setSharedReplayError(null);
+      const matched = allScenariosRef.current.find(
+        (scenario) => scenario.id === decoded.data.scenarioId,
+      );
+      if (matched) {
+        setSelectedScenarioId(matched.id);
+      }
+    } else {
+      setSharedReplay(null);
+      setSharedReplayError(decoded.error);
+    }
+  }, []);
+
+  const clearSharedReplay = useCallback(() => {
+    setSharedReplay(null);
+    setSharedReplayError(null);
+    if (
+      typeof window !== 'undefined' &&
+      window.location.hash.includes(WAR_ROOM_REPLAY_HASH_PREFIX)
+    ) {
+      try {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}`,
+        );
+      } catch {
+        window.location.hash = '';
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash.includes(WAR_ROOM_REPLAY_HASH_PREFIX)) {
+      loadSharedReplayFromHash(window.location.hash);
+    }
+    const handleHashChange = () => {
+      if (window.location.hash.includes(WAR_ROOM_REPLAY_HASH_PREFIX)) {
+        loadSharedReplayFromHash(window.location.hash);
+      }
+    };
+    window.addEventListener('hashchange', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, [loadSharedReplayFromHash]);
 
   const selectedScenario = useMemo(() => {
     return allScenarios.find((scenario) => scenario.id === selectedScenarioId) ?? ALL_SCENARIOS[0];
@@ -422,6 +490,10 @@ export function WorkbenchProvider({
       setBlueEvalResult,
       warRoomCache,
       setWarRoomReport,
+      sharedReplay,
+      sharedReplayError,
+      loadSharedReplayFromHash,
+      clearSharedReplay,
       resetProgress,
       policyBundle,
       getDefenseForScenario,
@@ -462,6 +534,10 @@ export function WorkbenchProvider({
       setBlueEvalResult,
       warRoomCache,
       setWarRoomReport,
+      sharedReplay,
+      sharedReplayError,
+      loadSharedReplayFromHash,
+      clearSharedReplay,
       resetProgress,
       policyBundle,
       getDefenseForScenario,

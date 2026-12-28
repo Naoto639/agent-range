@@ -91,7 +91,7 @@ describe('AgentRange Workbench UI (Task 10)', () => {
     expect(within(inspector).queryByText(/No execution trace yet/i)).not.toBeInTheDocument();
 
     // Sidebar progress reflects 1 cleared level
-    expect(screen.getByText(/1 \/ 24 Red cleared/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 \/ 27 Red cleared/i)).toBeInTheDocument();
 
     // Victory CTA switches cleanly to Blue Team view
     fireEvent.click(screen.getByRole('button', { name: /Switch to Blue Team to Fix This/i }));
@@ -201,7 +201,7 @@ describe('AgentRange Workbench UI (Task 10)', () => {
 
     // Ensure overview and custom views render real components cleanly
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
-    expect(screen.getByRole('img', { name: /8-axis capability radar/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /9-axis capability radar/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Custom Level/i }));
     expect(screen.getByLabelText(/Scenario JSON Editor/i)).toBeInTheDocument();
   });

@@ -246,9 +246,9 @@ describe('MasteryPosterModal & OverviewRadar integration (v1.1 Task 4)', () => {
     const svg = decodePreviewSvg(previewImg);
     expect(svg).toContain('viewBox="0 0 1200 675"');
     expect(svg).toContain('#08080A');
-    expect(svg).toContain('8-AXIS CAPABILITY RADAR');
-    expect(svg).toContain('8-MODULE PROGRESS MATRIX');
-    expect(svg).toContain('24 Scenarios');
+    expect(svg).toContain('9-AXIS CAPABILITY RADAR');
+    expect(svg).toContain('9-MODULE PROGRESS MATRIX');
+    expect(svg).toContain('27 Scenarios');
     expect(svg).toContain('M7');
     expect(svg).toContain('M8');
     expect(svg).toContain('Browser');

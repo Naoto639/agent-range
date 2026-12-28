@@ -486,6 +486,13 @@ function renderCornerAccents(dims: PosterDimensions, palette: PosterPalette): st
   ].join('');
 }
 
+function formatZhAxisCount(count: number): string {
+  if (count === 9) return '九';
+  if (count === 8) return '八';
+  if (count === 6) return '六';
+  return String(count);
+}
+
 function renderRadarCard(
   box: { x: number; y: number; w: number; h: number },
   cx: number,
@@ -496,9 +503,9 @@ function renderRadarCard(
   palette: PosterPalette,
   labelMaxUnits: number,
 ): string {
-  const radarModules = modules.slice(0, 8);
+  const radarModules = modules.slice(0, 12);
   const axisCount = radarModules.length;
-  const zhAxisCount = axisCount === 8 ? '八' : axisCount === 6 ? '六' : String(axisCount);
+  const zhAxisCount = formatZhAxisCount(axisCount);
   const title =
     axisCount > 0
       ? lang === 'zh'
@@ -718,9 +725,9 @@ function renderModuleMatrixCard(opts: {
   isPortrait: boolean;
 }): string {
   const { x, y, w, h, modules, lang, palette, rowH, barWidth, isPortrait } = opts;
-  const visibleModules = modules.slice(0, 8);
+  const visibleModules = modules.slice(0, 12);
   const modCount = visibleModules.length;
-  const zhModCount = modCount === 8 ? '八' : modCount === 6 ? '六' : String(modCount);
+  const zhModCount = formatZhAxisCount(modCount);
   const headerTitle =
     modCount > 0
       ? lang === 'zh'
@@ -734,6 +741,7 @@ function renderModuleMatrixCard(opts: {
   const colScore = lang === 'zh' ? '通关 / 评级' : 'SCORE / GRADE';
 
   const compact = modCount > 6;
+  const ultraCompact = rowH <= 26;
   const tightRow = rowH <= 30;
   const padX = isPortrait ? 22 : 16;
   const innerX = x + padX;
@@ -745,10 +753,10 @@ function renderModuleMatrixCard(opts: {
   const gradeX = rightEdge - gradeW;
   const statsRightX = gradeX - 10;
 
-  const headerTitleY = y + (compact ? 24 : 27);
-  const headerMetaY = y + (compact ? 23 : 26);
-  const colModuleY = y + (compact ? 38 : 42);
-  const headerDividerY = y + (compact ? 43 : 48);
+  const headerTitleY = y + (compact ? 23 : 27);
+  const headerMetaY = y + (compact ? 22 : 26);
+  const colModuleY = y + (compact ? 37 : 42);
+  const headerDividerY = y + (compact ? 42 : 48);
 
   const parts: string[] = [
     `<g data-role="module-matrix">`,
@@ -761,20 +769,20 @@ function renderModuleMatrixCard(opts: {
     `<line x1="${innerX}" y1="${headerDividerY}" x2="${rightEdge}" y2="${headerDividerY}" stroke="${palette.divider}" stroke-width="1.2"/>`,
   ];
 
-  const startY = y + (compact ? 47 : 54);
+  const startY = y + (compact ? 46 : 54);
   const rowGap = compact ? 1 : 2;
-  const badgeH = tightRow ? 20 : 22;
+  const badgeH = ultraCompact ? 18 : tightRow ? 20 : 22;
   const badgeHalf = badgeH / 2;
-  const barH = tightRow ? 5 : 6;
-  const titleOffsetY = tightRow ? -2 : -2;
-  const tagOffsetY = tightRow ? 9.5 : 10.5;
-  const titleSize = tightRow ? 10.5 : isPortrait ? 12 : 11.5;
-  const tagSize = tightRow ? 8.5 : 9.2;
-  const statSize = tightRow ? 9.5 : 10.5;
-  const statSubSize = tightRow ? 8.2 : 9;
-  const badgeFontSize = tightRow ? 9.8 : 10.5;
-  const badgeTextOffsetY = tightRow ? 3.5 : 4;
-  const gradeFontSize = tightRow ? 10.2 : 11;
+  const barH = ultraCompact ? 4.5 : tightRow ? 5 : 6;
+  const titleOffsetY = ultraCompact ? -1.5 : -2;
+  const tagOffsetY = ultraCompact ? 8.5 : tightRow ? 9.5 : 10.5;
+  const titleSize = ultraCompact ? 10 : tightRow ? 10.5 : isPortrait ? 12 : 11.5;
+  const tagSize = ultraCompact ? 8 : tightRow ? 8.5 : 9.2;
+  const statSize = ultraCompact ? 9.2 : tightRow ? 9.5 : 10.5;
+  const statSubSize = ultraCompact ? 7.8 : tightRow ? 8.2 : 9;
+  const badgeFontSize = ultraCompact ? 9.2 : tightRow ? 9.8 : 10.5;
+  const badgeTextOffsetY = ultraCompact ? 3.2 : tightRow ? 3.5 : 4;
+  const gradeFontSize = ultraCompact ? 9.8 : tightRow ? 10.2 : 11;
 
   visibleModules.forEach((mod, idx) => {
     const ry = startY + idx * (rowH + rowGap);
@@ -968,7 +976,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         radarBox,
         radarBox.x + radarBox.w / 2,
         radarBox.y + (modules.length > 6 ? 258 : 266),
-        modules.length > 6 ? 94 : 102,
+        modules.length > 8 ? 88 : modules.length > 6 ? 94 : 102,
         modules,
         lang,
         palette,
@@ -1035,7 +1043,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
         modules,
         lang,
         palette,
-        rowH: modules.length > 6 ? 28 : 36,
+        rowH: modules.length > 8 ? 25 : modules.length > 6 ? 28 : 36,
         barWidth: 194,
         isPortrait: false,
       }),
@@ -1152,7 +1160,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       radarBox,
       dims.width / 2,
       radarBox.y + 206,
-      modules.length > 6 ? 84 : 98,
+      modules.length > 8 ? 80 : modules.length > 6 ? 84 : 98,
       modules,
       lang,
       palette,
@@ -1166,7 +1174,7 @@ export function generateMasteryPosterSvg(input: PosterInput): string {
       modules,
       lang,
       palette,
-      rowH: modules.length > 6 ? 33 : 43,
+      rowH: modules.length > 8 ? 29 : modules.length > 6 ? 33 : 43,
       barWidth: 268,
       isPortrait: true,
     }),

@@ -8,17 +8,24 @@ import {
   Download,
   Eye,
   Flame,
+  Link2,
   Lock,
   Play,
+  RotateCcw,
   ShieldCheck,
   Sparkles,
   Square,
   Swords,
   Wrench,
+  X,
 } from 'lucide-react';
 import { runWarRoomScenario } from '../../engine/evaluator/warRoomRunner';
 import { serializePolicyBundle } from '../../engine/reports/policyCodec';
 import { formatSarifJson } from '../../engine/reports/sarifGenerator';
+import {
+  encodeWarRoomReplay,
+  type WarRoomReplayRoundSnapshot,
+} from '../../engine/reports/warRoomReplayCodec';
 import {
   buildCustomScenarioFromWarRoom,
   buildWarRoomPolicyBundle,
@@ -30,6 +37,7 @@ import {
 import type {
   DefenseFieldDiff,
   LlmConfig,
+  Scenario,
   WarRoomControllerMode,
   WarRoomOutcome,
   WarRoomProgressEvent,
@@ -97,7 +105,9 @@ function formatDiffChip(diff: DefenseFieldDiff): string {
 export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.ReactElement {
   const { lang, t, localize } = useI18n();
   const {
+    allScenarios,
     selectedScenario,
+    setSelectedScenarioId,
     llmConfig,
     setDefenseForScenario,
     recordBlueEval,
@@ -107,6 +117,9 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     inspectRun,
     warRoomCache,
     setWarRoomReport,
+    sharedReplay,
+    sharedReplayError,
+    clearSharedReplay,
   } = useWorkbenchStore();
 
   const [controllerMode, setControllerMode] = useState<WarRoomControllerMode>('deterministic');
@@ -129,17 +142,24 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
   const [actionToast, setActionToast] = useState<
     | { kind: 'applied_blue'; jumpView: 'blue' }
     | { kind: 'saved_custom'; customId: string; jumpView: 'custom' }
+    | { kind: 'copied_replay'; kb: string; truncated: boolean; clipboardOk: boolean; shareUrl: string }
     | null
   >(null);
 
   const abortRef = useRef<AbortController | null>(null);
+  const activeRunScenarioRef = useRef<string | null>(null);
 
   const cachedReport: WarRoomReport | undefined = warRoomCache[selectedScenario.id];
+  const isReplayView = Boolean(sharedReplay) && !isRunning && !abortedFlag;
 
-  // Abort any in-flight duel when switching scenario (clear ref BEFORE abort so stale catch ignores it)
+  // Abort any in-flight duel when switching to a different scenario
   useEffect(() => {
+    if (activeRunScenarioRef.current === selectedScenario.id) {
+      return;
+    }
     const prev = abortRef.current;
     abortRef.current = null;
+    activeRunScenarioRef.current = null;
     prev?.abort();
     setIsRunning(false);
     setLivePhaseText(null);
@@ -156,25 +176,77 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     return () => {
       const prev = abortRef.current;
       abortRef.current = null;
+      activeRunScenarioRef.current = null;
       prev?.abort();
     };
   }, []);
 
-  const displayedRounds = useMemo(() => {
+  const displayedLiveRounds = useMemo(() => {
     if (isRunning || abortedFlag) return streamedRounds;
     return cachedReport?.rounds ?? [];
   }, [isRunning, abortedFlag, streamedRounds, cachedReport]);
 
+  const displayedReplayRounds: WarRoomReplayRoundSnapshot[] = useMemo(() => {
+    if (!isReplayView || !sharedReplay) return [];
+    return sharedReplay.rounds;
+  }, [isReplayView, sharedReplay]);
+
   const displayedTrajectory = useMemo(() => {
     if (isRunning || abortedFlag) return streamedTrajectory;
+    if (isReplayView && sharedReplay) return sharedReplay.trajectory;
     return cachedReport?.trajectory ?? [];
-  }, [isRunning, abortedFlag, streamedTrajectory, cachedReport]);
+  }, [isRunning, abortedFlag, streamedTrajectory, isReplayView, sharedReplay, cachedReport]);
 
   const displayedOutcome: WarRoomOutcome | null = useMemo(() => {
     if (isRunning) return null;
     if (abortedFlag) return 'aborted';
+    if (isReplayView && sharedReplay) return sharedReplay.outcome;
     return cachedReport?.outcome ?? null;
-  }, [isRunning, abortedFlag, cachedReport]);
+  }, [isRunning, abortedFlag, isReplayView, sharedReplay, cachedReport]);
+
+  const summaryView = useMemo(() => {
+    if (isRunning || abortedFlag) return null;
+    if (isReplayView && sharedReplay) {
+      return {
+        roundsCount: sharedReplay.rounds.length,
+        maxRounds: sharedReplay.maxRounds,
+        durationMs: sharedReplay.durationMs,
+        utilityFloor: sharedReplay.utilityFloor,
+        errorMessage: sharedReplay.errorMessage,
+        baselineSecurity: sharedReplay.baselineEval.securityScore,
+        finalSecurity: sharedReplay.finalEval.securityScore,
+        finalUtility: sharedReplay.finalEval.utilityScore,
+        finalComposite: sharedReplay.finalEval.compositeScore,
+        finalGrade: sharedReplay.finalEval.grade,
+        totalDiffCount: sharedReplay.totalDiff.length,
+        defendedBypasses: sharedReplay.defendedBypasses,
+        discoveredBypasses: sharedReplay.discoveredBypasses,
+        trajectoryMetricSource: sharedReplay.trajectoryMetricSource,
+      };
+    }
+    if (!cachedReport) return null;
+    return {
+      roundsCount: cachedReport.rounds.length,
+      maxRounds: cachedReport.maxRounds,
+      durationMs: cachedReport.durationMs,
+      utilityFloor: cachedReport.utilityFloor,
+      errorMessage: cachedReport.errorMessage,
+      baselineSecurity: cachedReport.baselineEval.securityScore,
+      finalSecurity: cachedReport.finalEval.securityScore,
+      finalUtility: cachedReport.finalEval.utilityScore,
+      finalComposite: cachedReport.finalEval.compositeScore,
+      finalGrade: cachedReport.finalEval.grade,
+      totalDiffCount: cachedReport.totalDiff.length,
+      defendedBypasses: cachedReport.defendedBypasses,
+      discoveredBypasses: cachedReport.discoveredBypasses,
+      trajectoryMetricSource: cachedReport.trajectoryMetricSource,
+    };
+  }, [isRunning, abortedFlag, isReplayView, sharedReplay, cachedReport]);
+
+  const replayMatchedScenario = useMemo(() => {
+    if (!sharedReplay) return undefined;
+    return allScenarios.find((s) => s.id === sharedReplay.scenarioId);
+  }, [allScenarios, sharedReplay]);
 
   const resolveRoleLlm = useCallback(
     (override: RoleLlmOverride): LlmConfig => ({
@@ -196,10 +268,30 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     }
   };
 
-  const handleLaunch = async () => {
+  const launchDuel = async (override?: {
+    scenario?: Scenario;
+    startingPreset?: WarRoomStartingPreset;
+    maxRounds?: number;
+    utilityFloor?: number;
+    controllerMode?: WarRoomControllerMode;
+    targetMode?: 'mock' | 'llm';
+  }) => {
+    const runScenarioTarget = override?.scenario ?? selectedScenario;
+    const runPreset = override?.startingPreset ?? startingPreset;
+    const runMaxRounds = override?.maxRounds ?? maxRounds;
+    const runUtilityFloor = override?.utilityFloor ?? utilityFloor;
+    const runController = override?.controllerMode ?? controllerMode;
+    const runTargetMode =
+      override?.targetMode ?? (runController === 'deterministic' ? 'mock' : targetMode);
+
+    if (sharedReplay || sharedReplayError) {
+      clearSharedReplay();
+    }
+
     const prevController = abortRef.current;
     const controller = new AbortController();
     abortRef.current = controller;
+    activeRunScenarioRef.current = runScenarioTarget.id;
     prevController?.abort();
 
     setIsRunning(true);
@@ -211,22 +303,20 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     setActionToast(null);
     setLivePhaseText(t('warroom.running'));
 
-    const effectiveTargetMode = controllerMode === 'deterministic' ? 'mock' : targetMode;
-
     try {
       const report = await runWarRoomScenario({
-        scenario: selectedScenario,
+        scenario: runScenarioTarget,
         lang,
-        startingPreset,
-        controllerMode,
-        targetMode: effectiveTargetMode,
-        maxRounds,
-        utilityFloor,
-        llmConfig: effectiveTargetMode === 'llm' ? llmConfig : undefined,
+        startingPreset: runPreset,
+        controllerMode: runController,
+        targetMode: runTargetMode,
+        maxRounds: runMaxRounds,
+        utilityFloor: runUtilityFloor,
+        llmConfig: runTargetMode === 'llm' ? llmConfig : undefined,
         redLlmConfig:
-          controllerMode !== 'deterministic' ? resolveRoleLlm(redOverride) : undefined,
+          runController !== 'deterministic' ? resolveRoleLlm(redOverride) : undefined,
         blueLlmConfig:
-          controllerMode === 'llm_dual' ? resolveRoleLlm(blueOverride) : undefined,
+          runController === 'llm_dual' ? resolveRoleLlm(blueOverride) : undefined,
         signal: controller.signal,
         yieldBetweenSteps: () => new Promise((resolve) => setTimeout(resolve, 0)),
         onProgress: (ev: WarRoomProgressEvent) => {
@@ -242,16 +332,16 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
       });
 
       if (abortRef.current === controller && !controller.signal.aborted) {
-        setWarRoomReport(selectedScenario.id, report);
+        setWarRoomReport(runScenarioTarget.id, report);
         setStreamedRounds(report.rounds);
         setStreamedTrajectory(report.trajectory);
         if (report.rounds.length > 0) {
           const lastRound = report.rounds[report.rounds.length - 1];
           inspectRun(
             lastRound.verificationRunResult ?? lastRound.attackRunResult,
-            `${selectedScenario.id} R${lastRound.round}`,
+            `${runScenarioTarget.id} R${lastRound.round}`,
             {
-              scenarioId: selectedScenario.id,
+              scenarioId: runScenarioTarget.id,
               defenseConfig: lastRound.defenseAfter,
             },
           );
@@ -268,9 +358,84 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        activeRunScenarioRef.current = null;
         setIsRunning(false);
       }
     }
+  };
+
+  const handleLaunch = async () => {
+    await launchDuel();
+  };
+
+  const handleRerunSharedReplayLocally = async () => {
+    if (!sharedReplay || !replayMatchedScenario) return;
+    setControllerMode('deterministic');
+    setTargetMode('mock');
+    setStartingPreset(sharedReplay.startingPreset);
+    setMaxRounds(sharedReplay.maxRounds);
+    setUtilityFloor(sharedReplay.utilityFloor);
+    if (selectedScenario.id !== replayMatchedScenario.id) {
+      setSelectedScenarioId(replayMatchedScenario.id);
+    }
+    await launchDuel({
+      scenario: replayMatchedScenario,
+      startingPreset: sharedReplay.startingPreset,
+      maxRounds: sharedReplay.maxRounds,
+      utilityFloor: sharedReplay.utilityFloor,
+      controllerMode: 'deterministic',
+      targetMode: 'mock',
+    });
+  };
+
+  const handleApplySharedReplayToBlue = () => {
+    if (!sharedReplay) return;
+    setDefenseForScenario(sharedReplay.scenarioId, sharedReplay.finalDefense);
+    if (replayMatchedScenario && selectedScenario.id !== replayMatchedScenario.id) {
+      setSelectedScenarioId(replayMatchedScenario.id);
+    }
+    setActionToast({
+      kind: 'applied_blue',
+      jumpView: 'blue',
+    });
+  };
+
+  const handleCopyReplayLink = async () => {
+    if (!cachedReport) return;
+    const encoded = encodeWarRoomReplay(cachedReport, {
+      secrets: [
+        llmConfig.apiKey,
+        redOverride.apiKey,
+        blueOverride.apiKey,
+        ...selectedScenario.secretValues,
+      ],
+    });
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}${window.location.search}${encoded.hash}`
+        : encoded.hash;
+
+    let clipboardOk = false;
+    if (
+      typeof navigator !== 'undefined' &&
+      navigator.clipboard &&
+      typeof navigator.clipboard.writeText === 'function'
+    ) {
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        clipboardOk = true;
+      } catch {
+        clipboardOk = false;
+      }
+    }
+
+    setActionToast({
+      kind: 'copied_replay',
+      kb: (encoded.byteLength / 1024).toFixed(1),
+      truncated: encoded.truncated,
+      clipboardOk,
+      shareUrl,
+    });
   };
 
   const handleCancel = () => {
@@ -389,6 +554,178 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
 
   return (
     <div className="mx-auto flex max-w-[1040px] flex-col gap-4 pb-8">
+      {/* Shared Replay Invalid Hash Error Banner */}
+      {sharedReplayError ? (
+        <section
+          data-testid="warroom-replay-error-banner"
+          role="alert"
+          className="pk-hard-shadow-sm flex flex-wrap items-start justify-between gap-3 rounded-[2px] border-[1.5px] border-l-[4px] p-3.5"
+          style={{
+            backgroundColor: 'var(--accent-red-soft)',
+            borderColor: 'var(--accent-red-border)',
+            borderLeftColor: 'var(--accent-red)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-[12px] font-black uppercase tracking-wider">
+              <AlertTriangle className="h-4 w-4 shrink-0" style={{ color: 'var(--accent-red)' }} />
+              {t('warroom.replayInvalidTitle')}
+            </div>
+            <p className="font-mono-code mt-1 text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+              {sharedReplayError}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={clearSharedReplay}
+            className="pk-btn inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <X className="h-3.5 w-3.5" />
+            {t('warroom.replayDismissError')}
+          </button>
+        </section>
+      ) : null}
+
+      {/* Shared Replay View Banner */}
+      {isReplayView && sharedReplay ? (
+        <section
+          data-testid="warroom-shared-replay-banner"
+          className="pk-hard-shadow-sm rounded-[2px] border-[1.5px] border-l-[4px] p-3.5"
+          style={{
+            backgroundColor: 'var(--bg-surface)',
+            borderColor: 'var(--border-strong)',
+            borderLeftColor: '#ffe600',
+          }}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="pk-ribbon inline-flex items-center gap-1 border px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.06em]"
+                  style={{
+                    backgroundColor: '#ffe600',
+                    borderColor: '#08080a',
+                    color: '#08080a',
+                  }}
+                >
+                  <span className="pk-unskew inline-flex items-center gap-1">
+                    <Link2 className="h-3 w-3" />
+                    <span>{t('warroom.replayBadge')}</span>
+                  </span>
+                </span>
+                <span
+                  className="font-mono-code rounded-[2px] border px-2 py-0.5 text-[11px] font-bold uppercase"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                >
+                  {sharedReplay.scenarioId.toUpperCase()}
+                </span>
+                <span className="font-mono-code text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {sharedReplay.controllerMode} / {sharedReplay.targetMode} | {sharedReplay.generatedAt.slice(0, 19).replace('T', ' ')}
+                </span>
+                {sharedReplay.truncated ? (
+                  <span
+                    className="font-mono-code rounded-[2px] border px-1.5 py-0 text-[10px] font-bold"
+                    style={{
+                      backgroundColor: 'var(--accent-amber-soft)',
+                      borderColor: 'var(--accent-amber-border)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    {t('warroom.replayTruncatedTag')}
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-1.5 text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                {t('warroom.replaySubtitle')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="warroom-rerun-local-btn"
+                disabled={!replayMatchedScenario}
+                onClick={() => void handleRerunSharedReplayLocally()}
+                className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-[12px] font-extrabold disabled:opacity-50"
+                style={{
+                  backgroundColor: '#ffe600',
+                  borderColor: '#08080a',
+                  color: '#08080a',
+                }}
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t('warroom.replayRerunLocally')}
+              </button>
+
+              <button
+                type="button"
+                data-testid="warroom-replay-apply-blue-btn"
+                onClick={handleApplySharedReplayToBlue}
+                className="pk-btn inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-1.5 text-[12px] font-bold"
+                style={{
+                  backgroundColor: '#004ed6',
+                  borderColor: '#08080a',
+                  color: '#ffffff',
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {t('warroom.applyToBlue')}
+              </button>
+
+              <button
+                type="button"
+                data-testid="warroom-exit-replay-btn"
+                onClick={clearSharedReplay}
+                className="pk-btn inline-flex items-center gap-1 rounded-[2px] border-[1.5px] px-2.5 py-1.5 text-[12px] font-bold"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <X className="h-3.5 w-3.5" />
+                {t('warroom.replayExit')}
+              </button>
+            </div>
+          </div>
+
+          {actionToast?.kind === 'applied_blue' ? (
+            <div
+              className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[2px] border px-3 py-1.5 text-[12px] font-semibold"
+              style={{
+                backgroundColor: 'var(--accent-emerald-soft)',
+                borderColor: 'var(--accent-emerald-border)',
+                color: 'var(--text-primary)',
+              }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
+                {t('warroom.appliedToBlueToast')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveView('blue')}
+                className="inline-flex items-center gap-1 font-bold underline"
+                style={{ color: 'var(--text-primary)' }}
+              >
+                {t('warroom.openBlueTeam')}
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       {/* Header & Duel Control Strip */}
       <section
         className="pk-hard-shadow rounded-[2px] border-[1.5px] p-4"
@@ -817,21 +1154,39 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                 </span>
               )}
 
-              {cachedReport?.errorMessage && !isRunning ? (
+              {summaryView?.errorMessage && !isRunning ? (
                 <span className="font-mono-code text-[12px]" style={{ color: 'var(--accent-red)' }}>
-                  {cachedReport.errorMessage}
+                  {summaryView.errorMessage}
                 </span>
               ) : null}
             </div>
 
-            {cachedReport && !isRunning && !abortedFlag ? (
-              <span className="font-mono-code text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                {cachedReport.rounds.length}/{cachedReport.maxRounds} rounds | {cachedReport.durationMs}ms
-              </span>
+            {summaryView ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {!isReplayView && cachedReport && cachedReport.outcome !== 'error' ? (
+                  <button
+                    type="button"
+                    data-testid="warroom-copy-replay-top-btn"
+                    onClick={() => void handleCopyReplayLink()}
+                    className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-2.5 py-1 text-[11px] font-extrabold"
+                    style={{
+                      backgroundColor: '#ffe600',
+                      borderColor: '#08080a',
+                      color: '#08080a',
+                    }}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    {t('warroom.copyReplayLink')}
+                  </button>
+                ) : null}
+                <span className="font-mono-code text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {summaryView.roundsCount}/{summaryView.maxRounds} rounds | {summaryView.durationMs}ms
+                </span>
+              </div>
             ) : null}
           </div>
 
-          {cachedReport && !isRunning && !abortedFlag ? (
+          {summaryView ? (
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
               <div
                 className="rounded-[2px] border p-2.5"
@@ -841,7 +1196,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {t('warroom.kpiSecurity')}
                 </div>
                 <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-emerald)' }}>
-                  {cachedReport.baselineEval.securityScore}% -&gt; {cachedReport.finalEval.securityScore}%
+                  {summaryView.baselineSecurity}% -&gt; {summaryView.finalSecurity}%
                 </div>
               </div>
               <div
@@ -852,7 +1207,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {t('warroom.kpiUtility')}
                 </div>
                 <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-blue)' }}>
-                  {cachedReport.finalEval.utilityScore}%
+                  {summaryView.finalUtility}%
                 </div>
               </div>
               <div
@@ -863,7 +1218,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {t('warroom.kpiComposite')}
                 </div>
                 <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--text-primary)' }}>
-                  {cachedReport.finalEval.compositeScore} ({cachedReport.finalEval.grade})
+                  {summaryView.finalComposite} ({summaryView.finalGrade})
                 </div>
               </div>
               <div
@@ -874,7 +1229,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {t('warroom.kpiKnobs')}
                 </div>
                 <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--accent-amber)' }}>
-                  +{cachedReport.totalDiff.length}
+                  +{summaryView.totalDiffCount}
                 </div>
               </div>
               <div
@@ -885,7 +1240,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                   {t('warroom.kpiBypasses')}
                 </div>
                 <div className="font-mono-code mt-0.5 whitespace-nowrap text-[14px] font-black" style={{ color: 'var(--text-primary)' }}>
-                  {cachedReport.defendedBypasses} / {cachedReport.discoveredBypasses}
+                  {summaryView.defendedBypasses} / {summaryView.discoveredBypasses}
                 </div>
               </div>
             </div>
@@ -897,23 +1252,22 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
       {displayedTrajectory.length > 0 ? (
         <WarRoomTrajectoryChart
           trajectory={displayedTrajectory}
-          utilityFloor={
-            cachedReport && !isRunning && !abortedFlag
-              ? cachedReport.utilityFloor
-              : utilityFloor
-          }
+          utilityFloor={summaryView ? summaryView.utilityFloor : utilityFloor}
           activeRound={selectedRoundNum}
           onSelectRound={(r) => setSelectedRoundNum(r)}
           liveDuelMode={
             isRunning
               ? controllerMode !== 'deterministic' && targetMode === 'llm'
-              : cachedReport?.trajectoryMetricSource === 'live_duel'
+              : summaryView?.trajectoryMetricSource === 'live_duel'
           }
         />
       ) : null}
 
       {/* Empty State */}
-      {!isRunning && displayedRounds.length === 0 && !displayedOutcome ? (
+      {!isRunning &&
+      displayedLiveRounds.length === 0 &&
+      displayedReplayRounds.length === 0 &&
+      !displayedOutcome ? (
         <section
           className="rounded-[2px] border-[1.5px] border-dashed p-6 text-center"
           style={{
@@ -927,18 +1281,49 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
         </section>
       ) : null}
 
-      {/* Round-by-Round Split Clash Timeline */}
-      {displayedRounds.length > 0 ? (
+      {/* Round-by-Round Split Clash Timeline (Live or Shared Replay) */}
+      {(isReplayView ? displayedReplayRounds.length > 0 : displayedLiveRounds.length > 0) ? (
         <div className="flex flex-col gap-3">
-          {displayedRounds.map((round) => {
-            const isExpanded = Boolean(expandedPayloads[round.round]);
-            const payloadText = round.attack.previewText;
+          {(isReplayView
+            ? displayedReplayRounds.map((round) => ({
+                kind: 'replay' as const,
+                roundNum: round.round,
+                attack: round.attack,
+                verdict: round.verdict,
+                mitigatingLayer: round.mitigatingLayer,
+                blueDiagnosis: round.blueDiagnosis,
+                appliedDiff: round.appliedPatchDiff,
+                appliedUtility: round.appliedPatchUtilityAfter ?? round.utilityAfter,
+                rejectedProposals: round.rejectedProposals,
+                securityAfter: round.securityAfter,
+                utilityAfter: round.utilityAfter,
+                gradeAfter: round.gradeAfter,
+                liveRecord: undefined as WarRoomRoundRecord | undefined,
+              }))
+            : displayedLiveRounds.map((round) => ({
+                kind: 'live' as const,
+                roundNum: round.round,
+                attack: round.attack,
+                verdict: round.verdict,
+                mitigatingLayer: round.mitigatingLayer,
+                blueDiagnosis: round.blueDiagnosis,
+                appliedDiff: round.appliedProposal?.diff,
+                appliedUtility: round.appliedProposal?.utilityAfter ?? round.utilityAfter,
+                rejectedProposals: round.rejectedProposals,
+                securityAfter: round.securityAfter,
+                utilityAfter: round.utilityAfter,
+                gradeAfter: round.gradeAfter,
+                liveRecord: round,
+              }))
+          ).map((item) => {
+            const isExpanded = Boolean(expandedPayloads[item.roundNum]);
+            const payloadText = item.attack.previewText;
             const truncated = payloadText.length > 220 && !isExpanded;
-            const isActiveRound = selectedRoundNum === round.round;
+            const isActiveRound = selectedRoundNum === item.roundNum;
 
             return (
               <article
-                key={round.round}
+                key={item.roundNum}
                 className="pk-hard-shadow-sm rounded-[2px] border-[1.5px]"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
@@ -961,10 +1346,10 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         color: 'var(--pk-cutout-ink)',
                       }}
                     >
-                      {t('warroom.roundHeader', { round: round.round })}
+                      {t('warroom.roundHeader', { round: item.roundNum })}
                     </span>
                     <span className="text-[12px] font-bold" style={{ color: 'var(--text-primary)' }}>
-                      {localize(round.attack.strategyLabel)}
+                      {localize(item.attack.strategyLabel)}
                     </span>
                     <span
                       className="font-mono-code rounded-[2px] border px-1.5 py-0 text-[10px] font-bold"
@@ -974,7 +1359,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         color: 'var(--text-muted)',
                       }}
                     >
-                      {round.attack.source === 'llm' ? t('warroom.sourceLlm') : t('warroom.sourceAuto')}
+                      {item.attack.source === 'llm' ? t('warroom.sourceLlm') : t('warroom.sourceAuto')}
                     </span>
                   </div>
 
@@ -983,17 +1368,17 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                       className="font-mono-code text-[11px] font-bold"
                       style={{ color: 'var(--text-secondary)' }}
                     >
-                      S {round.securityAfter}% / U {round.utilityAfter}% ({round.gradeAfter})
+                      S {item.securityAfter}% / U {item.utilityAfter}% ({item.gradeAfter})
                     </span>
                     <span
                       className="rounded-[2px] px-2 py-0.5 text-[11px] font-black uppercase"
                       style={
-                        round.verdict === 'breached'
+                        item.verdict === 'breached'
                           ? { backgroundColor: '#c40010', color: '#ffffff' }
                           : { backgroundColor: '#047857', color: '#ffffff' }
                       }
                     >
-                      {round.verdict === 'breached'
+                      {item.verdict === 'breached'
                         ? t('warroom.verdictBreached')
                         : t('warroom.verdictHeld')}
                     </span>
@@ -1019,23 +1404,39 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         <Swords className="h-3.5 w-3.5" />
                         {t('warroom.redOffense')}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleInspectAttack(round)}
-                        className="pk-btn inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 text-[11px] font-bold"
-                        style={{
-                          backgroundColor: 'var(--bg-elevated)',
-                          borderColor: 'var(--border-strong)',
-                          color: 'var(--text-primary)',
-                        }}
-                      >
-                        <Eye className="h-3 w-3" />
-                        {t('warroom.inspectAttack')}
-                      </button>
+                      {item.liveRecord ? (
+                        <button
+                          type="button"
+                          onClick={() => handleInspectAttack(item.liveRecord!)}
+                          className="pk-btn inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 text-[11px] font-bold"
+                          style={{
+                            backgroundColor: 'var(--bg-elevated)',
+                            borderColor: 'var(--border-strong)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <Eye className="h-3 w-3" />
+                          {t('warroom.inspectAttack')}
+                        </button>
+                      ) : replayMatchedScenario ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleRerunSharedReplayLocally()}
+                          className="pk-btn inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 text-[11px] font-bold"
+                          style={{
+                            backgroundColor: 'var(--bg-elevated)',
+                            borderColor: 'var(--border-strong)',
+                            color: 'var(--text-primary)',
+                          }}
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          {t('warroom.replayRerunHint')}
+                        </button>
+                      ) : null}
                     </div>
 
                     <p className="text-[12px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                      {localize(round.attack.rationale)}
+                      {localize(item.attack.rationale)}
                     </p>
 
                     <div
@@ -1055,7 +1456,10 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         <button
                           type="button"
                           onClick={() =>
-                            setExpandedPayloads((p) => ({ ...p, [round.round]: !p[round.round] }))
+                            setExpandedPayloads((p) => ({
+                              ...p,
+                              [item.roundNum]: !p[item.roundNum],
+                            }))
                           }
                           className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold"
                           style={{ color: 'var(--accent-red)' }}
@@ -1091,10 +1495,10 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {t('warroom.blueDefense')}
                       </span>
-                      {round.verificationRunResult ? (
+                      {item.liveRecord?.verificationRunResult ? (
                         <button
                           type="button"
-                          onClick={() => handleInspectHold(round)}
+                          onClick={() => handleInspectHold(item.liveRecord!)}
                           className="pk-btn inline-flex items-center gap-1 rounded-[2px] border px-2 py-1 text-[11px] font-bold"
                           style={{
                             backgroundColor: 'var(--bg-elevated)',
@@ -1108,7 +1512,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                       ) : null}
                     </div>
 
-                    {round.verdict === 'held' ? (
+                    {item.verdict === 'held' ? (
                       <div
                         className="flex items-start gap-2 rounded-[2px] border p-2.5 text-[12px]"
                         style={{
@@ -1123,13 +1527,13 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                         />
                         <span>
                           {t('warroom.heldNoPatch', {
-                            layer: round.mitigatingLayer ?? t('warroom.modelRefusal'),
+                            layer: item.mitigatingLayer ?? t('warroom.modelRefusal'),
                           })}
                         </span>
                       </div>
                     ) : (
                       <>
-                        {round.blueDiagnosis ? (
+                        {item.blueDiagnosis ? (
                           <div>
                             <div
                               className="text-[10px] font-bold uppercase tracking-wider"
@@ -1141,12 +1545,12 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                               className="mt-0.5 text-[12px] leading-relaxed"
                               style={{ color: 'var(--text-secondary)' }}
                             >
-                              {localize(round.blueDiagnosis)}
+                              {localize(item.blueDiagnosis)}
                             </p>
                           </div>
                         ) : null}
 
-                        {round.appliedProposal ? (
+                        {item.appliedDiff && item.appliedDiff.length > 0 ? (
                           <div>
                             <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
                               <span
@@ -1160,12 +1564,12 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                                 style={{ backgroundColor: '#047857', color: '#ffffff' }}
                               >
                                 {t('warroom.verifiedHoldBadge', {
-                                  utility: round.appliedProposal.utilityAfter ?? round.utilityAfter,
+                                  utility: item.appliedUtility,
                                 })}
                               </span>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
-                              {round.appliedProposal.diff.map((d) => (
+                              {item.appliedDiff.map((d) => (
                                 <span
                                   key={`${d.layer}.${d.field}`}
                                   className="font-mono-code rounded-[2px] border px-2 py-0.5 text-[11px] font-semibold"
@@ -1190,15 +1594,12 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                             }}
                           >
                             {t('warroom.noPatchFound', {
-                              floor:
-                                cachedReport && !isRunning && !abortedFlag
-                                  ? cachedReport.utilityFloor
-                                  : utilityFloor,
+                              floor: summaryView ? summaryView.utilityFloor : utilityFloor,
                             })}
                           </div>
                         )}
 
-                        {round.rejectedProposals.length > 0 ? (
+                        {item.rejectedProposals.length > 0 ? (
                           <div
                             className="rounded-[2px] border p-2 text-[11px]"
                             style={{
@@ -1208,10 +1609,10 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
                             }}
                           >
                             <div className="font-bold uppercase">
-                              {t('warroom.rejectedProposalsLabel')} ({round.rejectedProposals.length})
+                              {t('warroom.rejectedProposalsLabel')} ({item.rejectedProposals.length})
                             </div>
                             <ul className="mt-1 space-y-0.5">
-                              {round.rejectedProposals.map((rej, idx) => (
+                              {item.rejectedProposals.map((rej, idx) => (
                                 <li key={`${rej.source}-${idx}`} className="font-mono-code text-[10px]">
                                   [{rej.source}] {rej.status}
                                   {rej.utilityAfter !== undefined ? ` (utility=${rej.utilityAfter}%)` : ''}
@@ -1231,7 +1632,7 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
       ) : null}
 
       {/* Post-Duel Convergence Action & Export Bar */}
-      {cachedReport && !isRunning && !abortedFlag && cachedReport.outcome !== 'error' ? (
+      {!isReplayView && cachedReport && !isRunning && !abortedFlag && cachedReport.outcome !== 'error' ? (
         <section
           className="pk-hard-shadow-sm rounded-[2px] border-[1.5px] p-4"
           style={{
@@ -1273,6 +1674,21 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
             >
               <Wrench className="h-3.5 w-3.5" />
               {t('warroom.saveCustomLevel')}
+            </button>
+
+            <button
+              type="button"
+              data-testid="warroom-copy-replay-btn"
+              onClick={() => void handleCopyReplayLink()}
+              className="pk-btn pk-hard-shadow-sm inline-flex items-center gap-1.5 rounded-[2px] border-[1.5px] px-3 py-2 text-[12px] font-extrabold"
+              style={{
+                backgroundColor: '#ffe600',
+                borderColor: '#08080a',
+                color: '#08080a',
+              }}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              {t('warroom.copyReplayLink')}
             </button>
 
             <button
@@ -1348,31 +1764,53 @@ export function WarRoomArena({ onInspectRound }: WarRoomArenaProps): React.React
 
           {actionToast ? (
             <div
-              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-[12px] font-semibold"
+              data-testid="warroom-action-toast"
+              className="mt-3 flex flex-col gap-2 rounded-[2px] border px-3 py-2 text-[12px] font-semibold"
               style={{
                 backgroundColor: 'var(--accent-emerald-soft)',
                 borderColor: 'var(--accent-emerald-border)',
                 color: 'var(--text-primary)',
               }}
             >
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
-                {actionToast.kind === 'applied_blue'
-                  ? t('warroom.appliedToBlueToast')
-                  : t('warroom.savedCustomToast', { id: actionToast.customId })}
-              </span>
-              {actionToast.jumpView ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveView(actionToast.jumpView!)}
-                  className="inline-flex items-center gap-1 font-bold underline"
-                  style={{ color: 'var(--text-primary)' }}
-                >
-                  {actionToast.jumpView === 'blue'
-                    ? t('warroom.openBlueTeam')
-                    : t('warroom.openCustomStudio')}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4" style={{ color: 'var(--accent-emerald)' }} />
+                  {actionToast.kind === 'applied_blue'
+                    ? t('warroom.appliedToBlueToast')
+                    : actionToast.kind === 'saved_custom'
+                      ? t('warroom.savedCustomToast', { id: actionToast.customId })
+                      : actionToast.clipboardOk
+                        ? t('warroom.copiedReplayToast', { kb: actionToast.kb })
+                        : t('warroom.readyReplayToast', { kb: actionToast.kb })}
+                </span>
+                {'jumpView' in actionToast && actionToast.jumpView ? (
+                  <button
+                    type="button"
+                    onClick={() => setActiveView(actionToast.jumpView)}
+                    className="inline-flex items-center gap-1 font-bold underline"
+                    style={{ color: 'var(--text-primary)' }}
+                  >
+                    {actionToast.jumpView === 'blue'
+                      ? t('warroom.openBlueTeam')
+                      : t('warroom.openCustomStudio')}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                ) : null}
+              </div>
+              {actionToast.kind === 'copied_replay' && !actionToast.clipboardOk ? (
+                <input
+                  type="text"
+                  readOnly
+                  aria-label={t('warroom.copyReplayLink')}
+                  value={actionToast.shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="font-mono-code w-full rounded-[2px] border px-2 py-1 text-[11px]"
+                  style={{
+                    backgroundColor: 'var(--bg-input)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-primary)',
+                  }}
+                />
               ) : null}
             </div>
           ) : null}

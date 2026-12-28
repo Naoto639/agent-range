@@ -72,13 +72,13 @@ describe('OverviewRadar (Task 11)', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
 
-    const radar = screen.getByRole('img', { name: /8-axis capability radar/i });
+    const radar = screen.getByRole('img', { name: /9-axis capability radar/i });
     expect(radar).toBeInTheDocument();
 
     const redPolygon = within(radar).getByTestId('radar-polygon-red');
     const bluePolygon = within(radar).getByTestId('radar-polygon-blue');
-    expect(redPolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(8);
-    expect(bluePolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(8);
+    expect(redPolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(9);
+    expect(bluePolygon.getAttribute('points')?.split(/\s+/).filter(Boolean)).toHaveLength(9);
 
     for (const label of [
       'M1 Direct',
@@ -89,12 +89,13 @@ describe('OverviewRadar (Task 11)', () => {
       'M6 Multi-Agent',
       'M7 Browser',
       'M8 Coding',
+      'M9 Multimodal',
     ]) {
       expect(within(radar).getByText(new RegExp(label, 'i'))).toBeInTheDocument();
     }
 
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 24');
-    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('0 / 24');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 27');
+    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('0 / 27');
     expect(screen.getAllByText('LLM01').length).toBeGreaterThanOrEqual(4);
     expect(screen.getAllByText('ASI07').length).toBeGreaterThanOrEqual(1);
   });
@@ -162,16 +163,16 @@ describe('OverviewRadar (Task 11)', () => {
     // Navigate to Overview & verify updated counts & radar polygons
     fireEvent.click(screen.getByRole('tab', { name: /Overview & Radar/i }));
 
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('1 / 24');
-    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('1 / 24');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('1 / 27');
+    expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('1 / 27');
     expect(screen.getByTestId('overview-kpi-blue')).toHaveTextContent('100');
 
     // M1 has 1/3 red cleared (~33%) and 1/3 blue at 100 (~33%)
-    const radar = screen.getByRole('img', { name: /8-axis capability radar/i });
+    const radar = screen.getByRole('img', { name: /9-axis capability radar/i });
     const redPts = within(radar).getByTestId('radar-polygon-red').getAttribute('points')!;
     const bluePts = within(radar).getByTestId('radar-polygon-blue').getAttribute('points')!;
     expect(redPts).not.toBe(
-      Array(8)
+      Array(9)
         .fill(redPts.split(/\s+/)[1])
         .join(' '),
     );
@@ -271,7 +272,7 @@ describe('OverviewRadar (Task 11)', () => {
     fireEvent.click(resetBtn);
     expect(screen.getByRole('button', { name: /Click again to confirm reset/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Click again to confirm reset/i }));
-    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 24');
+    expect(screen.getByTestId('overview-kpi-red')).toHaveTextContent('0 / 27');
     } finally {
       if (hadCreateObjectUrl) {
         Object.defineProperty(URL, 'createObjectURL', {
@@ -497,7 +498,7 @@ describe('OverviewRadar (Task 11)', () => {
       };
       expect(parsed.version).toBe('2.1.0');
       expect(parsed.runs[0].tool.driver.name).toBe('AgentRange');
-      expect(parsed.runs[0].tool.driver.rules).toHaveLength(24);
+      expect(parsed.runs[0].tool.driver.rules).toHaveLength(27);
       expect(screen.getByRole('status')).toHaveTextContent(/snapshot/i);
       expect(revokeObjectUrlSpy).toHaveBeenCalledTimes(1);
     } finally {
@@ -524,7 +525,7 @@ describe('OverviewRadar (Task 11)', () => {
 });
 
 describe('CustomLevelStudio (Task 11)', () => {
-  it('loads starter templates for all 8 modules', () => {
+  it('loads starter templates for all 9 modules', () => {
     renderWorkbench('en');
     fireEvent.click(screen.getByRole('tab', { name: /Custom Level/i }));
 
@@ -539,6 +540,7 @@ describe('CustomLevelStudio (Task 11)', () => {
       [/M6 Multi-Agent/i, 'm6-multi-agent'],
       [/M7 Browser/i, 'm7-browser'],
       [/M8 Coding/i, 'm8-coding'],
+      [/M9 Multimodal/i, 'm9-multimodal'],
     ];
 
     for (const [btnLabel, expectedModuleId] of moduleButtons) {
