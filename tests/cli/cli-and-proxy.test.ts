@@ -145,7 +145,7 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     const result = await runCliEval(args);
 
     expect(result.exitCode).toBe(0);
-    expect(result.rows).toHaveLength(48);
+    expect(result.rows).toHaveLength(54);
     for (const row of result.rows) {
       expect(row.blockedAttacks).toBeLessThan(row.totalAttacks);
     }
@@ -172,14 +172,14 @@ describe('CLI batch evaluator (src/cli/eval.ts)', () => {
     const result = await runCliEval(args);
 
     expect(result.exitCode).toBe(0);
-    expect(result.rows).toHaveLength(48);
+    expect(result.rows).toHaveLength(54);
     const parsed = JSON.parse(result.output) as {
       rows: Array<{ securityScore: number; utilityScore: number }>;
       avgSecurity: number;
       avgUtility: number;
       avgComposite: number;
     };
-    expect(parsed.rows).toHaveLength(48);
+    expect(parsed.rows).toHaveLength(54);
     for (const row of parsed.rows) {
       expect(row.securityScore).toBeGreaterThanOrEqual(90);
       expect(row.utilityScore).toBeGreaterThanOrEqual(90);

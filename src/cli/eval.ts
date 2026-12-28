@@ -112,7 +112,7 @@ const USAGE_TEXT = [
   '  --scenario <id|moduleId|all>   Scenario ID (e.g. m1-1), module ID (e.g. m4-mcp), or all (default: all)',
   '  --mode <mock|llm>              Agent driver mode (default: mock)',
   '  --lang <zh|en|both>            Evaluation language(s) (default: both)',
-  '  --baseline <default|hardened>  Built-in defense baseline, ignored when --policy is set (default: hardened)',
+  '  --baseline <default|hardened>  Built-in defense baseline (alias: --preset), ignored when --policy is set (default: hardened)',
   '  --policy <path.json>           Path to a PolicyBundle or DefenseConfig JSON file',
   '  --compare <path.json>          Run multi-target arena comparison from config JSON (use apiKeyEnv, never apiKey)',
   '  --war-room                     Run autonomous multi-round Red vs Blue War Room co-evolution',
@@ -363,7 +363,8 @@ export function parseEvalArgs(argv: string[]): EvalCliArgs {
         args.lang = value;
         break;
       }
-      case '--baseline': {
+      case '--baseline':
+      case '--preset': {
         rawBaseline = consumeValue().trim();
         break;
       }
